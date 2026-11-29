@@ -13,17 +13,19 @@
     "metrics": "tsx tools/metrics.ts",
     "record": "tsx tools/record.ts",
     "db:migrate": "tsx src/db/migrate.ts",
-    "db:seed": "tsx src/db/seed.ts"
+    "db:seed": "tsx tools/seed.ts"
   },
   "type": "module",
   "dependencies": {
     "@fastify/cors": "11.4.3",
+    "bcrypt": "6.0.0",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.8",
     "pg": "8.23.1"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@types/bcrypt": "6.0.0",
     "@types/node": "26.6.11",
     "@types/pg": "8.23.1",
     "@vitest/coverage-v8": "5.1.2",
