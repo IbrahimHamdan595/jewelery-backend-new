@@ -74,3 +74,10 @@ test('a JS number is a compile error', () => {
   };
   expect(misuse).toBeTypeOf('function');
 });
+
+test('an intermediate division ties to even at the 28th digit, like Python', () => {
+  // exact quotient 1.0000000000000000000000000005 has 29 significant digits: half-even gives 1, half-up would not
+  expect(new Dec('2.000000000000000000000000001').div(2).toString()).toBe('1');
+  expect(new Dec('3.000000000000000000000000001').div(2).toString()).toBe('1.5');
+  expect(new Dec('2.000000000000000000000000003').div(2).toString()).toBe('1.000000000000000000000000002');
+});

@@ -1,7 +1,7 @@
 import { Decimal } from 'decimal.js';
 
-// Independent clone: never touch the global Decimal config.
-export const Dec = Decimal.clone({ precision: 28 });
+// Independent clone: never touch the global Decimal config. Python's default context: 28 digits, ties to even.
+export const Dec = Decimal.clone({ precision: 28, rounding: Decimal.ROUND_HALF_EVEN });
 export type Dec = InstanceType<typeof Dec>;
 
 /** Strings or Dec only: a JS number has already lost digits before it gets here. */

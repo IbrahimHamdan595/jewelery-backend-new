@@ -8,13 +8,18 @@ export type DbOrTx = Db | Tx;
 
 const TIMESTAMPTZ = 1184;
 const DATE = 1082;
+const NUMERIC_ARRAY = 1231;
+const TEXT_ARRAY = 1009 as never; // missing from pg-types' TypeId union
 
-// numeric (1700) stays a string by default; timestamptz and date stay raw text too
+// numeric (1700) stays a string by default; timestamptz and date stay raw text too;
+// numeric[] would come back as floats, so it is read as an array of strings
 const types = {
   getTypeParser: ((oid: number, format?: 'text' | 'binary') =>
     oid === TIMESTAMPTZ || oid === DATE
       ? (v: string) => v
-      : pg.types.getTypeParser(oid, format ?? 'text')) as typeof pg.types.getTypeParser,
+      : oid === NUMERIC_ARRAY
+        ? pg.types.getTypeParser(TEXT_ARRAY, 'text')
+        : pg.types.getTypeParser(oid, format ?? 'text')) as typeof pg.types.getTypeParser,
 };
 
 export function createDb(url: string): { db: Db; pool: pg.Pool } {

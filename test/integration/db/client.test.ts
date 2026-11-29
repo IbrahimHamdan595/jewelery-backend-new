@@ -19,7 +19,7 @@ it('raw pool queries get strings for numeric, timestamptz and date, and numbers 
   const { pool } = createDb(t.url);
   try {
     const r = await pool.query<Record<string, unknown>>(
-      `select 11::numeric(5,2) as n, now() as ts, current_date as d, 7::int4 as i, '[1]'::jsonb as j`,
+      `select 11::numeric(5,2) as n, now() as ts, current_date as d, 7::int4 as i, '[1]'::jsonb as j, array[1.10, 0.12345678901234567890123456789]::numeric[] as na`,
     );
     const row = r.rows[0]!;
     expect(row.n).toBe('11.00');
@@ -27,6 +27,7 @@ it('raw pool queries get strings for numeric, timestamptz and date, and numbers 
     expect(typeof row.d).toBe('string');
     expect(row.i).toBe(7);
     expect(row.j).toEqual([1]);
+    expect(row.na).toEqual(['1.10', '0.12345678901234567890123456789']);
   } finally {
     await pool.end();
     await t.close();

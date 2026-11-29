@@ -3,8 +3,8 @@
 Date: 2026-11-29. Status: approved by the owner on 2026-11-29.
 
 Companion documents:
-- [Feature guide](../../migration/feature-guide.md): what each feature does today.
-- [Audit](../../migration/audit-2026-11-29.md): the bugs found, each with an ID such as `P1` or `G4`.
+- [Feature guide](feature-guide.md): what each feature does today.
+- [Audit](audit-2026-11-29.md): the bugs found, each with an ID such as `P1` or `G4`.
 
 ---
 
