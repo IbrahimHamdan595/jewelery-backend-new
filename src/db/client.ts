@@ -1,0 +1,21 @@
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
+import pg from 'pg';
+import * as schema from './schema.js';
+
+export type Db = NodePgDatabase<typeof schema>;
+
+const TIMESTAMPTZ = 1184;
+const DATE = 1082;
+
+// numeric (1700) stays a string by default; timestamptz and date stay raw text too
+const types = {
+  getTypeParser: ((oid: number, format?: 'text' | 'binary') =>
+    oid === TIMESTAMPTZ || oid === DATE
+      ? (v: string) => v
+      : pg.types.getTypeParser(oid, format ?? 'text')) as typeof pg.types.getTypeParser,
+};
+
+export function createDb(url: string): { db: Db; pool: pg.Pool } {
+  const pool = new pg.Pool({ connectionString: url, types });
+  return { db: drizzle({ client: pool, schema }), pool };
+}
