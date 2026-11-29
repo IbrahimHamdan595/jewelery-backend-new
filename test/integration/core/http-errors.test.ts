@@ -26,9 +26,9 @@ beforeAll(async () => {
   app.post('/t/symbol', { schema: { body: z.object({}).superRefine((_v, ctx) => ctx.addIssue({ code: 'custom', path: [Symbol('k')], message: 'm' })) } }, async () => ({ ok: true }));
   app.get('/t/params/:id', { schema: { params: z.object({ id: z.coerce.number().int() }) } }, async () => ({ ok: true }));
   app.get('/t/status/:code', async (req) => {
-    throw Object.assign(new Error('boom'), { statusCode: Number((req.params as { code: string }).code) });
+    throw Object.assign(new Error('boom'), { code: 'FST_ERR_X', statusCode: Number((req.params as { code: string }).code) });
   });
-  app.get('/t/foreign', failWith({ statusCode: 400, validation: [{ keyword: 'k', params: {}, message: 'm' }] }));
+  app.get('/t/foreign', failWith({ code: 'FST_ERR_X', statusCode: 400, validation: [{ keyword: 'k', params: {}, message: 'm' }] }));
   app.get('/t/no-context', failWith({ validation: [{ keyword: 'custom', params: { zodPath: ['a'] } }] }));
   app.get('/t/odd-context', failWith({ validationContext: 'weird', validation: [{ keyword: 'custom', params: { zodPath: ['a'] }, message: 'm' }] }));
   app.get('/t/coerce', { schema: { querystring: z.object({ n: z.coerce.number().int() }) } }, async (req) => ({ n: (req.query as { n: unknown }).n }));
@@ -45,6 +45,11 @@ beforeAll(async () => {
   app.post('/t/slash', { schema: { body: z.object({ 'a/b': z.string() }) } }, async () => ({ ok: true }));
   app.post('/t/small', { bodyLimit: 10, schema: { body: z.object({ a: z.string() }) } }, async () => ({ ok: true }));
   app.get('/t/header', { schema: { headers: z.object({ 'x-token': z.string().min(5) }) } }, async () => ({ ok: true }));
+  app.get('/t/foreign-4xx', failWith({ statusCode: 400 }));
+  app.get('/t/auth-header', { schema: { headers: z.object({ authorization: z.string().min(50) }) } }, async () => ({ ok: true }));
+  app.get('/t/cookie', { schema: { headers: z.object({ cookie: z.string().min(50) }) } }, async () => ({ ok: true }));
+  app.post('/t/login', { schema: { body: z.object({ password: z.string().min(50), email: z.string().min(50), api_token: z.string().min(50), tokens: z.array(z.string().min(50)) }) } }, async () => ({ ok: true }));
+  app.get('/t/q-secret', { schema: { querystring: z.object({ client_secret: z.string().min(50) }) } }, async () => ({ ok: true }));
   app.get('/t/boom', async () => {
     throw new Error('secret internals');
   });
@@ -71,7 +76,7 @@ describe('http errors', () => {
     const [d] = res.json().detail;
     expect(d.loc).toEqual(['body', 'new_password']);
     expect(typeof d.msg).toBe('string');
-    expect(d.input).toBe('x');
+    expect(d.input).toBeNull(); // new_password is secret-like
   });
 
   it("query validation uses loc 'query'", async () => {
@@ -105,7 +110,7 @@ describe('http errors', () => {
   it("header validation uses loc 'header' and reads the input from the request headers", async () => {
     const res = await app.inject({ method: 'GET', url: '/t/header', headers: { 'x-token': 'abc' } });
     expect(res.statusCode).toBe(422);
-    expect(res.json().detail[0]).toMatchObject({ loc: ['header', 'x-token'], input: 'abc' });
+    expect(res.json().detail[0]).toMatchObject({ loc: ['header', 'x-token'], input: null });
   });
 
   it('nested body path', async () => {
@@ -148,6 +153,25 @@ describe('http errors', () => {
     const res = await app.inject({ method: 'POST', url: '/t/body', payload: { new_password: 'long-enough' } });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ ok: true });
+  });
+
+  it('never echoes secrets: headers, cookies, password-like body and query fields', async () => {
+    const hdr = await app.inject({ method: 'GET', url: '/t/auth-header', headers: { authorization: 'Bearer abc' } });
+    expect(hdr.json().detail[0]).toMatchObject({ loc: ['header', 'authorization'], input: null });
+    const ck = await app.inject({ method: 'GET', url: '/t/cookie', headers: { cookie: 'sid=abc' } });
+    expect(ck.json().detail[0]).toMatchObject({ loc: ['header', 'cookie'], input: null });
+    const res = await app.inject({ method: 'POST', url: '/t/login', payload: { password: 'hunter2', email: 'a@b.test', api_token: 'tok', tokens: ['t0'] } });
+    const byLoc = Object.fromEntries(res.json().detail.map((d: { loc: (string | number)[]; input: unknown }) => [d.loc.join('.'), d.input]));
+    expect(byLoc).toEqual({ 'body.password': null, 'body.email': 'a@b.test', 'body.api_token': null, 'body.tokens.0': 't0' });
+    expect(res.body).not.toContain('hunter2');
+    const q = await app.inject({ method: 'GET', url: '/t/q-secret?client_secret=abc' });
+    expect(q.json().detail[0].input).toBeNull();
+  });
+
+  it('a 4xx that is not a Fastify error is a plain 500, message hidden', async () => {
+    const res = await app.inject({ method: 'GET', url: '/t/foreign-4xx' });
+    expect(res.statusCode).toBe(500);
+    expect(res.body).toBe('Internal Server Error');
   });
 
   it("path validation uses loc 'path'", async () => {

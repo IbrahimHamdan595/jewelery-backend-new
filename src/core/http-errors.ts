@@ -50,20 +50,30 @@ function inputAt(root: unknown, path: (string | number)[]): unknown {
   return cur ?? null;
 }
 
+const SECRET_KEY = /pass|token|secret|authorization|cookie/i;
+
+/** Headers and cookies never echo; neither do body/query fields whose last key looks secret. */
+function echoedInput(ctx: string, root: unknown, path: (string | number)[]): unknown {
+  if (ctx === 'headers' || ctx === 'cookies') return null;
+  if (SECRET_KEY.test(String(path.at(-1) ?? ''))) return null;
+  return inputAt(root, path);
+}
+
 function toDetails(err: FastifyError & { validation: NonNullable<FastifyError['validation']> }, req: FastifyRequest): ValidationDetail[] {
   const ctx = err.validationContext ?? 'body';
   const root = req[REQUEST_PART[ctx] ?? 'body'];
   return err.validation.map((v) => {
     const path = (v.params as { zodPath: (string | number)[] }).zodPath.map((k) => (typeof k === 'symbol' ? String(k) : k));
-    return { type: v.keyword, loc: [LOC_PREFIX[ctx] ?? ctx, ...path], msg: v.message ?? '', input: inputAt(root, path) };
+    return { type: v.keyword, loc: [LOC_PREFIX[ctx] ?? ctx, ...path], msg: v.message ?? '', input: echoedInput(ctx, root, path) };
   });
 }
 
 const isZodValidation = (e: FastifyError): boolean =>
   Array.isArray(e.validation) && 'zodPath' in (e.validation[0]?.params ?? {});
+// only Fastify's own errors (FST_ codes) may show their message; anything else is an internal error
 const isClientError = (e: FastifyError): boolean => {
   const status = Number(e.statusCode); // NaN when absent, and NaN compares false
-  return status >= 400 && status < 500;
+  return String(e.code).startsWith('FST_') && status >= 400 && status < 500;
 };
 
 export function registerErrorHandling(app: FastifyInstance): void {
