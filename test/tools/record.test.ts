@@ -1,0 +1,43 @@
+import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import Fastify from 'fastify';
+import { afterAll, describe, expect, it } from 'vitest';
+import { recordPhase } from '../../tools/record/record.js';
+
+describe('recordPhase', () => {
+  const dirs: string[] = [];
+  afterAll(() => Promise.all(dirs.map((d) => rm(d, { recursive: true, force: true }))));
+
+  it('records status, media type and parsed body', async () => {
+    const server = Fastify();
+    server.get('/j', async () => ({ a: 1 }));
+    server.get('/t', async (_req, reply) => reply.type('text/plain; charset=utf-8').send('hello'));
+    server.post('/e', async (req) => ({ got: req.body }));
+    await server.listen({ port: 0, host: '127.0.0.1' });
+    const root = await mkdtemp(join(tmpdir(), 'rec-'));
+    dirs.push(root);
+    await mkdir(`${root}/test/contract/p`, { recursive: true });
+    await writeFile(
+      `${root}/test/contract/p/requests.json`,
+      JSON.stringify([
+        { name: 'j', method: 'GET', path: '/j' },
+        { name: 't', method: 'GET', path: '/t' },
+        { name: 'e', method: 'POST', path: '/e', body: { x: 1 } },
+      ]),
+    );
+    try {
+      const rec = await recordPhase('p', `http://127.0.0.1:${(server.server.address() as { port: number }).port}`, root);
+      expect(rec.steps.map((s) => s.response)).toEqual([
+        { status: 200, contentType: 'application/json', body: { a: 1 } },
+        { status: 200, contentType: 'text/plain', body: 'hello' },
+        { status: 200, contentType: 'application/json', body: { got: { x: 1 } } },
+      ]);
+      const written = await readFile(`${root}/test/contract/p/recording.json`, 'utf8');
+      expect(JSON.parse(written)).toEqual(rec);
+      expect(written.endsWith('}\n')).toBe(true);
+    } finally {
+      await server.close();
+    }
+  });
+});

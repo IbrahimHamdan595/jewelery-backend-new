@@ -1,0 +1,21 @@
+{
+  "phase": "phase-01",
+  "recordedAt": "2026-11-29T18:11:44.692Z",
+  "steps": [
+    {
+      "name": "health",
+      "request": {
+        "name": "health",
+        "method": "GET",
+        "path": "/health"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "status": "ok"
+        }
+      }
+    }
+  ]
+}

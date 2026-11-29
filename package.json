@@ -11,7 +11,7 @@
     "test:coverage": "vitest run --coverage",
     "mutation": "stryker run",
     "metrics": "tsx tools/metrics.ts",
-    "record": "tsx tools/record.ts",
+    "record": "tsx tools/record/record.ts",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx tools/seed.ts"
   },
