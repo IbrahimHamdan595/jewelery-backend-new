@@ -1,4 +1,9 @@
 -- Resets jewelry_ref to the same starting state as Node's seed. Run while the server is up.
+\set ON_ERROR_STOP on
+DO $$ BEGIN
+  IF current_database() <> 'jewelry_ref' THEN RAISE EXCEPTION 'refusing: not jewelry_ref'; END IF;
+END $$;
+
 DO $$
 DECLARE t text;
 BEGIN
