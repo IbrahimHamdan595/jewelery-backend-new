@@ -1,10 +1,15 @@
 import { defineConfig } from 'vitest/config';
 
+// metrics reads this file: only the `test:coverage` run may write it (Stryker's partial runs must not)
+const reporters = process.argv.includes('--coverage')
+  ? ['default', ['json', { outputFile: 'coverage/vitest-results.json' }]]
+  : ['default'];
+
 export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     globalSetup: ['test/helpers/global-setup.ts'],
-    reporters: ['default', ['json', { outputFile: 'coverage/vitest-results.json' }]],
+    reporters: reporters as ('default' | ['json', { outputFile: string }])[],
     coverage: {
       provider: 'v8',
       include: ['src/**'],

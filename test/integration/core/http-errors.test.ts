@@ -23,6 +23,7 @@ beforeAll(async () => {
   app.post('/t/items', { schema: { body: z.object({ items: z.array(z.object({ name: z.string() })) }) } }, async () => ({ ok: true }));
   app.post('/t/slash', { schema: { body: z.object({ 'a/b': z.string() }) } }, async () => ({ ok: true }));
   app.post('/t/small', { bodyLimit: 10, schema: { body: z.object({ a: z.string() }) } }, async () => ({ ok: true }));
+  app.get('/t/header', { schema: { headers: z.object({ 'x-token': z.string().min(5) }) } }, async () => ({ ok: true }));
   app.get('/t/boom', async () => {
     throw new Error('secret internals');
   });
@@ -78,6 +79,12 @@ describe('http errors', () => {
     expect(res.statusCode).toBe(500);
     expect(res.body).toBe('Internal Server Error');
     expect(res.headers['content-type']).toMatch(/^text\/plain/);
+  });
+
+  it("header validation uses loc 'header' and reads the input from the request headers", async () => {
+    const res = await app.inject({ method: 'GET', url: '/t/header', headers: { 'x-token': 'abc' } });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().detail[0]).toMatchObject({ loc: ['header', 'x-token'], input: 'abc' });
   });
 
   it('nested body path', async () => {

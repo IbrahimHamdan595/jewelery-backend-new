@@ -40,4 +40,37 @@ describe('recordPhase', () => {
       await server.close();
     }
   });
+
+  const phaseDir = async (requests?: unknown): Promise<string> => {
+    const root = await mkdtemp(join(tmpdir(), 'rec-'));
+    dirs.push(root);
+    await mkdir(`${root}/test/contract/p`, { recursive: true });
+    if (requests) await writeFile(`${root}/test/contract/p/requests.json`, JSON.stringify(requests));
+    return root;
+  };
+
+  it('an unreachable base URL names the URL and the step', async () => {
+    const root = await phaseDir([{ name: 'ping', method: 'GET', path: '/x' }]);
+    await expect(recordPhase('p', 'http://127.0.0.1:1', root)).rejects.toThrow(/cannot reach http:\/\/127\.0\.0\.1:1 at step "ping"/);
+  });
+
+  it('a missing requests.json names the phase and the path', async () => {
+    const root = await phaseDir();
+    await expect(recordPhase('p', 'http://127.0.0.1:1', root)).rejects.toThrow(
+      `no requests.json for phase p at ${root}/test/contract/p/requests.json`,
+    );
+  });
+
+  it('records a non-2xx answer instead of failing', async () => {
+    const server = Fastify();
+    server.get('/missing', async (_req, reply) => reply.code(404).send({ detail: 'Not Found' }));
+    await server.listen({ port: 0, host: '127.0.0.1' });
+    const root = await phaseDir([{ name: 'm', method: 'GET', path: '/missing' }]);
+    try {
+      const rec = await recordPhase('p', `http://127.0.0.1:${(server.server.address() as { port: number }).port}`, root);
+      expect(rec.steps[0]?.response).toEqual({ status: 404, contentType: 'application/json', body: { detail: 'Not Found' } });
+    } finally {
+      await server.close();
+    }
+  });
 });
