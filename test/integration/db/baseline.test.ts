@@ -12,7 +12,7 @@ beforeAll(async () => {
     values ('l1', 'E', 'u1', 'r', 'r1', 'GENESIS', 'h1')`);
 });
 afterAll(async () => {
-  await t.close();
+  await t?.close();
 });
 
 const code = (p: Promise<unknown>): Promise<unknown> =>
