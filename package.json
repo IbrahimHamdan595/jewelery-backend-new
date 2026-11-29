@@ -10,7 +10,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "mutation": "stryker run",
-    "metrics": "tsx tools/metrics.ts",
+    "metrics": "tsx tools/metrics/report.ts",
     "record": "tsx tools/record/record.ts",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx tools/seed.ts"
@@ -28,6 +28,9 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/typescript-checker": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/bcrypt": "6.0.0",
     "@types/node": "26.6.11",
     "@types/pg": "8.23.1",

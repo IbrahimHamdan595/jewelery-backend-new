@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     globalSetup: ['test/helpers/global-setup.ts'],
+    reporters: ['default', ['json', { outputFile: 'coverage/vitest-results.json' }]],
     coverage: {
       provider: 'v8',
       include: ['src/**'],
