@@ -4,22 +4,31 @@ import { Decimal } from 'decimal.js';
 export const Dec = Decimal.clone({ precision: 28 });
 export type Dec = InstanceType<typeof Dec>;
 
-export const roundHalfUp = (x: Decimal.Value, places: number): Dec =>
-  new Dec(x).toDecimalPlaces(places, Dec.ROUND_HALF_UP);
+/** Strings or Dec only: a JS number has already lost digits before it gets here. */
+export type DecInput = string | Dec;
 
-export const roundHalfEven = (x: Decimal.Value, places: number): Dec =>
-  new Dec(x).toDecimalPlaces(places, Dec.ROUND_HALF_EVEN);
+function finite(x: DecInput): Dec {
+  const d = new Dec(x);
+  if (!d.isFinite()) throw new RangeError(`not a finite decimal: ${d.toString()}`);
+  return d;
+}
+
+export const roundHalfUp = (x: DecInput, places: number): Dec =>
+  finite(x).toDecimalPlaces(places, Dec.ROUND_HALF_UP);
+
+export const roundHalfEven = (x: DecInput, places: number): Dec =>
+  finite(x).toDecimalPlaces(places, Dec.ROUND_HALF_EVEN);
 
 /** Fixed-point string. Never rounds: callers round first. */
-export function toScale(x: Decimal.Value, scale: number): string {
-  const d = new Dec(x);
+export function toScale(x: DecInput, scale: number): string {
+  const d = finite(x);
   if (d.decimalPlaces() > scale) {
     throw new RangeError(`${d.toString()} has more than ${scale} decimal places`);
   }
   return d.toFixed(scale);
 }
 
-export function money(x: Decimal.Value): string {
+export function money(x: DecInput): string {
   const r = roundHalfUp(x, 2);
   return r.isZero() ? '0.00' : r.toFixed(2);
 }

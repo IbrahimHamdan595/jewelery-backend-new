@@ -1,3 +1,4 @@
+import { Decimal } from 'decimal.js';
 import { expect, test } from 'vitest';
 import { Dec, money, roundHalfEven, roundHalfUp, toScale } from '../../../src/core/money.js';
 
@@ -5,7 +6,7 @@ test('half-up vs half-even', () => {
   expect(roundHalfUp('2.345', 2).toFixed(2)).toBe('2.35');
   expect(roundHalfEven('2.345', 2).toFixed(2)).toBe('2.34');
   expect(roundHalfEven('12.385', 2).toFixed(2)).toBe('12.38');
-  const p = Dec('75.42').mul('0.750');
+  const p = new Dec('75.42').mul('0.750');
   expect(roundHalfEven(p, 2).toFixed(2)).toBe('56.56');
   expect(roundHalfUp(p, 2).toFixed(2)).toBe('56.57');
 });
@@ -27,4 +28,44 @@ test('toScale keeps trailing zeros and refuses extra digits', () => {
 test('money never prints -0.00', () => {
   expect(money('-0.001')).toBe('0.00');
   expect(money('1235.505')).toBe('1235.51');
+});
+
+test('money("-0") is 0.00', () => {
+  expect(money('-0')).toBe('0.00');
+});
+
+test('toScale pads and keeps exact scales', () => {
+  expect(toScale('1.50', 1)).toBe('1.5');
+  expect(toScale('1.250', 3)).toBe('1.250');
+});
+
+test('Dec is isolated: the global Decimal keeps precision 20 and Dec keeps 28', () => {
+  expect(Decimal.precision).toBe(20);
+  expect(Dec.precision).toBe(28);
+  const third = new Dec(1).div(3);
+  expect(third.precision(true)).toBe(28);
+  expect(new Decimal(1).div(3).precision(true)).toBe(20);
+});
+
+test('NaN and Infinity are rejected everywhere', () => {
+  for (const bad of ['NaN', 'Infinity', '-Infinity']) {
+    expect(() => toScale(bad, 2)).toThrow(RangeError);
+    expect(() => money(bad)).toThrow(RangeError);
+    expect(() => roundHalfUp(bad, 2)).toThrow(RangeError);
+    expect(() => roundHalfEven(bad, 2)).toThrow(RangeError);
+  }
+});
+
+test('a JS number is a compile error', () => {
+  const misuse = () => {
+    // @ts-expect-error numbers lose digits before they reach decimal code
+    money(1.1);
+    // @ts-expect-error same rule for every helper
+    toScale(1, 2);
+    // @ts-expect-error same rule for every helper
+    roundHalfUp(1, 2);
+    // @ts-expect-error same rule for every helper
+    roundHalfEven(1, 2);
+  };
+  expect(misuse).toBeTypeOf('function');
 });
