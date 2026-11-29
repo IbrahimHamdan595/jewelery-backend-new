@@ -2,13 +2,13 @@
 
 | folder | lines % | branches % | mutation % |
 | --- | --- | --- | --- |
-| src/core | 100 | 98 | 96.4 |
+| src/core | 100 | 99 | 99.1 |
 | src (rest) | 100 | 98.3 | 98.6 |
 
 Targets: core lines 95, branches 90, mutation 85; rest lines 85, branches 80, mutation 70.
 Mutation score = (killed + timeout) / (killed + timeout + survived + noCoverage) x 100; CompileError, RuntimeError and Ignored mutants are excluded.
 
-Tests: 209 in 8597 ms. Lint errors: 0. Type errors: 0. Explicit any: 0.
+Tests: 211 in 8589 ms. Lint errors: 0. Type errors: 0. Explicit any: 0.
 
 ## Most complex functions (limit 10)
 - 10 Function 'canonicalJson' @18 (src/core/canonical.ts)
@@ -25,14 +25,12 @@ Tests: 209 in 8597 ms. Lint errors: 0. Type errors: 0. Explicit any: 0.
 ## Surviving mutants
 - src/app.ts:22 StringLiteral
 - src/core/canonical.ts:41 MethodExpression
-- src/core/http-errors.ts:58 StringLiteral
-- src/core/http-errors.ts:57 ConditionalExpression
-- src/core/http-errors.ts:57 ConditionalExpression
-- src/core/http-errors.ts:57 ConditionalExpression
-- src/core/http-errors.ts:57 StringLiteral
-- src/core/http-errors.ts:57 StringLiteral
 - src/core/http-errors.ts:95 StringLiteral
 - src/db/seed.ts:52 ObjectLiteral
 
 ## Result
 - all targets met
+## Equivalent mutants (reviewed, not killable)
+- src/core/canonical.ts:41 `frac.padEnd(3,'0').slice(0,3)` without `.slice`: V8 parses ISO strings with more than 3 fractional digits to the same instant, so nothing observable changes.
+- src/app.ts:22 and src/core/http-errors.ts:95 `.type('text/plain')` replaced by `.type('')`: Fastify gives a string payload `text/plain; charset=utf-8` anyway.
+- src/db/seed.ts:52 `onConflictDoNothing({ target: users.email })` without the target: the only conflict a fresh random id can hit is the unique email, so both forms skip the same rows.
