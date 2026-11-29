@@ -1,0 +1,7 @@
+node_modules
+coverage
+reports/mutation
+.env
+.stryker-tmp
+dist
+.superpowers/
