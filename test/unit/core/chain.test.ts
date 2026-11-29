@@ -35,7 +35,7 @@ describe('verifyByLinks', () => {
   it('two rows with the same prev give fork', () => {
     const rows = build(3);
     rows.push({ ...rows[1]!, id: 'dup' });
-    expect(verifyByLinks(rows, headOf(rows))).toMatchObject({ ok: false, reason: 'fork' });
+    expect(verifyByLinks(rows, headOf(rows))).toEqual({ ok: false, reason: 'fork', rowId: 'dup' });
   });
 
   it('head hash differs gives head_mismatch', () => {

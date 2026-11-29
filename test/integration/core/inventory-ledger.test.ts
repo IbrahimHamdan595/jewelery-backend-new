@@ -1,4 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { entryHash, formatTimestamp } from '../../../src/core/canonical.js';
 import { appendInventoryEvent, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
@@ -32,7 +33,12 @@ describe('inventory ledger chain', () => {
 
   it('stored occurred_at re-hashes to the same value', async () => {
     const res = await append(4);
-    const raw = await db.execute<{ occurred_at: string }>(sql`select occurred_at::text from inventory_ledger where id = ${res.id}`);
+    // the text form depends on the session zone, so read it in one far from UTC
+    const raw = await db.transaction(async (tx) => {
+      await tx.execute(sql`SET LOCAL TIME ZONE 'Asia/Kathmandu'`);
+      return tx.execute<{ occurred_at: string }>(sql`select occurred_at::text from inventory_ledger where id = ${res.id}`);
+    });
+    expect(raw.rows[0]!.occurred_at).toMatch(/\+05:45$/);
     const [row] = await db.select().from(inventoryLedger).where(eq(inventoryLedger.id, res.id));
     const stamp = formatTimestamp(raw.rows[0]!.occurred_at);
     expect(stamp).toBe(res.occurredAt);
@@ -77,6 +83,40 @@ describe('inventory ledger chain', () => {
       await tx.execute(sql`UPDATE inventory_ledger SET payload='{"x":1}' WHERE id = ${first!.id}`);
     });
     expect(await verifyInventoryChain(db)).toEqual({ ok: false, reason: 'hash_mismatch', rowId: first!.id });
+  });
+
+  it('a repeatable-read snapshot keeps rows and head in agreement, two plain reads do not', async () => {
+    const reader = new pg.Client({ connectionString: t.url });
+    const writer = new pg.Client({ connectionString: t.url });
+    await Promise.all([reader.connect(), writer.connect()]);
+    const appendOn = async (c: pg.Client, n: number): Promise<void> => {
+      await c.query('begin');
+      await c.query('select 1 from inventory_ledger_chain_head where id = 1 for update');
+      await c.query(
+        `insert into inventory_ledger (id, event_type, actor_user_id, ref_type, ref_id, prev_hash, entry_hash)
+         values ($1, 'E', $2, 'r', 'r', $3, $3)`,
+        [`race${n}`, actor, `race-hash-${n}`],
+      );
+      await c.query('update inventory_ledger_chain_head set row_count = row_count + 1 where id = 1');
+      await c.query('commit');
+    };
+    const rowCount = async (c: pg.Client): Promise<number> => Number((await c.query('select count(*) n from inventory_ledger')).rows[0].n);
+    const headCount = async (c: pg.Client): Promise<number> =>
+      Number((await c.query('select row_count n from inventory_ledger_chain_head where id = 1')).rows[0].n);
+    try {
+      await reader.query('begin isolation level repeatable read read only');
+      const snapRows = await rowCount(reader);
+      await appendOn(writer, 1); // commits between the two reads
+      expect(await headCount(reader)).toBe(snapRows);
+      await reader.query('commit');
+
+      // control: plain reads see the commit between them, which is the race the snapshot closes
+      const plainRows = await rowCount(reader);
+      await appendOn(writer, 2);
+      expect(await headCount(reader)).toBe(plainRows + 1);
+    } finally {
+      await Promise.all([reader.end(), writer.end()]);
+    }
   });
 
   it('an unseeded database has no head: verify fails, append refuses', async () => {

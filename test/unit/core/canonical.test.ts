@@ -39,6 +39,13 @@ describe('canonical', () => {
     expect(formatTimestamp(new Date('2026-11-29T10:00:00.123Z'))).toBe('2026-11-29T10:00:00.123Z');
   });
 
+  it('formatTimestamp carries offsets across day, month and year boundaries', () => {
+    expect(formatTimestamp('2026-11-29 12:00:00+05:45')).toBe('2026-11-29T06:15:00.000Z');
+    expect(formatTimestamp('2026-11-29 00:10:00+05:45')).toBe('2026-11-28T18:25:00.000Z');
+    expect(formatTimestamp('2026-01-01 00:30:00+02')).toBe('2025-12-31T22:30:00.000Z');
+    expect(formatTimestamp('2025-12-31 23:30:00-02:00')).toBe('2026-01-01T01:30:00.000Z');
+  });
+
   it('formatTimestamp refuses sub-millisecond digits', () => {
     expect(() => formatTimestamp('2026-11-29 10:00:00.123456+00')).toThrow(RangeError);
   });

@@ -53,7 +53,7 @@ export async function verifyInventoryChain(db: Db): Promise<VerifyResult> {
   // one snapshot: an append committing between the two reads must not look like tampering
   const { rows, heads } = await db.transaction(
     async (tx) => ({
-      rows: await tx.select().from(inventoryLedger),
+      rows: await tx.select().from(inventoryLedger).orderBy(inventoryLedger.id),
       heads: await tx.select().from(inventoryLedgerChainHead).where(eq(inventoryLedgerChainHead.id, 1)),
     }),
     { isolationLevel: 'repeatable read', accessMode: 'read only' },
