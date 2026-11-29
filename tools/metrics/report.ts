@@ -14,6 +14,8 @@ export type MetricsInput = {
   anyCount: number;
   tests: { count: number; durationMs: number };
   survivors: { file: string; line: number; mutator: string }[];
+  /** gathering steps that did not run cleanly; each is a failure on its own */
+  problems?: string[];
 };
 
 const round = (n: number): number => Math.round(n * 10) / 10;
@@ -21,8 +23,9 @@ const fmt = (n: number | null): string => (n === null ? 'n/a' : String(round(n))
 
 export function buildReport(input: MetricsInput): { markdown: string; failures: string[] } {
   const failures: string[] = [];
-  const minimum = (name: string, value: number | null, target: number): void => {
-    if (value === null || value < target) failures.push(`${name} ${fmt(value)} is below the target of ${target}`);
+  const minimum = (name: string, value: number | null, target: number, folder?: string): void => {
+    if (value === null) failures.push(`${name}: no mutants found for ${folder ?? 'this folder'}`);
+    else if (value < target) failures.push(`${name} ${fmt(value)} is below the target of ${target}`);
   };
   const zero = (name: string, value: number): void => {
     if (value !== 0) failures.push(`${name} is ${value}, target is 0`);
@@ -30,15 +33,16 @@ export function buildReport(input: MetricsInput): { markdown: string; failures: 
   const { core, other } = input;
   minimum('core lines', core.lines, 95);
   minimum('core branches', core.branches, 90);
-  minimum('core mutation score', core.mutationScore, 85);
+  minimum('core mutation score', core.mutationScore, 85, 'src/core');
   minimum('other lines', other.lines, 85);
   minimum('other branches', other.branches, 80);
-  minimum('other mutation score', other.mutationScore, 70);
+  minimum('other mutation score', other.mutationScore, 70, 'src (rest)');
   const worst = input.complexity.filter((c) => c.value > 10);
   for (const c of worst) failures.push(`complexity of ${c.fn} (${c.file}) is ${c.value}, target is at most 10`);
   zero('lint errors', input.lintErrors);
   zero('type errors', input.typeErrors);
   zero('explicit any count', input.anyCount);
+  failures.push(...(input.problems ?? []));
 
   const md = [
     `# Quality report: ${input.phase}`,
@@ -117,17 +121,41 @@ export function mutationSplit(files: Record<string, { mutants: Mutant[] }>): {
   return { core: score(c.core), other: score(c.other), survivors };
 }
 
-const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T;
+export class MissingInputError extends Error {}
+
+export function readJson<T>(path: string): T {
+  let text: string;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch {
+    throw new MissingInputError(`missing ${path} — run \`npm run test:coverage\` and \`npm run mutation\` first`);
+  }
+  return JSON.parse(text) as T;
+}
+
+/** A type check that exited non-zero without a single `error TS` line did not run cleanly (npx missing, crash). */
+export function typeCheckResult(r: { status: number | null; error?: Error; stdout?: string | null }): { count: number; problem?: string } {
+  const count = (r.stdout?.match(/error TS/g) ?? []).length;
+  if (r.error || (r.status !== 0 && count === 0)) return { count, problem: 'type check did not run cleanly' };
+  return { count };
+}
 
 async function gather(phase: string): Promise<MetricsInput> {
   const cov = coverageSplit(readJson('coverage/coverage-summary.json'));
   const mut = mutationSplit(readJson<{ files: Record<string, { mutants: Mutant[] }> }>('reports/mutation/mutation.json').files);
 
-  const lint = await new ESLint().lintFiles(['.']);
+  const problems: string[] = [];
+  let lint: ESLint.LintResult[] = [];
+  let cx: ESLint.LintResult[] = [];
+  try {
+    lint = await new ESLint().lintFiles(['.']);
+    cx = await new ESLint({ overrideConfig: { rules: { complexity: ['warn', 1] } } }).lintFiles(['src']);
+  } catch (e) {
+    problems.push(`ESLint did not run cleanly: ${e instanceof Error ? e.message : String(e)}`);
+  }
   const lintErrors = lint.reduce((n, r) => n + r.errorCount, 0);
   const anyCount = lint.flatMap((r) => r.messages).filter((m) => m.ruleId === '@typescript-eslint/no-explicit-any').length;
 
-  const cx = await new ESLint({ overrideConfig: { rules: { complexity: ['warn', 1] } } }).lintFiles(['src']);
   const complexity = cx
     .flatMap((r) =>
       r.messages.flatMap((m) => {
@@ -139,7 +167,9 @@ async function gather(phase: string): Promise<MetricsInput> {
     .slice(0, 10);
 
   const tsc = spawnSync('npx', ['tsc', '--noEmit'], { encoding: 'utf8' });
-  const typeErrors = (tsc.stdout.match(/error TS/g) ?? []).length;
+  const tc = typeCheckResult(tsc);
+  const typeErrors = tc.count;
+  if (tc.problem) problems.push(tc.problem);
 
   const vt = readJson<{ numTotalTests: number; startTime: number; testResults: { endTime: number }[] }>('coverage/vitest-results.json');
   const durationMs = Math.round(Math.max(0, ...vt.testResults.map((t) => t.endTime)) - vt.startTime);
@@ -154,6 +184,7 @@ async function gather(phase: string): Promise<MetricsInput> {
     anyCount,
     tests: { count: vt.numTotalTests, durationMs },
     survivors: mut.survivors,
+    problems,
   };
 }
 
@@ -163,7 +194,15 @@ if (import.meta.main) {
     console.error('usage: npm run metrics -- <phase-name>');
     process.exit(2);
   }
-  const { markdown, failures } = buildReport(await gather(phase));
+  let input: MetricsInput;
+  try {
+    input = await gather(phase);
+  } catch (e) {
+    if (!(e instanceof MissingInputError)) throw e;
+    console.error(e.message);
+    process.exit(1);
+  }
+  const { markdown, failures } = buildReport(input);
   mkdirSync('reports', { recursive: true });
   writeFileSync(`reports/${phase}.md`, markdown);
   console.log(markdown);

@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { createTestDatabase } from '../helpers/db.js';
 
 const run = (env: Record<string, string>) =>
-  spawnSync('npx', ['tsx', 'tools/seed.ts'], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '', USER: process.env.USER ?? '', ...env } });
+  spawnSync(`${process.cwd()}/node_modules/.bin/tsx`, ['tools/seed.ts'], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '', USER: process.env.USER ?? '', ...env } });
 
 it('missing DATABASE_URL: one line on stderr, exit 1, no stack', () => {
   const r = run({});
