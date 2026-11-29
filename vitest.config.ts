@@ -12,7 +12,7 @@ export default defineConfig({
     reporters: reporters as ('default' | ['json', { outputFile: string }])[],
     coverage: {
       provider: 'v8',
-      include: ['src/**'],
+      include: ['src/**/*.ts'],
       exclude: ['src/server.ts', 'src/db/schema.ts', 'src/db/relations.ts'],
       thresholds: {
         'src/core/**': { lines: 95, branches: 90 },

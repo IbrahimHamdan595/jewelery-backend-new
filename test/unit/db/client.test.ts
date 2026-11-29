@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest';
+import { createTestDatabase } from '../../helpers/db.js';
 import { createDb } from '../../../src/db/client.js';
 
 it('an idle pool error is logged, not thrown', async () => {
@@ -10,5 +11,24 @@ it('an idle pool error is logged, not thrown', async () => {
   } finally {
     log.mockRestore();
     await pool.end();
+  }
+});
+
+it('raw pool queries get strings for numeric, timestamptz and date, and numbers for int4', async () => {
+  const t = await createTestDatabase();
+  const { pool } = createDb(t.url);
+  try {
+    const r = await pool.query<Record<string, unknown>>(
+      `select 11::numeric(5,2) as n, now() as ts, current_date as d, 7::int4 as i, '[1]'::jsonb as j`,
+    );
+    const row = r.rows[0]!;
+    expect(row.n).toBe('11.00');
+    expect(typeof row.ts).toBe('string');
+    expect(typeof row.d).toBe('string');
+    expect(row.i).toBe(7);
+    expect(row.j).toEqual([1]);
+  } finally {
+    await pool.end();
+    await t.close();
   }
 });
