@@ -1,4 +1,3 @@
-import { eq } from 'drizzle-orm';
 import { newId } from '../core/ids.js';
 import { hashPassword } from '../core/password.js';
 import type { Db } from './client.js';
@@ -39,17 +38,19 @@ export async function seedDatabase(
         accountingAutoPostEnabled: false,
       })
       .onConflictDoNothing();
-    const [existing] = await tx.select({ id: users.id }).from(users).where(eq(users.email, email));
-    if (existing) return { adminCreated: false };
-    await tx.insert(users).values({
-      id: newId(),
-      email,
-      name: 'Store Owner',
-      passwordHash,
-      role: 'ADMIN',
-      isActive: true,
-      tokenVersion: 0,
-    });
-    return { adminCreated: true };
+    const inserted = await tx
+      .insert(users)
+      .values({
+        id: newId(),
+        email,
+        name: 'Store Owner',
+        passwordHash,
+        role: 'ADMIN',
+        isActive: true,
+        tokenVersion: 0,
+      })
+      .onConflictDoNothing({ target: users.email })
+      .returning({ id: users.id });
+    return { adminCreated: inserted.length === 1 };
   });
 }

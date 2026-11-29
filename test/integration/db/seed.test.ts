@@ -44,3 +44,14 @@ test('never creates a cashier', async () => {
   const r = await t.db.execute<{ n: string }>(sql`select count(*) n from users where role='CASHIER'`);
   expect(r.rows[0]?.n).toBe('0');
 });
+
+test('concurrent seeds both succeed and create exactly one admin', async () => {
+  const c = await createTestDatabase();
+  try {
+    const results = await Promise.all([seedDatabase(c.db, admin), seedDatabase(c.db, admin)]);
+    expect(results.filter((r) => r.adminCreated)).toHaveLength(1);
+    expect(await c.db.select().from(users)).toHaveLength(1);
+  } finally {
+    await c.close();
+  }
+});
