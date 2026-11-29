@@ -1,0 +1,9 @@
+[
+  {"name":"ascii","fields":{"event_type":"ADD","ref_id":"abc","qty":5},"prev":"GENESIS","canonical":"{\"__prev\":\"GENESIS\",\"event_type\":\"ADD\",\"qty\":5,\"ref_id\":\"abc\"}","sha256":"7dc6ff1213b4ce6317cc9ab98f02905b656a30c2558fa96c7751febc93699640"},
+  {"name":"nested","fields":{"z":{"b":[1,{"y":2,"x":1}],"a":"q"},"a":[true,null]},"prev":"abc123","canonical":"{\"__prev\":\"abc123\",\"a\":[true,null],\"z\":{\"a\":\"q\",\"b\":[1,{\"x\":1,\"y\":2}]}}","sha256":"09d2e6d2a379378eed203552b54ec2dd7e0ae49c154831790e9b4c24cd5bbb58"},
+  {"name":"arabic","fields":{"name_ar":"فواز","tag":"💍"},"prev":"GENESIS","canonical":"{\"__prev\":\"GENESIS\",\"name_ar\":\"فواز\",\"tag\":\"💍\"}","sha256":"66aba097ccfba1497ceff17ddbb6aef989b81dd72a2d42c770317a4e8d588009"},
+  {"name":"escapes","fields":{"note":"a\"b\\c\nd"},"prev":"GENESIS","canonical":"{\"__prev\":\"GENESIS\",\"note\":\"a\\\"b\\\\c\\nd\"}","sha256":"d98c5841283afe4a8868e2616e5a1327eda742ca336be13ab3adf895b7469094"},
+  {"name":"decimals_and_dates","fields":{"amount":"10.000","delta":"-0.50","day":"2026-11-29","at":"2026-11-29T10:00:00.123Z"},"prev":"GENESIS","canonical":"{\"__prev\":\"GENESIS\",\"amount\":\"10.000\",\"at\":\"2026-11-29T10:00:00.123Z\",\"day\":\"2026-11-29\",\"delta\":\"-0.50\"}","sha256":"82163b5dea4380781c33f249cd761cdc555bd29d779140b489bcf03981d3c1f9"},
+  {"name":"null_and_bool","fields":{"a":null,"b":false,"c":true},"prev":"GENESIS","canonical":"{\"__prev\":\"GENESIS\",\"a\":null,\"b\":false,\"c\":true}","sha256":"7b293a29530d420cc48fce7932ea54985f0c0d205d754a82bfb8dabd08c5d7dd"},
+  {"name":"codepoint_order","fields":{"😀":1,"～":2},"prev":"GENESIS","canonical":"{\"__prev\":\"GENESIS\",\"～\":2,\"😀\":1}","sha256":"c9350964e06e4de84414b271df6e8cf8e606a56fb707bc525384273c4c474298"}
+]
