@@ -43,6 +43,37 @@ describe('baseline', () => {
     expect(r.rows[0]?.event_type).toBe('X');
   });
 
+  it.each([
+    'inventory_ledger',
+    'auth_audit_log',
+    'gl_journal_entries',
+    'gl_journal_lines',
+    'zakat_snapshots',
+    'inventory_ledger_chain_head',
+    'auth_audit_chain_head',
+    'gl_journal_chain_head',
+  ])('TRUNCATE %s is blocked', async (table) => {
+    expect(await code(t.db.execute(sql.raw(`truncate ${table} cascade`)))).toBe('P0001');
+  });
+
+  it('TRUNCATE passes under the maintenance flag, like UPDATE and DELETE do', async () => {
+    const own = await createTestDatabase();
+    try {
+      await own.db.transaction(async (tx) => {
+        await tx.execute(sql`set local app.ledger_maintenance='on'`);
+        await tx.execute(sql`truncate inventory_ledger`);
+      });
+    } finally {
+      await own.close();
+    }
+  });
+
+  it('a second row with an existing prev_hash is rejected', async () => {
+    const dup = sql`insert into inventory_ledger (id, event_type, actor_user_id, ref_type, ref_id, prev_hash, entry_hash)
+      values ('l2', 'E', 'u1', 'r', 'r2', 'GENESIS', 'h2')`;
+    expect(await code(t.db.execute(dup))).toBe('23505');
+  });
+
   it('numeric comes back as a string with its scale', async () => {
     const r = await t.db.execute<{ v: string }>(sql`select 11::numeric(5,2) as v`);
     expect(r.rows[0]?.v).toBe('11.00');

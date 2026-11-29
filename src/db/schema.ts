@@ -300,6 +300,7 @@ export const authAuditLog = pgTable("auth_audit_log", {
 	index("ix_auth_audit_log_retention_until_at").using("btree", table.retentionUntilAt.asc().nullsLast().op("timestamptz_ops")),
 	index("ix_auth_audit_log_user_id").using("btree", table.userId.asc().nullsLast().op("text_ops")),
 	unique("uq_auth_audit_log_entry_hash").on(table.entryHash),
+	uniqueIndex("uq_auth_audit_log_prev_hash").using("btree", table.prevHash.asc().nullsLast().op("text_ops")),
 ]);
 
 export const authAuditChainHead = pgTable("auth_audit_chain_head", {
@@ -347,6 +348,7 @@ export const glJournalEntries = pgTable("gl_journal_entries", {
 	index("ix_gl_entries_source").using("btree", table.sourceType.asc().nullsLast().op("text_ops"), table.sourceId.asc().nullsLast().op("text_ops")),
 	uniqueIndex("uq_gl_entries_live_source").using("btree", table.sourceType.asc().nullsLast().op("text_ops"), table.sourceId.asc().nullsLast().op("text_ops")).where(sql`((reverses_entry_id IS NULL) AND ((source_type)::text = ANY ((ARRAY['ORDER'::character varying, 'ORDER_REFUND'::character varying, 'SUPPLIER_PURCHASE'::character varying, 'SUPPLIER_PAYMENT'::character varying, 'BUYBACK'::character varying, 'MELT'::character varying, 'ADJUSTMENT'::character varying])::text[])))`),
 	uniqueIndex("uq_gl_entries_reverses_entry_id").using("btree", table.reversesEntryId.asc().nullsLast().op("text_ops")).where(sql`(reverses_entry_id IS NOT NULL)`),
+	uniqueIndex("uq_gl_entries_prev_hash").using("btree", table.prevHash.asc().nullsLast().op("text_ops")),
 	foreignKey({
 			columns: [table.actorUserId],
 			foreignColumns: [users.id],
@@ -512,6 +514,7 @@ export const inventoryLedger = pgTable("inventory_ledger", {
 	entryHash: varchar("entry_hash").notNull(),
 }, (table) => [
 	index("ix_inventory_ledger_event_type").using("btree", table.eventType.asc().nullsLast().op("text_ops")),
+	uniqueIndex("uq_inventory_ledger_prev_hash").using("btree", table.prevHash.asc().nullsLast().op("text_ops")),
 	index("ix_inventory_ledger_occurred_at").using("btree", table.occurredAt.asc().nullsLast().op("timestamptz_ops")),
 	index("ix_inventory_ledger_ref").using("btree", table.refType.asc().nullsLast().op("text_ops"), table.refId.asc().nullsLast().op("text_ops")),
 	foreignKey({

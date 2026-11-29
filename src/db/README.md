@@ -1,12 +1,15 @@
 # src/db
 
-`schema.ts` and `relations.ts` were generated with `drizzle-kit pull` from the Alembic head schema, then edited by hand
-twice. A later `drizzle-kit pull` overwrites both edits, so re-apply them:
+`schema.ts` and `relations.ts` were first generated with `drizzle-kit pull` from the Alembic head schema and edited by
+hand twice. From migration 0001 on, Node owns the schema: edit `schema.ts` by hand, then run `npx drizzle-kit generate`
+(needs `DATABASE_URL`; the connection is not used) to write the next migration. Add anything Drizzle cannot express
+(triggers, functions) to the generated SQL by hand, separating statements with `--> statement-breakpoint`.
+Never run `drizzle-kit pull` again: it would overwrite the two original hand edits, which are:
 
-1. `schema.ts`: add `.default("")` to the four columns the database declares with `server_default ''` but that `pull`
-   emits without a default: `name_ar` (three tables: lines 61, 93, 548) and `karat` (line 1060). Without it an insert
-   that omits them fails type-checking even though Postgres would fill them in.
-2. `relations.ts`: change the import `from "./schema"` to `from "./schema.js"`. The project is ESM with NodeNext
-   resolution, which requires the `.js` extension.
+1. `schema.ts`: `.default("")` on the four columns the database declares with `server_default ''` but that `pull`
+   emitted without a default: `name_ar` (three tables) and `karat`. Without it an insert that omits them fails
+   type-checking even though Postgres would fill them in.
+2. `relations.ts`: the import is `from "./schema.js"`. The project is ESM with NodeNext resolution, which requires the
+   `.js` extension.
 
-Everything else is regenerated as-is. Excluded from coverage and mutation for that reason.
+Both files are excluded from coverage and mutation because most of them is generated.
