@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { FastifyInstance } from 'fastify';
 
 export type ContractRequest = {
@@ -45,7 +46,7 @@ export async function replayRecording(
     const got = readBody(String(res.headers['content-type'] ?? ''), res.body);
     const actual = { status: res.statusCode, contentType: got.contentType, body: maskVolatile(got.body) };
     const expected = { ...response, body: maskVolatile(response.body) };
-    const same = JSON.stringify(actual) === JSON.stringify(expected);
+    const same = isDeepStrictEqual(actual, expected);
     results.push(same ? { name, ok: true } : { name, ok: false, diff: `expected ${JSON.stringify(expected)}\nactual   ${JSON.stringify(actual)}` });
   }
   return results;
