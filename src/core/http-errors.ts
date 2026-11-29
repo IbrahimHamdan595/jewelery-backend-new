@@ -1,5 +1,5 @@
-import type { FastifyError, FastifyInstance, FastifyRequest } from 'fastify';
-import { hasZodFastifySchemaValidationErrors } from 'fastify-type-provider-zod';
+import type { FastifyError, FastifyInstance, FastifyRequest, FastifySchemaCompiler } from 'fastify';
+import type { z } from 'zod';
 
 export type ValidationDetail = { type: string; loc: (string | number)[]; msg: string; input: unknown };
 
@@ -17,6 +17,24 @@ const LOC_PREFIX: Record<string, string> = { body: 'body', querystring: 'query',
 const REQUEST_PART: Record<string, 'body' | 'query' | 'params'> = { body: 'body', querystring: 'query', params: 'params' };
 const JSON_PARSE_CODES = new Set(['FST_ERR_CTP_INVALID_JSON_BODY', 'FST_ERR_CTP_EMPTY_JSON_BODY']);
 
+/**
+ * Own Zod validator: fastify-type-provider-zod drops the issue `path` (only a "/"-joined instancePath survives,
+ * ambiguous for keys containing "/"), so the exact path travels in `params.zodPath`.
+ */
+export const validatorCompiler: FastifySchemaCompiler<z.ZodType> = ({ schema }) => (data) => {
+  const r = schema.safeParse(data);
+  if (r.success) return { value: r.data };
+  return {
+    error: r.error.issues.map((i) => ({
+      keyword: i.code,
+      instancePath: '',
+      schemaPath: '',
+      message: i.message,
+      params: { zodPath: i.path },
+    })) as never,
+  };
+};
+
 /** Walks `path` into `root`; undefined/null when absent. Numeric segments index arrays. */
 function inputAt(root: unknown, path: (string | number)[]): unknown {
   let cur = root;
@@ -31,24 +49,29 @@ function toDetails(err: FastifyError & { validation: NonNullable<FastifyError['v
   const ctx = err.validationContext ?? 'body';
   const root = req[REQUEST_PART[ctx] ?? 'body'];
   return err.validation.map((v) => {
-    const path: (string | number)[] = [];
-    for (const seg of v.instancePath.split('/').slice(1)) {
-      path.push(/^\d+$/.test(seg) && Array.isArray(inputAt(root, path)) ? Number(seg) : seg);
-    }
+    const path = (v.params as { zodPath: (string | number)[] }).zodPath.map((k) => (typeof k === 'symbol' ? String(k) : k));
     return { type: v.keyword, loc: [LOC_PREFIX[ctx] ?? ctx, ...path], msg: v.message ?? '', input: inputAt(root, path) };
   });
 }
+
+const isZodValidation = (e: FastifyError): boolean =>
+  Array.isArray(e.validation) && e.validation.length > 0 && 'zodPath' in (e.validation[0]?.params ?? {});
+const isClientError = (e: FastifyError): boolean => typeof e.statusCode === 'number' && e.statusCode >= 400 && e.statusCode < 500;
 
 export function registerErrorHandling(app: FastifyInstance): void {
   app.setErrorHandler((err: unknown, req, reply) => {
     if (err instanceof HttpError) return reply.code(err.status).send({ detail: err.detail });
     const fe = err as FastifyError;
-    if (hasZodFastifySchemaValidationErrors(fe)) {
+    if (isZodValidation(fe)) {
       return reply.code(422).send({ detail: toDetails(fe as never, req) });
     }
     if (fe.code && JSON_PARSE_CODES.has(fe.code)) {
       const detail: ValidationDetail[] = [{ type: 'json_invalid', loc: ['body'], msg: fe.message, input: null }];
       return reply.code(422).send({ detail });
+    }
+    if (isClientError(fe)) {
+      req.log.warn({ err, reqId: req.id }, 'client error');
+      return reply.code(fe.statusCode as number).send({ detail: fe.message });
     }
     req.log.error({ err, reqId: req.id }, 'unhandled error');
     return reply.code(500).type('text/plain').send('Internal Server Error');

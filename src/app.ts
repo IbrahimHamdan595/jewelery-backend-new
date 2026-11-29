@@ -1,8 +1,8 @@
 import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
+import { serializerCompiler } from 'fastify-type-provider-zod';
 import type { Config } from './config.js';
-import { registerErrorHandling } from './core/http-errors.js';
+import { registerErrorHandling, validatorCompiler } from './core/http-errors.js';
 import { healthRoutes } from './routes/health.js';
 
 export async function buildApp(opts: { config: Config }): Promise<FastifyInstance> {

@@ -19,6 +19,10 @@ beforeAll(async () => {
   });
   app.post('/t/body', { schema: { body: z.object({ new_password: z.string().min(8) }) } }, async () => ({ ok: true }));
   app.get('/t/query', { schema: { querystring: z.object({ limit: z.coerce.number().int().min(1) }) } }, async () => ({ ok: true }));
+  app.post('/t/nested', { schema: { body: z.object({ outer: z.object({ inner: z.string() }) }) } }, async () => ({ ok: true }));
+  app.post('/t/items', { schema: { body: z.object({ items: z.array(z.object({ name: z.string() })) }) } }, async () => ({ ok: true }));
+  app.post('/t/slash', { schema: { body: z.object({ 'a/b': z.string() }) } }, async () => ({ ok: true }));
+  app.post('/t/small', { bodyLimit: 10, schema: { body: z.object({ a: z.string() }) } }, async () => ({ ok: true }));
   app.get('/t/boom', async () => {
     throw new Error('secret internals');
   });
@@ -74,5 +78,36 @@ describe('http errors', () => {
     expect(res.statusCode).toBe(500);
     expect(res.body).toBe('Internal Server Error');
     expect(res.headers['content-type']).toMatch(/^text\/plain/);
+  });
+
+  it('nested body path', async () => {
+    const res = await app.inject({ method: 'POST', url: '/t/nested', payload: { outer: { inner: 1 } } });
+    expect(res.json().detail[0].loc).toEqual(['body', 'outer', 'inner']);
+  });
+
+  it('array index is a number', async () => {
+    const res = await app.inject({ method: 'POST', url: '/t/items', payload: { items: [{ name: 'ok' }, { name: 2 }] } });
+    const { loc } = res.json().detail[0];
+    expect(loc).toEqual(['body', 'items', 1, 'name']);
+    expect(typeof loc[2]).toBe('number');
+    const res0 = await app.inject({ method: 'POST', url: '/t/items', payload: { items: [{}] } });
+    expect(res0.json().detail[0].loc).toEqual(['body', 'items', 0, 'name']);
+  });
+
+  it('key containing "/" stays one segment', async () => {
+    const res = await app.inject({ method: 'POST', url: '/t/slash', payload: { 'a/b': 1 } });
+    expect(res.json().detail[0].loc).toEqual(['body', 'a/b']);
+  });
+
+  it('unsupported media type → 415 with string detail', async () => {
+    const res = await app.inject({ method: 'POST', url: '/t/body', payload: '<x/>', headers: { 'content-type': 'text/xml' } });
+    expect(res.statusCode).toBe(415);
+    expect(typeof res.json().detail).toBe('string');
+  });
+
+  it('body over bodyLimit → 413 with string detail', async () => {
+    const res = await app.inject({ method: 'POST', url: '/t/small', payload: { a: 'x'.repeat(50) } });
+    expect(res.statusCode).toBe(413);
+    expect(typeof res.json().detail).toBe('string');
   });
 });
