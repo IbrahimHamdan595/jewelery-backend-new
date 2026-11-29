@@ -55,7 +55,7 @@ const SECRET_KEY = /pass|token|secret|authorization|cookie/i;
 /** Headers and cookies never echo; neither do body/query fields whose last key looks secret. */
 function echoedInput(ctx: string, root: unknown, path: (string | number)[]): unknown {
   if (ctx === 'headers' || ctx === 'cookies') return null;
-  if (SECRET_KEY.test(String(path.at(-1) ?? ''))) return null;
+  if (SECRET_KEY.test(String(path.at(-1)))) return null;
   return inputAt(root, path);
 }
 

@@ -50,6 +50,9 @@ beforeAll(async () => {
   app.get('/t/cookie', { schema: { headers: z.object({ cookie: z.string().min(50) }) } }, async () => ({ ok: true }));
   app.post('/t/login', { schema: { body: z.object({ password: z.string().min(50), email: z.string().min(50), api_token: z.string().min(50), tokens: z.array(z.string().min(50)) }) } }, async () => ({ ok: true }));
   app.get('/t/q-secret', { schema: { querystring: z.object({ client_secret: z.string().min(50) }) } }, async () => ({ ok: true }));
+  app.get('/t/plain-header', { schema: { headers: z.object({ 'x-custom': z.string().min(50) }) } }, async () => ({ ok: true }));
+  app.post('/t/cookies-ctx', failWith({ validationContext: 'cookies', validation: [{ keyword: 'custom', params: { zodPath: ['sid'] }, message: 'm' }] }));
+  app.post('/t/whole-body', { schema: { body: z.object({ a: z.number() }).refine(() => false, { message: 'no' }) } }, async () => ({ ok: true }));
   app.get('/t/boom', async () => {
     throw new Error('secret internals');
   });
@@ -166,6 +169,18 @@ describe('http errors', () => {
     expect(res.body).not.toContain('hunter2');
     const q = await app.inject({ method: 'GET', url: '/t/q-secret?client_secret=abc' });
     expect(q.json().detail[0].input).toBeNull();
+  });
+
+  it('header and cookie parts never echo, whatever the key is called', async () => {
+    const hdr = await app.inject({ method: 'GET', url: '/t/plain-header', headers: { 'x-custom': 'visible?' } });
+    expect(hdr.json().detail[0]).toMatchObject({ loc: ['header', 'x-custom'], input: null });
+    const ck = await app.inject({ method: 'POST', url: '/t/cookies-ctx', payload: { sid: 'abc' } });
+    expect(ck.json().detail[0]).toMatchObject({ loc: ['cookies', 'sid'], input: null });
+  });
+
+  it('an error with an empty path echoes the whole body', async () => {
+    const res = await app.inject({ method: 'POST', url: '/t/whole-body', payload: { a: 1 } });
+    expect(res.json().detail[0]).toMatchObject({ loc: ['body'], input: { a: 1 } });
   });
 
   it('a 4xx that is not a Fastify error is a plain 500, message hidden', async () => {
