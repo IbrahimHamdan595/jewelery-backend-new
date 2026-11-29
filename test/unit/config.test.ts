@@ -24,4 +24,46 @@ describe('loadConfig', () => {
     expect(c.cookieSameSite).toBe('lax');
     expect(c.seedAdmin).toBeNull();
   });
+
+  it('reads every optional variable when set', () => {
+    const c = loadConfig({
+      ...base,
+      PORT: '9090',
+      COOKIE_SECURE: 'true',
+      COOKIE_SAMESITE: 'None',
+      LOG_LEVEL: 'debug',
+      SEED_ADMIN_EMAIL: 'a@b.test',
+      SEED_ADMIN_PASSWORD: 'pw',
+    });
+    expect(c).toMatchObject({
+      port: 9090,
+      cookieSecure: true,
+      cookieSameSite: 'none',
+      logLevel: 'debug',
+      seedAdmin: { email: 'a@b.test', password: 'pw' },
+    });
+  });
+
+  it('defaults logLevel to info and cookieSecure to false', () => {
+    expect(loadConfig(base)).toMatchObject({ logLevel: 'info', cookieSecure: false });
+    expect(loadConfig({ ...base, COOKIE_SECURE: 'yes' }).cookieSecure).toBe(false);
+  });
+
+  it('needs both seed admin variables', () => {
+    expect(loadConfig({ ...base, SEED_ADMIN_PASSWORD: 'pw' }).seedAdmin).toBeNull();
+    expect(loadConfig({ ...base, SEED_ADMIN_EMAIL: 'a@b.test' }).seedAdmin).toBeNull();
+  });
+
+  it('rejects a bad COOKIE_SAMESITE naming the variable', () => {
+    expect(() => loadConfig({ ...base, COOKIE_SAMESITE: 'sometimes' })).toThrow(/COOKIE_SAMESITE/);
+  });
+
+  it.each(['abc', '0', '65536', '80.5', '-1', ''])('rejects PORT=%j', (port) => {
+    expect(() => loadConfig({ ...base, PORT: port })).toThrow(/PORT/);
+  });
+
+  it('accepts the PORT range edges', () => {
+    expect(loadConfig({ ...base, PORT: '1' }).port).toBe(1);
+    expect(loadConfig({ ...base, PORT: '65535' }).port).toBe(65535);
+  });
 });

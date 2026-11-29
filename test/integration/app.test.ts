@@ -47,4 +47,26 @@ describe('app', () => {
     expect(res.statusCode).toBe(400);
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
+
+  it('a simple request from an unlisted origin gets no allow-origin', async () => {
+    const res = await app.inject({ method: 'GET', url: '/health', headers: { origin: 'http://evil.test' } });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('logger level comes from config, silent only under ENVIRONMENT=test', async () => {
+    const level = async (environment: string, logLevel?: string): Promise<string> => {
+      const a = await buildApp({
+        config: loadConfig({ DATABASE_URL: 'postgres://x/y', ENVIRONMENT: environment, ...(logLevel ? { LOG_LEVEL: logLevel } : {}) }),
+      });
+      try {
+        return a.log.level;
+      } finally {
+        await a.close();
+      }
+    };
+    expect(await level('test', 'debug')).toBe('silent');
+    expect(await level('dev', 'debug')).toBe('debug');
+    expect(await level('dev')).toBe('info');
+  });
 });

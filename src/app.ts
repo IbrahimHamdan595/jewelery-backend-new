@@ -8,7 +8,7 @@ import { healthRoutes } from './routes/health.js';
 export async function buildApp(opts: { config: Config }): Promise<FastifyInstance> {
   const { config } = opts;
   const app = Fastify({
-    logger: { level: config.environment.trim().toLowerCase() === 'test' ? 'silent' : (process.env.LOG_LEVEL ?? 'info') },
+    logger: { level: config.environment.trim().toLowerCase() === 'test' ? 'silent' : config.logLevel },
   });
 
   app.setValidatorCompiler(validatorCompiler);
