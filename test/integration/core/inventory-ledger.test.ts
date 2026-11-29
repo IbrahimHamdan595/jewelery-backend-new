@@ -97,19 +97,16 @@ describe('inventory ledger chain', () => {
 
   it('a repeatable-read snapshot keeps rows and head in agreement, two plain reads do not', async () => {
     // own database: the rows below carry made-up hashes and must not leak into the other tests
-    const race = await createTestDatabase();
-    await seedDatabase(race.db, { email: 'race@example.com', password: 'correct-horse-1' });
-    const raceActor = (await race.db.select({ id: users.id }).from(users))[0]!.id;
-    const reader = new pg.Client({ connectionString: race.url });
-    const writer = new pg.Client({ connectionString: race.url });
-    await Promise.all([reader.connect(), writer.connect()]);
-    const appendOn = async (c: pg.Client, n: number): Promise<void> => {
+    let race: Awaited<ReturnType<typeof createTestDatabase>> | undefined;
+    let reader: pg.Client | undefined;
+    let writer: pg.Client | undefined;
+    const appendOn = async (c: pg.Client, actorId: string, n: number): Promise<void> => {
       await c.query('begin');
       await c.query('select 1 from inventory_ledger_chain_head where id = 1 for update');
       await c.query(
         `insert into inventory_ledger (id, event_type, actor_user_id, ref_type, ref_id, prev_hash, entry_hash)
          values ($1, 'E', $2, 'r', 'r', $3, $3)`,
-        [`race${n}`, raceActor, `race-hash-${n}`],
+        [`race${n}`, actorId, `race-hash-${n}`],
       );
       await c.query('update inventory_ledger_chain_head set row_count = row_count + 1 where id = 1');
       await c.query('commit');
@@ -118,20 +115,27 @@ describe('inventory ledger chain', () => {
     const headCount = async (c: pg.Client): Promise<number> =>
       Number((await c.query('select row_count n from inventory_ledger_chain_head where id = 1')).rows[0].n);
     try {
+      // own database: the rows below carry made-up hashes and must not leak into the other tests
+      race = await createTestDatabase();
+      await seedDatabase(race.db, { email: 'race@example.com', password: 'correct-horse-1' });
+      const raceActor = (await race.db.select({ id: users.id }).from(users))[0]!.id;
+      reader = new pg.Client({ connectionString: race.url });
+      writer = new pg.Client({ connectionString: race.url });
+      await Promise.all([reader.connect(), writer.connect()]);
       await reader.query('begin isolation level repeatable read read only');
       const snapRows = await rowCount(reader);
-      await appendOn(writer, 1); // commits between the two reads
+      await appendOn(writer, raceActor, 1); // commits between the two reads
       expect(await headCount(reader)).toBe(snapRows);
 
       await reader.query('commit');
 
       // control: plain reads see the commit between them, which is the race the snapshot closes
       const plainRows = await rowCount(reader);
-      await appendOn(writer, 2);
+      await appendOn(writer, raceActor, 2);
       expect(await headCount(reader)).toBe(plainRows + 1);
     } finally {
-      await Promise.all([reader.end(), writer.end()]);
-      await race.close();
+      await Promise.all([reader?.end(), writer?.end()]);
+      await race?.close();
     }
   });
 
