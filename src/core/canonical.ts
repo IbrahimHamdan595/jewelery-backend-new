@@ -29,15 +29,15 @@ export function canonicalJson(v: CanonicalValue): string {
   return `{${entries.map(([k, x]) => `${JSON.stringify(k)}:${canonicalJson(x)}`).join(',')}}`;
 }
 
-const PG_TS = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}(?::?\d{2})?)$/;
+const PG_TS = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.(\d+))?(?:Z|([+-]\d{2})(?::?(\d{2}))?)$/;
 
 export function formatTimestamp(t: Date | string): string {
   if (t instanceof Date) return t.toISOString();
   const m = PG_TS.exec(t);
   if (!m) throw new RangeError(`formatTimestamp: unparseable ${t}`);
-  const [, date, time, frac = '', zone = 'Z'] = m;
+  const [, date, time, frac = '', hours, minutes = '00'] = m;
   if (/[1-9]/.test(frac.slice(3))) throw new RangeError(`formatTimestamp: sub-millisecond digits in ${t}`);
-  const offset = zone === 'Z' ? 'Z' : zone.replace(/^([+-]\d{2}):?(\d{2})?$/, (_s, h: string, mm?: string) => `${h}:${mm ?? '00'}`);
+  const offset = hours ? `${hours}:${minutes}` : 'Z';
   const ms = frac.padEnd(3, '0').slice(0, 3);
   return new Date(`${date}T${time}.${ms}${offset}`).toISOString();
 }

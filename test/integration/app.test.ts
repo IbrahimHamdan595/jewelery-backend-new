@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
 
@@ -54,6 +55,32 @@ describe('app', () => {
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
 
+  it('only an OPTIONS preflight is refused: GET with the preflight header from an unlisted origin passes', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/health',
+      headers: { origin: 'http://evil.test', 'access-control-request-method': 'GET' },
+    });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('a refused preflight says why, as text', async () => {
+    const res = await preflight('http://evil.test');
+    expect(res.body).toBe('Disallowed CORS origin');
+    expect(res.headers['content-type']).toMatch(/^text\/plain/);
+  });
+
+  it('response schemas use the Zod serializer', async () => {
+    const a = await buildApp({ config: loadConfig({ DATABASE_URL: 'postgres://x/y', ENVIRONMENT: 'test' }) });
+    a.get('/s', { schema: { response: { 200: z.object({ n: z.number() }) } } }, async () => ({ n: 1 }));
+    try {
+      const res = await a.inject({ method: 'GET', url: '/s' });
+      expect(res.json()).toEqual({ n: 1 });
+    } finally {
+      await a.close();
+    }
+  });
+
   it('logger level comes from config, silent only under ENVIRONMENT=test', async () => {
     const level = async (environment: string, logLevel?: string): Promise<string> => {
       const a = await buildApp({
@@ -66,6 +93,7 @@ describe('app', () => {
       }
     };
     expect(await level('test', 'debug')).toBe('silent');
+    expect(await level(' TEST ', 'debug')).toBe('silent');
     expect(await level('dev', 'debug')).toBe('debug');
     expect(await level('dev')).toBe('info');
   });

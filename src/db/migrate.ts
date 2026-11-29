@@ -12,12 +12,3 @@ export async function migrateDatabase(url: string): Promise<void> {
     await pool.end();
   }
 }
-
-/* v8 ignore start -- CLI entry */
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const url = process.env.DATABASE_URL;
-  if (!url) throw new Error('Missing required environment variable DATABASE_URL');
-  await migrateDatabase(url);
-  console.log('migrations applied');
-}
-/* v8 ignore stop */

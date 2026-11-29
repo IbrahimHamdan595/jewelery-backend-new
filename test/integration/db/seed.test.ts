@@ -15,6 +15,7 @@ const admin = { email: ' Owner@Example.TEST ', password: 'correct horse' };
 test('seeds settings defaults, three GENESIS heads and the admin', async () => {
   expect(await seedDatabase(t.db, admin)).toEqual({ adminCreated: true });
   const [s] = await t.db.select().from(settings);
+  expect(s).toMatchObject({ id: 'singleton', storeName: 'Fawaz El Namel', address: '', phone: '' });
   expect(s?.vatPercent).toBe('11.00');
   expect(s?.lbpExchangeRate).toBe('89500.00');
   expect(s?.nisabGrams).toBe('85.000');

@@ -46,6 +46,28 @@ describe('canonical', () => {
     expect(formatTimestamp('2025-12-31 23:30:00-02:00')).toBe('2026-01-01T01:30:00.000Z');
   });
 
+  it('formatTimestamp accepts offsets with and without a colon or minutes', () => {
+    expect(formatTimestamp('2026-11-29 10:00:00+0530')).toBe('2026-11-29T04:30:00.000Z');
+    expect(formatTimestamp('2026-11-29 10:00:00+05:30')).toBe('2026-11-29T04:30:00.000Z');
+    expect(formatTimestamp('2026-11-29 10:00:00+05')).toBe('2026-11-29T05:00:00.000Z');
+    expect(formatTimestamp('2026-11-29 10:00:00Z')).toBe('2026-11-29T10:00:00.000Z');
+  });
+
+  it('formatTimestamp refuses text around the timestamp, and says what it refused', () => {
+    expect(() => formatTimestamp('x2026-11-29 10:00:00+00')).toThrow('formatTimestamp: unparseable x2026-11-29 10:00:00+00');
+    expect(() => formatTimestamp('2026-11-29 10:00:00+00x')).toThrow(RangeError);
+    expect(() => formatTimestamp('2026-11-29 10:00:00')).toThrow(RangeError);
+    expect(() => formatTimestamp('2026-11-29 10:00:00+0')).toThrow(RangeError);
+    expect(() => formatTimestamp('2026-11-29 10:00:00.1234567+00')).toThrow('sub-millisecond digits in 2026-11-29 10:00:00.1234567+00');
+  });
+
+  it('canonicalJson errors name the problem', () => {
+    expect(() => canonicalJson(1.5)).toThrow('canonicalJson: non-integer number 1.5');
+    expect(() => canonicalJson(undefined as never)).toThrow('canonicalJson: unsupported undefined');
+    expect(() => canonicalJson((() => 1) as never)).toThrow('canonicalJson: unsupported function');
+    expect(() => canonicalJson(new Date() as never)).toThrow('canonicalJson: class instance');
+  });
+
   it('formatTimestamp refuses sub-millisecond digits', () => {
     expect(() => formatTimestamp('2026-11-29 10:00:00.123456+00')).toThrow(RangeError);
   });

@@ -12,7 +12,7 @@
     "mutation": "stryker run",
     "metrics": "tsx tools/metrics/report.ts",
     "record": "tsx tools/record/record.ts",
-    "db:migrate": "tsx src/db/migrate.ts",
+    "db:migrate": "tsx tools/migrate.ts",
     "db:seed": "tsx tools/seed.ts"
   },
   "type": "module",

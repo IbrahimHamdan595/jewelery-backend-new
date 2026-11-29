@@ -60,8 +60,11 @@ function toDetails(err: FastifyError & { validation: NonNullable<FastifyError['v
 }
 
 const isZodValidation = (e: FastifyError): boolean =>
-  Array.isArray(e.validation) && e.validation.length > 0 && 'zodPath' in (e.validation[0]?.params ?? {});
-const isClientError = (e: FastifyError): boolean => typeof e.statusCode === 'number' && e.statusCode >= 400 && e.statusCode < 500;
+  Array.isArray(e.validation) && 'zodPath' in (e.validation[0]?.params ?? {});
+const isClientError = (e: FastifyError): boolean => {
+  const status = Number(e.statusCode); // NaN when absent, and NaN compares false
+  return status >= 400 && status < 500;
+};
 
 export function registerErrorHandling(app: FastifyInstance): void {
   app.setErrorHandler((err: unknown, req, reply) => {

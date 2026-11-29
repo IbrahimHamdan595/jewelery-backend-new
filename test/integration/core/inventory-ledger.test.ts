@@ -1,6 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { entryHash, formatTimestamp } from '../../../src/core/canonical.js';
 import { appendInventoryEvent, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import type { Db } from '../../../src/db/client.js';
@@ -85,9 +85,23 @@ describe('inventory ledger chain', () => {
     expect(await verifyInventoryChain(db)).toEqual({ ok: false, reason: 'hash_mismatch', rowId: first!.id });
   });
 
+  it('verify reads inside one repeatable-read, read-only transaction', async () => {
+    const spy = vi.spyOn(db, 'transaction');
+    try {
+      await verifyInventoryChain(db);
+      expect(spy).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: 'repeatable read', accessMode: 'read only' });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('a repeatable-read snapshot keeps rows and head in agreement, two plain reads do not', async () => {
-    const reader = new pg.Client({ connectionString: t.url });
-    const writer = new pg.Client({ connectionString: t.url });
+    // own database: the rows below carry made-up hashes and must not leak into the other tests
+    const race = await createTestDatabase();
+    await seedDatabase(race.db, { email: 'race@example.com', password: 'correct-horse-1' });
+    const raceActor = (await race.db.select({ id: users.id }).from(users))[0]!.id;
+    const reader = new pg.Client({ connectionString: race.url });
+    const writer = new pg.Client({ connectionString: race.url });
     await Promise.all([reader.connect(), writer.connect()]);
     const appendOn = async (c: pg.Client, n: number): Promise<void> => {
       await c.query('begin');
@@ -95,7 +109,7 @@ describe('inventory ledger chain', () => {
       await c.query(
         `insert into inventory_ledger (id, event_type, actor_user_id, ref_type, ref_id, prev_hash, entry_hash)
          values ($1, 'E', $2, 'r', 'r', $3, $3)`,
-        [`race${n}`, actor, `race-hash-${n}`],
+        [`race${n}`, raceActor, `race-hash-${n}`],
       );
       await c.query('update inventory_ledger_chain_head set row_count = row_count + 1 where id = 1');
       await c.query('commit');
@@ -108,6 +122,7 @@ describe('inventory ledger chain', () => {
       const snapRows = await rowCount(reader);
       await appendOn(writer, 1); // commits between the two reads
       expect(await headCount(reader)).toBe(snapRows);
+
       await reader.query('commit');
 
       // control: plain reads see the commit between them, which is the race the snapshot closes
@@ -116,6 +131,7 @@ describe('inventory ledger chain', () => {
       expect(await headCount(reader)).toBe(plainRows + 1);
     } finally {
       await Promise.all([reader.end(), writer.end()]);
+      await race.close();
     }
   });
 

@@ -1,16 +1,36 @@
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { buildApp } from '../../../src/app.js';
 import { loadConfig } from '../../../src/config.js';
 import { HttpError } from '../../../src/core/http-errors.js';
 
 let app: FastifyInstance;
+const logged = { warn: vi.fn(), error: vi.fn() };
+const failWith = (extra: object) => async () => {
+  throw Object.assign(new Error('bad'), extra);
+};
+const probe = z
+  .object({ path: z.array(z.union([z.string(), z.number()])), data: z.unknown() })
+  .superRefine((v, ctx) => ctx.addIssue({ code: 'custom', path: ['data', ...v.path], message: 'bad' }));
 
 beforeAll(async () => {
   app = await buildApp({
     config: loadConfig({ DATABASE_URL: 'postgres://invalid:1/none', ENVIRONMENT: 'test', CORS_ORIGINS: 'http://localhost:3000' }),
   });
+  app.addHook('onRequest', async (req) => {
+    req.log.warn = logged.warn as never;
+    req.log.error = logged.error as never;
+  });
+  app.post('/t/probe', { schema: { body: probe } }, async () => ({ ok: true }));
+  app.post('/t/symbol', { schema: { body: z.object({}).superRefine((_v, ctx) => ctx.addIssue({ code: 'custom', path: [Symbol('k')], message: 'm' })) } }, async () => ({ ok: true }));
+  app.get('/t/params/:id', { schema: { params: z.object({ id: z.coerce.number().int() }) } }, async () => ({ ok: true }));
+  app.get('/t/status/:code', async (req) => {
+    throw Object.assign(new Error('boom'), { statusCode: Number((req.params as { code: string }).code) });
+  });
+  app.get('/t/foreign', failWith({ statusCode: 400, validation: [{ keyword: 'k', params: {}, message: 'm' }] }));
+  app.get('/t/no-context', failWith({ validation: [{ keyword: 'custom', params: { zodPath: ['a'] } }] }));
+  app.get('/t/odd-context', failWith({ validationContext: 'weird', validation: [{ keyword: 'custom', params: { zodPath: ['a'] }, message: 'm' }] }));
   app.get('/t/string', async () => {
     throw new HttpError(409, 'Already closed');
   });
@@ -116,5 +136,78 @@ describe('http errors', () => {
     const res = await app.inject({ method: 'POST', url: '/t/small', payload: { a: 'x'.repeat(50) } });
     expect(res.statusCode).toBe(413);
     expect(typeof res.json().detail).toBe('string');
+  });
+
+  it('a valid body passes through to the handler', async () => {
+    const res = await app.inject({ method: 'POST', url: '/t/body', payload: { new_password: 'long-enough' } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ ok: true });
+  });
+
+  it("path validation uses loc 'path'", async () => {
+    const res = await app.inject({ method: 'GET', url: '/t/params/abc' });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().detail[0]).toMatchObject({ loc: ['path', 'id'], input: 'abc' });
+  });
+
+  it('an empty JSON body is a 422 json_invalid', async () => {
+    const res = await app.inject({ method: 'POST', url: '/t/body', payload: '', headers: { 'content-type': 'application/json' } });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().detail[0]).toMatchObject({ type: 'json_invalid', loc: ['body'], input: null });
+  });
+
+  it.each([
+    ['null parent', null, ['x'], null],
+    ['string parent', 'abc', [0], null],
+    ['number parent', 5, ['x'], null],
+    ['missing key', {}, ['x'], null],
+    ['falsy value is kept', { x: 0 }, ['x'], 0],
+    ['array index', ['a', 'b'], [1], 'b'],
+  ])('input lookup: %s', async (_n, data, path, expected) => {
+    const res = await app.inject({ method: 'POST', url: '/t/probe', payload: { path, data } });
+    expect(res.statusCode).toBe(422);
+    expect(res.json().detail[0]).toMatchObject({ loc: ['body', 'data', ...path], input: expected });
+  });
+
+  it('a symbol in the path is printed, not dropped', async () => {
+    const res = await app.inject({ method: 'POST', url: '/t/symbol', payload: {} });
+    expect(res.json().detail[0].loc).toEqual(['body', 'Symbol(k)']);
+  });
+
+  it('a validation error without a context is a body error; an unknown context names itself', async () => {
+    const plain = (await app.inject({ method: 'GET', url: '/t/no-context' })).json().detail[0];
+    expect(plain).toEqual({ type: 'custom', loc: ['body', 'a'], msg: '', input: null });
+    const odd = (await app.inject({ method: 'GET', url: '/t/odd-context' })).json().detail[0];
+    expect(odd).toEqual({ type: 'custom', loc: ['weird', 'a'], msg: 'm', input: null });
+  });
+
+  it('a non-Zod validation error is a plain client error', async () => {
+    const res = await app.inject({ method: 'GET', url: '/t/foreign' });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ detail: 'bad' });
+  });
+
+  it.each([
+    [400, 400],
+    [418, 418],
+    [499, 499],
+    [399, 500],
+    [500, 500],
+    [503, 500],
+  ])('an error with status %i answers %i', async (thrown, answered) => {
+    const res = await app.inject({ method: 'GET', url: `/t/status/${thrown}` });
+    expect(res.statusCode).toBe(answered);
+    if (answered === 500) expect(res.body).toBe('Internal Server Error');
+    else expect(res.json()).toEqual({ detail: 'boom' });
+  });
+
+  it('client errors are logged as warnings, server errors as errors, with the request id', async () => {
+    logged.warn.mockClear();
+    logged.error.mockClear();
+    await app.inject({ method: 'GET', url: '/t/status/400' });
+    expect(logged.warn).toHaveBeenCalledWith({ err: expect.any(Error), reqId: expect.any(String) }, 'client error');
+    expect(logged.error).not.toHaveBeenCalled();
+    await app.inject({ method: 'GET', url: '/t/boom' });
+    expect(logged.error).toHaveBeenCalledWith({ err: expect.any(Error), reqId: expect.any(String) }, 'unhandled error');
   });
 });

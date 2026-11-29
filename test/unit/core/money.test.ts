@@ -47,6 +47,11 @@ test('Dec is isolated: the global Decimal keeps precision 20 and Dec keeps 28', 
   expect(new Decimal(1).div(3).precision(true)).toBe(20);
 });
 
+test('errors say what was refused', () => {
+  expect(() => toScale('1.2345', 3)).toThrow('1.2345 has more than 3 decimal places');
+  expect(() => money('NaN')).toThrow('not a finite decimal: NaN');
+});
+
 test('NaN and Infinity are rejected everywhere', () => {
   for (const bad of ['NaN', 'Infinity', '-Infinity']) {
     expect(() => toScale(bad, 2)).toThrow(RangeError);

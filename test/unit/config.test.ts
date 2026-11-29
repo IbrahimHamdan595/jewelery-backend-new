@@ -49,6 +49,11 @@ describe('loadConfig', () => {
     expect(loadConfig({ ...base, COOKIE_SECURE: 'yes' }).cookieSecure).toBe(false);
   });
 
+  it('defaults: empty environment, no CORS origins, trimmed case-insensitive SAMESITE', () => {
+    expect(loadConfig(base)).toMatchObject({ environment: '', corsOrigins: [] });
+    expect(loadConfig({ ...base, COOKIE_SAMESITE: ' Strict ' }).cookieSameSite).toBe('strict');
+  });
+
   it('needs both seed admin variables', () => {
     expect(loadConfig({ ...base, SEED_ADMIN_PASSWORD: 'pw' }).seedAdmin).toBeNull();
     expect(loadConfig({ ...base, SEED_ADMIN_EMAIL: 'a@b.test' }).seedAdmin).toBeNull();
