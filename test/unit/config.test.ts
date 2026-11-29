@@ -29,6 +29,7 @@ describe('loadConfig', () => {
     const c = loadConfig({
       ...base,
       PORT: '9090',
+      HOST: '0.0.0.0',
       COOKIE_SECURE: 'true',
       COOKIE_SAMESITE: 'None',
       LOG_LEVEL: 'debug',
@@ -37,6 +38,7 @@ describe('loadConfig', () => {
     });
     expect(c).toMatchObject({
       port: 9090,
+      host: '0.0.0.0',
       cookieSecure: true,
       cookieSameSite: 'none',
       logLevel: 'debug',
@@ -44,9 +46,30 @@ describe('loadConfig', () => {
     });
   });
 
-  it('defaults logLevel to info and cookieSecure to false', () => {
-    expect(loadConfig(base)).toMatchObject({ logLevel: 'info', cookieSecure: false });
-    expect(loadConfig({ ...base, COOKIE_SECURE: 'yes' }).cookieSecure).toBe(false);
+  it('defaults logLevel to info, host to 127.0.0.1, cookieSecure to isProduction', () => {
+    expect(loadConfig(base)).toMatchObject({ logLevel: 'info', host: '127.0.0.1', cookieSecure: true });
+    expect(loadConfig({ ...base, ENVIRONMENT: 'dev' }).cookieSecure).toBe(false);
+    expect(loadConfig({ ...base, ENVIRONMENT: 'dev', COOKIE_SECURE: '' }).cookieSecure).toBe(false);
+    expect(loadConfig({ ...base, COOKIE_SECURE: '' }).cookieSecure).toBe(true);
+    expect(loadConfig({ ...base, HOST: '' }).host).toBe('127.0.0.1');
+  });
+
+  it.each(['1', 'true', 'T', 'YES', 'y', ' On '])('parses COOKIE_SECURE=%j as true', (v) => {
+    expect(loadConfig({ ...base, ENVIRONMENT: 'dev', COOKIE_SECURE: v }).cookieSecure).toBe(true);
+  });
+
+  it.each(['0', 'false', 'F', 'No', 'n', 'OFF'])('parses COOKIE_SECURE=%j as false', (v) => {
+    expect(loadConfig({ ...base, ENVIRONMENT: 'dev', COOKIE_SECURE: v }).cookieSecure).toBe(false);
+  });
+
+  it('rejects an unknown boolean naming the variable', () => {
+    expect(() => loadConfig({ ...base, ENVIRONMENT: 'dev', COOKIE_SECURE: 'maybe' })).toThrow(/COOKIE_SECURE/);
+  });
+
+  it('refuses insecure cookies in production and SameSite=None without Secure', () => {
+    expect(() => loadConfig({ ...base, COOKIE_SECURE: 'false' })).toThrow(/production/);
+    expect(() => loadConfig({ ...base, ENVIRONMENT: 'dev', COOKIE_SAMESITE: 'none' })).toThrow(/SAMESITE/);
+    expect(loadConfig({ ...base, ENVIRONMENT: 'dev', COOKIE_SAMESITE: 'none', COOKIE_SECURE: 'true' }).cookieSecure).toBe(true);
   });
 
   it('defaults: empty environment, no CORS origins, trimmed case-insensitive SAMESITE', () => {

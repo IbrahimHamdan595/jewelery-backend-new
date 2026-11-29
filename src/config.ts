@@ -1,5 +1,6 @@
 export type Config = {
   port: number;
+  host: string;
   databaseUrl: string;
   environment: string;
   isProduction: boolean;
@@ -25,6 +26,26 @@ function parseSameSite(raw: string | undefined): Config['cookieSameSite'] {
   return hit;
 }
 
+const TRUE = new Set(['1', 'true', 't', 'yes', 'y', 'on']);
+const FALSE = new Set(['0', 'false', 'f', 'no', 'n', 'off']);
+
+// pydantic-style booleans; unset or empty gives the fallback
+function parseBool(name: string, raw: string | undefined, fallback: boolean): boolean {
+  const v = (raw ?? '').trim().toLowerCase();
+  if (v === '') return fallback;
+  if (TRUE.has(v)) return true;
+  if (FALSE.has(v)) return false;
+  throw new Error(`${name} must be a boolean (true/false, 1/0, yes/no, on/off)`);
+}
+
+function parseCookies(env: NodeJS.ProcessEnv, isProduction: boolean) {
+  const cookieSecure = parseBool('COOKIE_SECURE', env.COOKIE_SECURE, isProduction);
+  const cookieSameSite = parseSameSite(env.COOKIE_SAMESITE);
+  if (isProduction && !cookieSecure) throw new Error('COOKIE_SECURE must be true in production');
+  if (cookieSameSite === 'none' && !cookieSecure) throw new Error('COOKIE_SAMESITE=none requires COOKIE_SECURE=true');
+  return { cookieSecure, cookieSameSite };
+}
+
 const NON_PRODUCTION = new Set(['development', 'dev', 'local', 'test']);
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -33,18 +54,21 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const environment = env.ENVIRONMENT ?? '';
   const email = env.SEED_ADMIN_EMAIL;
   const password = env.SEED_ADMIN_PASSWORD;
+  const isProduction = !NON_PRODUCTION.has(environment.trim().toLowerCase());
+  const { cookieSecure, cookieSameSite } = parseCookies(env, isProduction);
   return {
     port: parsePort(env.PORT),
+    host: env.HOST || '127.0.0.1',
     databaseUrl,
     environment,
     // unset, empty or a typo means production
-    isProduction: !NON_PRODUCTION.has(environment.trim().toLowerCase()),
+    isProduction,
     corsOrigins: (env.CORS_ORIGINS ?? '')
       .split(',')
       .map((o) => o.trim())
       .filter(Boolean),
-    cookieSecure: env.COOKIE_SECURE === 'true',
-    cookieSameSite: parseSameSite(env.COOKIE_SAMESITE),
+    cookieSecure,
+    cookieSameSite,
     logLevel: env.LOG_LEVEL || 'info',
     seedAdmin: email && password ? { email, password } : null,
   };

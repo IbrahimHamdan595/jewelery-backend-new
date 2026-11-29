@@ -18,7 +18,7 @@ const types = {
 };
 
 export function createDb(url: string): { db: Db; pool: pg.Pool } {
-  const pool = new pg.Pool({ connectionString: url, types });
+  const pool = new pg.Pool({ connectionString: url, types, connectionTimeoutMillis: 5000 });
   // an idle client dropped by the server emits 'error'; unhandled, it would crash the process
   pool.on('error', (err) => console.error('idle database client error:', err.message));
   return { db: drizzle({ client: pool, schema }), pool };

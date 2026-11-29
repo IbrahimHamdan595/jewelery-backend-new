@@ -2,8 +2,8 @@
   "name": "jewelry-backend",
   "version": "0.1.0",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts",
+    "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
+    "start": "tsx --env-file-if-exists=.env src/server.ts",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -12,8 +12,8 @@
     "mutation": "stryker run",
     "metrics": "tsx tools/metrics/report.ts",
     "record": "tsx tools/record/record.ts",
-    "db:migrate": "tsx tools/migrate.ts",
-    "db:seed": "tsx tools/seed.ts"
+    "db:migrate": "tsx --env-file-if-exists=.env tools/migrate.ts",
+    "db:seed": "tsx --env-file-if-exists=.env tools/seed.ts"
   },
   "type": "module",
   "dependencies": {

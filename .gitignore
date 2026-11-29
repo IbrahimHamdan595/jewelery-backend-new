@@ -5,3 +5,5 @@ reports/mutation
 .stryker-tmp
 dist
 .superpowers/
+.env.*
+!.env.example
