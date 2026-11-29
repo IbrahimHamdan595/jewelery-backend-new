@@ -1,5 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
-import type { Db, DbOrTx } from '../db/client.js';
+import type { Db, Tx } from '../db/client.js';
 import { inventoryLedger, inventoryLedgerChainHead } from '../db/schema.js';
 import { newId } from './ids.js';
 import { entryHash, formatTimestamp, type CanonicalValue } from './canonical.js';
@@ -15,7 +15,7 @@ export type InventoryEvent = {
 
 // Caller supplies the transaction; the head row lock serialises every writer.
 export async function appendInventoryEvent(
-  tx: DbOrTx,
+  tx: Tx,
   e: InventoryEvent,
 ): Promise<{ id: string; entryHash: string; occurredAt: string }> {
   const [head] = await tx.select().from(inventoryLedgerChainHead).where(eq(inventoryLedgerChainHead.id, 1)).for('update');
@@ -50,10 +50,14 @@ export async function appendInventoryEvent(
 }
 
 export async function verifyInventoryChain(db: Db): Promise<VerifyResult> {
-  const [rows, heads] = await Promise.all([
-    db.select().from(inventoryLedger),
-    db.select().from(inventoryLedgerChainHead).where(eq(inventoryLedgerChainHead.id, 1)),
-  ]);
+  // one snapshot: an append committing between the two reads must not look like tampering
+  const { rows, heads } = await db.transaction(
+    async (tx) => ({
+      rows: await tx.select().from(inventoryLedger),
+      heads: await tx.select().from(inventoryLedgerChainHead).where(eq(inventoryLedgerChainHead.id, 1)),
+    }),
+    { isolationLevel: 'repeatable read', accessMode: 'read only' },
+  );
   const head = heads[0];
   if (!head) return { ok: false, reason: 'head_mismatch' };
   const chain: ChainRow[] = rows.map((r) => ({

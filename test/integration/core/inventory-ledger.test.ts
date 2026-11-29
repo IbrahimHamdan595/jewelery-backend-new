@@ -54,6 +54,21 @@ describe('inventory ledger chain', () => {
     expect((await verifyInventoryChain(db)).ok).toBe(true);
   });
 
+  it('verify during concurrent appends always sees one snapshot', async () => {
+    for (let round = 0; round < 4; round++) {
+      const [v] = await Promise.all([verifyInventoryChain(db), ...[20, 21, 22, 23, 24].map(append)]);
+      expect(v.ok).toBe(true);
+    }
+  });
+
+  it('appendInventoryEvent refuses a pooled Db at compile time', () => {
+    // never invoked: only the type check matters
+    const misuse = () =>
+      // @ts-expect-error a bare Db has no rollback, so the head lock would not hold
+      appendInventoryEvent(db, ev(99));
+    expect(misuse).toBeTypeOf('function');
+  });
+
   it('a row edited under the maintenance flag is reported', async () => {
     const [first] = await db.select().from(inventoryLedger).where(eq(inventoryLedger.prevHash, 'GENESIS'));
     await expect(db.execute(sql`update inventory_ledger set payload='{"x":0}' where id = ${first!.id}`)).rejects.toThrow();
