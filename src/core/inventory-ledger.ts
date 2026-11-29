@@ -13,6 +13,16 @@ export type InventoryEvent = {
   payload: Record<string, CanonicalValue>;
 };
 
+// Raw text when the stored value cannot be normalised (NULL, extra precision): the hash then differs, which is the point.
+function stampOrRaw(v: string | null): string {
+  try {
+    return formatTimestamp(v as string);
+  } catch {
+    return String(v);
+  }
+}
+
+// Call only after every business row is locked and before any GL posting (house lock order).
 // Caller supplies the transaction; the head row lock serialises every writer.
 export async function appendInventoryEvent(
   tx: Tx,
@@ -67,7 +77,7 @@ export async function verifyInventoryChain(db: Db): Promise<VerifyResult> {
     fields: {
       event_type: r.eventType,
       actor_user_id: r.actorUserId,
-      occurred_at: formatTimestamp(r.occurredAt as string),
+      occurred_at: stampOrRaw(r.occurredAt),
       ref_type: r.refType,
       ref_id: r.refId,
       payload: r.payload as CanonicalValue,

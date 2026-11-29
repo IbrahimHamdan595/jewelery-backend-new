@@ -21,7 +21,7 @@ export function canonicalJson(v: CanonicalValue): string {
     if (!Number.isSafeInteger(v)) throw new TypeError(`canonicalJson: non-integer number ${String(v)}`);
     return JSON.stringify(v);
   }
-  if (Array.isArray(v)) return `[${v.map(canonicalJson).join(',')}]`;
+  if (Array.isArray(v)) return `[${Array.from(v, (x) => canonicalJson(x)).join(',')}]`;
   if (typeof v !== 'object') throw new TypeError(`canonicalJson: unsupported ${typeof v}`);
   const proto: unknown = Object.getPrototypeOf(v);
   if (proto !== Object.prototype && proto !== null) throw new TypeError('canonicalJson: class instance');

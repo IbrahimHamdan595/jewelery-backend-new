@@ -61,4 +61,26 @@ describe('verifyByLinks', () => {
     const rows = build(3);
     expect(verifyByLinks([rows[0]!, rows[2]!], headOf(rows))).toEqual({ ok: false, reason: 'broken_link', rowId: 'r2' });
   });
+
+  it('names the row whose link is broken when ids run against chain order', () => {
+    const rows = build(6); // chain order r0..r5; ids sort the other way
+    const flipped = rows.map((r, i) => ({ ...r, id: `z${5 - i}` }));
+    const without = (i: number) => flipped.filter((_r, k) => k !== i);
+    const head = headOf(rows);
+    expect(verifyByLinks(without(2), head)).toEqual({ ok: false, reason: 'broken_link', rowId: 'z2' }); // row after the gap
+    expect(verifyByLinks(without(0), head)).toEqual({ ok: false, reason: 'broken_link', rowId: 'z4' });
+    expect(verifyByLinks([...without(2)].reverse(), head)).toEqual({ ok: false, reason: 'broken_link', rowId: 'z2' });
+  });
+
+  it('a tampered cycle still names some row', () => {
+    const a: ChainRow = { id: 'a', prevHash: 'hb', entryHash: 'ha', fields: {} };
+    const b: ChainRow = { id: 'b', prevHash: 'ha', entryHash: 'hb', fields: {} };
+    expect(verifyByLinks([a, b], { latestEntryHash: 'x', rowCount: 2 })).toEqual({ ok: false, reason: 'broken_link', rowId: 'a' });
+  });
+
+  it('fields that cannot be hashed give hash_mismatch instead of throwing', () => {
+    const rows = build(2);
+    rows[1] = { ...rows[1]!, fields: { n: 1.5 } };
+    expect(verifyByLinks(rows, headOf(rows))).toEqual({ ok: false, reason: 'hash_mismatch', rowId: 'r1' });
+  });
 });

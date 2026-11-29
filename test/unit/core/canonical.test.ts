@@ -21,6 +21,11 @@ describe('canonical', () => {
     }
   });
 
+  it('a sparse array hole is rejected like undefined', () => {
+    // eslint-disable-next-line no-sparse-arrays
+    expect(() => canonicalJson([1, , 3] as unknown as CanonicalValue)).toThrow('canonicalJson: unsupported undefined');
+  });
+
   it('sorts a key before its longer extension', () => {
     expect(canonicalJson({ ab: 1, a: 2 })).toBe('{"a":2,"ab":1}');
   });

@@ -144,4 +144,24 @@ describe('inventory ledger chain', () => {
       await bare.close();
     }
   });
+
+  it.each([
+    ['a non-integer payload number', `payload = '{"x":1.5}'`],
+    ['a sub-millisecond timestamp', `occurred_at = occurred_at + interval '1 microsecond'`],
+    ['a NULL timestamp', `occurred_at = NULL`],
+  ])('tampering with %s is reported, not thrown', async (_n, setClause) => {
+    const own = await createTestDatabase();
+    try {
+      await seedDatabase(own.db, { email: 'tamper@example.com', password: 'correct-horse-1' });
+      const who = (await own.db.select({ id: users.id }).from(users))[0]!.id;
+      const res = await own.db.transaction((tx) => appendInventoryEvent(tx, { ...ev(1), actorUserId: who }));
+      await own.db.transaction(async (tx) => {
+        await tx.execute(sql`SET LOCAL app.ledger_maintenance='on'`);
+        await tx.execute(sql.raw(`UPDATE inventory_ledger SET ${setClause} WHERE id = '${res.id}'`));
+      });
+      expect(await verifyInventoryChain(own.db)).toEqual({ ok: false, reason: 'hash_mismatch', rowId: res.id });
+    } finally {
+      await own.close();
+    }
+  });
 });
