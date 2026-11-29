@@ -31,6 +31,7 @@ beforeAll(async () => {
   app.get('/t/foreign', failWith({ statusCode: 400, validation: [{ keyword: 'k', params: {}, message: 'm' }] }));
   app.get('/t/no-context', failWith({ validation: [{ keyword: 'custom', params: { zodPath: ['a'] } }] }));
   app.get('/t/odd-context', failWith({ validationContext: 'weird', validation: [{ keyword: 'custom', params: { zodPath: ['a'] }, message: 'm' }] }));
+  app.get('/t/coerce', { schema: { querystring: z.object({ n: z.coerce.number().int() }) } }, async (req) => ({ n: (req.query as { n: unknown }).n }));
   app.get('/t/string', async () => {
     throw new HttpError(409, 'Already closed');
   });
@@ -136,6 +137,11 @@ describe('http errors', () => {
     const res = await app.inject({ method: 'POST', url: '/t/small', payload: { a: 'x'.repeat(50) } });
     expect(res.statusCode).toBe(413);
     expect(typeof res.json().detail).toBe('string');
+  });
+
+  it('the handler receives the parsed (coerced) value, not the raw input', async () => {
+    const res = await app.inject({ method: 'GET', url: '/t/coerce?n=5' });
+    expect(res.json()).toEqual({ n: 5 });
   });
 
   it('a valid body passes through to the handler', async () => {
