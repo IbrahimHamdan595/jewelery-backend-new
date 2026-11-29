@@ -16,11 +16,18 @@ export type Recording = { phase: string; recordedAt: string; steps: RecordedStep
 
 const VOLATILE = /^id$|_id$|_at$|hash$|^access_token$/;
 
+// null stays null (absent is not the same as present); a timestamp keeps its shape, only the digits go
+function maskValue(k: string, x: unknown): unknown {
+  if (x === null) return null;
+  if (k.endsWith('_at') && typeof x === 'string') return x.replace(/\d/g, '0');
+  return '<masked>';
+}
+
 export function maskVolatile(v: unknown): unknown {
   if (Array.isArray(v)) return v.map(maskVolatile);
   if (v !== null && typeof v === 'object') {
     return Object.fromEntries(
-      Object.entries(v).map(([k, x]) => [k, VOLATILE.test(k) ? '<masked>' : maskVolatile(x)]),
+      Object.entries(v).map(([k, x]) => [k, VOLATILE.test(k) ? maskValue(k, x) : maskVolatile(x)]),
     );
   }
   return v;

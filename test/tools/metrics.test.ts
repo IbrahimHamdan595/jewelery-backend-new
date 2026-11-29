@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -9,6 +9,7 @@ import {
   MissingInputError,
   mutationSplit,
   readJson,
+  tscPath,
   typeCheckResult,
   type MetricsInput,
 } from '../../tools/metrics/report.js';
@@ -165,5 +166,19 @@ describe('missing inputs', () => {
     const r = spawnSync(`${process.cwd()}/node_modules/.bin/tsx`, [script, 'p'], { cwd, encoding: 'utf8', env: { PATH: process.env.PATH ?? '' } });
     expect(r.status).toBe(1);
     expect(r.stderr.trim().split('\n')).toEqual(['missing coverage/coverage-summary.json — run `npm run test:coverage` and `npm run mutation` first']);
+  });
+});
+
+describe('hardening', () => {
+  it('runs the project tsc, not npx', () => {
+    expect(tscPath()).toBe(`${process.cwd()}/node_modules/.bin/tsc`);
+    expect(existsSync(tscPath())).toBe(true);
+  });
+
+  it.each(['../x', 'a/b', 'a..b', 'x y'])('the CLI refuses the phase name %j', (phase) => {
+    const script = join(process.cwd(), 'tools/metrics/report.ts');
+    const r = spawnSync(`${process.cwd()}/node_modules/.bin/tsx`, [script, phase], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '' } });
+    expect(r.status).toBe(2);
+    expect(r.stderr).toMatch(/invalid phase name/);
   });
 });

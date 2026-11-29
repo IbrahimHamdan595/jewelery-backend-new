@@ -73,4 +73,27 @@ describe('recordPhase', () => {
       await server.close();
     }
   });
+
+  it.each(['../x', 'a/b', '', 'a..b', 'p q'])('refuses the phase name %j', async (phase) => {
+    await expect(recordPhase(phase, 'http://127.0.0.1:1', await phaseDir())).rejects.toThrow(/invalid phase name/);
+  });
+
+  it('refuses a request path that does not start with a slash', async () => {
+    const root = await phaseDir([{ name: 'evil', method: 'GET', path: '@evil.example/x' }]);
+    await expect(recordPhase('p', 'http://127.0.0.1:1', root)).rejects.toThrow(/path must start with "\/"/);
+  });
+
+  it('records a redirect as is instead of following it', async () => {
+    const server = Fastify();
+    server.get('/go', async (_req, reply) => reply.redirect('/elsewhere', 302));
+    server.get('/elsewhere', async () => ({ followed: true }));
+    await server.listen({ port: 0, host: '127.0.0.1' });
+    const root = await phaseDir([{ name: 'go', method: 'GET', path: '/go' }]);
+    try {
+      const rec = await recordPhase('p', `http://127.0.0.1:${(server.server.address() as { port: number }).port}`, root);
+      expect(rec.steps[0]?.response.status).toBe(302);
+    } finally {
+      await server.close();
+    }
+  });
 });

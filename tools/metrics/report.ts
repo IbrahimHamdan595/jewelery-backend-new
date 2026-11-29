@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import { ESLint } from 'eslint';
+import { assertPhase } from '../phase.js';
 
 export type FolderMetrics = { lines: number; branches: number; mutationScore: number | null };
 export type MetricsInput = {
@@ -121,6 +122,9 @@ export function mutationSplit(files: Record<string, { mutants: Mutant[] }>): {
   return { core: score(c.core), other: score(c.other), survivors };
 }
 
+/** The project's own compiler: never `npx`, which could fetch a package from the registry. */
+export const tscPath = (cwd = process.cwd()): string => `${cwd}/node_modules/.bin/tsc`;
+
 export class MissingInputError extends Error {}
 
 export function readJson<T>(path: string): T {
@@ -166,7 +170,7 @@ async function gather(phase: string): Promise<MetricsInput> {
     .sort((a, b) => b.value - a.value)
     .slice(0, 10);
 
-  const tsc = spawnSync('npx', ['tsc', '--noEmit'], { encoding: 'utf8' });
+  const tsc = spawnSync(tscPath(), ['--noEmit'], { encoding: 'utf8' });
   const tc = typeCheckResult(tsc);
   const typeErrors = tc.count;
   if (tc.problem) problems.push(tc.problem);
@@ -192,6 +196,12 @@ if (import.meta.main) {
   const phase = process.argv[2];
   if (!phase) {
     console.error('usage: npm run metrics -- <phase-name>');
+    process.exit(2);
+  }
+  try {
+    assertPhase(phase);
+  } catch (e) {
+    console.error((e as Error).message);
     process.exit(2);
   }
   let input: MetricsInput;

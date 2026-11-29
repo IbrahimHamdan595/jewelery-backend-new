@@ -6,18 +6,31 @@ describe('maskVolatile', () => {
   it('maskVolatile masks id, *_id, *_at, *hash, access_token at any depth and leaves other keys', () => {
     const input = {
       id: 'a',
-      user: { actor_user_id: 'b', created_at: 'c', name: 'n' },
+      user: { actor_user_id: 'b', created_at: '2026-01-02', name: 'n' },
       entry_hash: 'h',
       items: [{ id: 'x' }],
     };
     const copy = structuredClone(input);
     expect(maskVolatile(input)).toEqual({
       id: '<masked>',
-      user: { actor_user_id: '<masked>', created_at: '<masked>', name: 'n' },
+      user: { actor_user_id: '<masked>', created_at: '0000-00-00', name: 'n' },
       entry_hash: '<masked>',
       items: [{ id: '<masked>' }],
     });
     expect(input).toEqual(copy);
+  });
+});
+
+describe('maskVolatile details', () => {
+  it('null stays null, also for volatile keys', () => {
+    expect(maskVolatile({ id: null, closed_at: null, entry_hash: 'h' })).toEqual({ id: null, closed_at: null, entry_hash: '<masked>' });
+  });
+
+  it('*_at keeps the timestamp shape, only digits are zeroed', () => {
+    expect(maskVolatile({ created_at: '2026-11-29T10:20:30.123Z', n_at: 5 })).toEqual({
+      created_at: '0000-00-00T00:00:00.000Z',
+      n_at: '<masked>',
+    });
   });
 });
 

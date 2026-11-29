@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { assertPhase } from '../phase.js';
 import { readBody, type ContractRequest, type Recording } from '../../test/helpers/contract.js';
 
 export async function recordPhase(
@@ -7,6 +8,7 @@ export async function recordPhase(
   baseUrl = 'http://localhost:8000',
   rootDir = process.cwd(),
 ): Promise<Recording> {
+  assertPhase(phase);
   const dir = `${rootDir}/test/contract/${phase}`;
   const requestsPath = `${dir}/requests.json`;
   const text = await readFile(requestsPath, 'utf8').catch(() => {
@@ -15,9 +17,11 @@ export async function recordPhase(
   const requests = JSON.parse(text) as ContractRequest[];
   const steps: Recording['steps'] = [];
   for (const request of requests) {
+    if (!request.path.startsWith('/')) throw new Error(`request "${request.name}": path must start with "/"`);
     const hasBody = request.body !== undefined;
     const res = await fetch(baseUrl + request.path, {
       method: request.method,
+      redirect: 'manual',
       ...(hasBody ? { body: JSON.stringify(request.body), headers: { 'content-type': 'application/json' } } : {}),
     }).catch((e: unknown) => {
       const why = e instanceof Error && e.cause instanceof Error ? e.cause.message : String(e);
@@ -37,6 +41,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error('usage: npm run record -- <phase>');
     process.exit(1);
   }
-  const rec = await recordPhase(phase);
-  console.log(`recorded ${rec.steps.length} step(s) for ${phase}`);
+  try {
+    const rec = await recordPhase(phase);
+    console.log(`recorded ${rec.steps.length} step(s) for ${phase}`);
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    process.exitCode = 1;
+  }
 }
