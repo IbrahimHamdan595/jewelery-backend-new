@@ -1,0 +1,83 @@
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createJwt, type Jwt } from '../../../src/core/jwt.js';
+import { users } from '../../../src/db/schema.js';
+import { authHooks, AUTH_COOKIE, signedIn } from '../../../src/plugins/auth.js';
+import { addUser, harness, testConfig, type Harness } from '../../helpers/app.js';
+
+let h: Harness;
+let jwt: Jwt;
+const tokenOf = (u: { id: string; role: string; tokenVersion: number }) => jwt.issueToken(u);
+
+beforeAll(async () => {
+  h = await harness();
+  jwt = await createJwt(testConfig().jwt);
+  const auth = authHooks(h.db, jwt);
+  h.app.get('/t/me', { preValidation: auth.requireUser }, async (req) => ({ id: signedIn(req).id }));
+  h.app.get('/t/admin', { preValidation: auth.requireAdmin }, async () => ({ ok: true }));
+  await h.app.ready();
+});
+afterAll(() => h.close());
+
+const get = (url: string, headers: Record<string, string> = {}) => h.app.inject({ method: 'GET', url, headers });
+
+describe('session guard', () => {
+  it('no token → 401 Not authenticated', async () => {
+    const res = await get('/t/me');
+    expect(res.statusCode).toBe(401);
+    expect(res.json()).toEqual({ detail: 'Not authenticated' });
+  });
+
+  it('garbage token → 401 Invalid token', async () => {
+    expect((await get('/t/me', { authorization: 'Bearer nope' })).json()).toEqual({ detail: 'Invalid token' });
+  });
+
+  it('a live session works from the bearer header and from the cookie; the header wins', async () => {
+    const u = await addUser(h.db, { email: 'live@example.test', password: 'pw-live-1' });
+    const t = await tokenOf(u);
+    expect((await get('/t/me', { authorization: `Bearer ${t}` })).json()).toEqual({ id: u.id });
+    expect((await get('/t/me', { cookie: `${AUTH_COOKIE}=${t}` })).json()).toEqual({ id: u.id });
+    expect((await get('/t/me', { authorization: `Bearer ${t}`, cookie: `${AUTH_COOKIE}=junk` })).statusCode).toBe(200);
+  });
+
+  it("token of a user deactivated after issue → 401 'User not found or inactive'", async () => {
+    const u = await addUser(h.db, { email: 'gone@example.test', password: 'pw-gone-1' });
+    const t = await tokenOf(u);
+    await h.db.update(users).set({ isActive: false }).where(eq(users.id, u.id));
+    const res = await get('/t/me', { authorization: `Bearer ${t}` });
+    expect(res.statusCode).toBe(401);
+    expect(res.json()).toEqual({ detail: 'User not found or inactive' });
+  });
+
+  it('token of a user that does not exist → 401 User not found or inactive', async () => {
+    const t = await tokenOf({ id: 'no-such-user', role: 'CASHIER', tokenVersion: 0 });
+    expect((await get('/t/me', { authorization: `Bearer ${t}` })).json()).toEqual({ detail: 'User not found or inactive' });
+  });
+
+  it("token with ver behind token_version → 401 'Session expired'", async () => {
+    const u = await addUser(h.db, { email: 'stale@example.test', password: 'pw-stale-1' });
+    const t = await tokenOf(u);
+    await h.db.update(users).set({ tokenVersion: 1 }).where(eq(users.id, u.id));
+    const res = await get('/t/me', { authorization: `Bearer ${t}` });
+    expect(res.statusCode).toBe(401);
+    expect(res.json()).toEqual({ detail: 'Session expired' });
+  });
+
+  it('requireAdmin: 403 for a cashier, 200 for an admin', async () => {
+    const cashier = await addUser(h.db, { email: 'cash@example.test', password: 'pw-cash-1' });
+    const boss = await addUser(h.db, { email: 'boss@example.test', password: 'pw-boss-1', role: 'ADMIN' });
+    const denied = await get('/t/admin', { authorization: `Bearer ${await tokenOf(cashier)}` });
+    expect(denied.statusCode).toBe(403);
+    expect(denied.json()).toEqual({ detail: 'Admin access required' });
+    expect((await get('/t/admin', { authorization: `Bearer ${await tokenOf(boss)}` })).statusCode).toBe(200);
+    expect((await get('/t/admin')).statusCode).toBe(401);
+  });
+
+  it('sessionUser answers null instead of 401', async () => {
+    const auth = authHooks(h.db, jwt);
+    const u = await addUser(h.db, { email: 'sess@example.test', password: 'pw-sess-1' });
+    const req = (headers: Record<string, string>) => ({ headers, cookies: {} }) as never;
+    expect(await auth.sessionUser(req({}))).toBeNull();
+    expect((await auth.sessionUser(req({ authorization: `Bearer ${await tokenOf(u)}` })))?.id).toBe(u.id);
+  });
+});

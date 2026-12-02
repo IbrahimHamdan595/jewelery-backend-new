@@ -8,6 +8,10 @@ const reporters = process.argv.includes('--coverage')
 export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
+    // bcrypt-heavy and database-cloning files run in parallel workers; under load a 5 s default failed tests that pass alone.
+    // A longer limit keeps every worker busy, where capping maxWorkers would slow the whole suite for a few slow files.
+    testTimeout: 20_000,
+    hookTimeout: 30_000,
     globalSetup: ['test/helpers/global-setup.ts'],
     reporters: reporters as ('default' | ['json', { outputFile: string }])[],
     coverage: {

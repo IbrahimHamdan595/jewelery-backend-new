@@ -21,12 +21,23 @@ const code = (p: Promise<unknown>): Promise<unknown> =>
     (e: { code?: string; cause?: { code?: string } }) => e.cause?.code ?? e.code,
   );
 
+const AUDIT_TABLES = [
+  'inventory_ledger',
+  'auth_audit_log',
+  'gl_journal_entries',
+  'gl_journal_lines',
+  'zakat_snapshots',
+  'inventory_ledger_chain_head',
+  'auth_audit_chain_head',
+  'gl_journal_chain_head',
+];
+
 describe('baseline', () => {
-  it('baseline creates the 45 tables', async () => {
+  it('migrations create the 45 baseline tables plus rate_limit_hits', async () => {
     const r = await t.db.execute<{ n: number }>(sql`
       select count(*)::int as n from information_schema.tables
       where table_schema='public' and table_type='BASE TABLE'`);
-    expect(r.rows[0]?.n).toBe(45);
+    expect(r.rows[0]?.n).toBe(46);
   });
 
   it('audit triggers block UPDATE and DELETE on inventory_ledger', async () => {
@@ -43,17 +54,21 @@ describe('baseline', () => {
     expect(r.rows[0]?.event_type).toBe('X');
   });
 
-  it.each([
-    'inventory_ledger',
-    'auth_audit_log',
-    'gl_journal_entries',
-    'gl_journal_lines',
-    'zakat_snapshots',
-    'inventory_ledger_chain_head',
-    'auth_audit_chain_head',
-    'gl_journal_chain_head',
-  ])('TRUNCATE %s is blocked', async (table) => {
+  it.each(AUDIT_TABLES)('TRUNCATE %s is blocked', async (table) => {
     expect(await code(t.db.execute(sql.raw(`truncate ${table} cascade`)))).toBe('P0001');
+  });
+
+  // tgtype 34 = BEFORE (2) + TRUNCATE (32), statement level (the ROW bit 1 is clear); tgenabled 'O' = enabled
+  it.each(AUDIT_TABLES)('%s has its own enabled BEFORE TRUNCATE trigger running audit_block_mutation()', async (table) => {
+    const r = await t.db.execute<{ n: number }>(sql`
+      select count(*)::int as n
+      from pg_trigger tg
+      join pg_class c on c.oid = tg.tgrelid
+      join pg_proc p on p.oid = tg.tgfoid
+      where c.relnamespace = 'public'::regnamespace and c.relname = ${table}
+        and tg.tgname = ${`trg_${table}_block_truncate`}
+        and p.proname = 'audit_block_mutation' and tg.tgtype = 34 and tg.tgenabled = 'O'`);
+    expect(r.rows[0]?.n).toBe(1);
   });
 
   it('TRUNCATE passes under the maintenance flag, like UPDATE and DELETE do', async () => {

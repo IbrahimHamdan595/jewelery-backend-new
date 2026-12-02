@@ -294,11 +294,13 @@ export const authAuditLog = pgTable("auth_audit_log", {
 	entryHash: varchar("entry_hash").notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
-	index("ix_auth_audit_log_claimed_email").using("btree", table.claimedEmail.asc().nullsLast().op("text_ops")),
 	index("ix_auth_audit_log_event_type").using("btree", table.eventType.asc().nullsLast().op("text_ops")),
 	index("ix_auth_audit_log_occurred_at").using("btree", table.occurredAt.asc().nullsLast().op("timestamptz_ops")),
 	index("ix_auth_audit_log_retention_until_at").using("btree", table.retentionUntilAt.asc().nullsLast().op("timestamptz_ops")),
 	index("ix_auth_audit_log_user_id").using("btree", table.userId.asc().nullsLast().op("text_ops")),
+	// lockout query (claimed_email = $1 AND occurred_at > $2 ORDER BY occurred_at DESC) and the newest-first list
+	index("auth_audit_log_claimed_email_occurred_at_idx").using("btree", table.claimedEmail.asc().nullsLast(), table.occurredAt.desc().nullsFirst()),
+	index("auth_audit_log_occurred_at_id_idx").using("btree", table.occurredAt.desc().nullsFirst(), table.id.desc().nullsFirst()),
 	unique("uq_auth_audit_log_entry_hash").on(table.entryHash),
 	uniqueIndex("uq_auth_audit_log_prev_hash").using("btree", table.prevHash.asc().nullsLast().op("text_ops")),
 ]);

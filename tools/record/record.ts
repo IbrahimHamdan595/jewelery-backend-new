@@ -1,7 +1,50 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { SECRET_KEY } from '../../src/core/http-errors.js';
 import { assertPhase } from '../phase.js';
-import { readBody, type ContractRequest, type Recording } from '../../test/helpers/contract.js';
+import {
+  maskCookie,
+  parseSetCookie,
+  readBody,
+  requestHeaders,
+  updateJar,
+  type ContractRequest,
+  type CookieJar,
+  type RecordedStep,
+  type Recording,
+} from './contract-types.js';
+
+const JWT_SHAPE = /^eyJ[\w-]+\.[\w-]+\.[\w-]*$/;
+
+/** A recording is checked in: no session token may reach it, whatever its key, at any depth; a string under a secret-looking key (as in a 422) is masked too. */
+export function maskTokens(v: unknown, key = ''): unknown {
+  if (Array.isArray(v)) return v.map((x) => maskTokens(x, key));
+  if (v !== null && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, maskTokens(x, k)]));
+  // token_type ("bearer") is part of the frontend contract, not a secret: it stays comparable with Python
+  const secretKey = SECRET_KEY.test(key) && key !== 'token_type';
+  return typeof v === 'string' && v !== '' && (secretKey || JWT_SHAPE.test(v)) ? '<masked>' : v;
+}
+
+async function recordStep(baseUrl: string, request: ContractRequest, jar: CookieJar): Promise<RecordedStep> {
+  if (!request.path.startsWith('/')) throw new Error(`request "${request.name}": path must start with "/"`);
+  if (request.pauseMs) await sleep(request.pauseMs);
+  const res = await fetch(baseUrl + request.path, {
+    method: request.method,
+    redirect: 'manual',
+    headers: requestHeaders(request, jar),
+    ...(request.body !== undefined ? { body: JSON.stringify(request.body) } : {}),
+  }).catch((e: unknown) => {
+    const why = e instanceof Error && e.cause instanceof Error ? e.cause.message : String(e);
+    throw new Error(`cannot reach ${baseUrl} at step "${request.name}": ${why}`);
+  });
+  const cookies = res.headers.getSetCookie().map(parseSetCookie);
+  updateJar(jar, cookies);
+  const { contentType, body } = readBody(res.headers.get('content-type') ?? '', await res.text());
+  // cookies are recorded in maskCookie's form, and tokens in the body are masked by maskTokens
+  const setCookies = cookies.length ? { setCookies: cookies.map(maskCookie) } : {};
+  return { name: request.name, request, response: { status: res.status, contentType, body: maskTokens(body), ...setCookies } };
+}
 
 export async function recordPhase(
   phase: string,
@@ -15,21 +58,9 @@ export async function recordPhase(
     throw new Error(`no requests.json for phase ${phase} at ${requestsPath}`);
   });
   const requests = JSON.parse(text) as ContractRequest[];
-  const steps: Recording['steps'] = [];
-  for (const request of requests) {
-    if (!request.path.startsWith('/')) throw new Error(`request "${request.name}": path must start with "/"`);
-    const hasBody = request.body !== undefined;
-    const res = await fetch(baseUrl + request.path, {
-      method: request.method,
-      redirect: 'manual',
-      ...(hasBody ? { body: JSON.stringify(request.body), headers: { 'content-type': 'application/json' } } : {}),
-    }).catch((e: unknown) => {
-      const why = e instanceof Error && e.cause instanceof Error ? e.cause.message : String(e);
-      throw new Error(`cannot reach ${baseUrl} at step "${request.name}": ${why}`);
-    });
-    const { contentType, body } = readBody(res.headers.get('content-type') ?? '', await res.text());
-    steps.push({ name: request.name, request, response: { status: res.status, contentType, body } });
-  }
+  const jar: CookieJar = new Map(); // one session across the steps: a login step's cookie goes with the steps after it
+  const steps: RecordedStep[] = [];
+  for (const request of requests) steps.push(await recordStep(baseUrl, request, jar));
   const recording: Recording = { phase, recordedAt: new Date().toISOString(), steps };
   await writeFile(`${dir}/recording.json`, JSON.stringify(recording, null, 2) + '\n');
   return recording;

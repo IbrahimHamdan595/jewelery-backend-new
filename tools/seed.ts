@@ -1,14 +1,19 @@
+import { parse } from 'pg-connection-string';
 import { loadConfig, type Config } from '../src/config.js';
 import { createDb } from '../src/db/client.js';
 import { seedDatabase } from '../src/db/seed.js';
 
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1', '']); // '' = unix socket
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1']);
 const REFERENCE_PASSWORD = 'Reference-Pass-2026';
 
+// The host pg really dials: the URL's (a ?host= parameter wins), else PGHOST, else localhost. A socket directory is local.
+function isLocalDatabase(url: string): boolean {
+  const host = (parse(url).host || process.env.PGHOST || 'localhost').toLowerCase();
+  return LOCAL_HOSTS.has(host) || host.startsWith('/');
+}
+
 function checkSeedGuards(config: Config & { seedAdmin: NonNullable<Config['seedAdmin']> }): void {
-  const url = new URL(config.databaseUrl);
-  const host = (url.searchParams.get('host') ?? url.hostname).toLowerCase();
-  if (!LOCAL_HOSTS.has(host) && process.env.ALLOW_REMOTE_SEED !== '1')
+  if (!isLocalDatabase(config.databaseUrl) && process.env.ALLOW_REMOTE_SEED !== '1')
     throw new Error('refusing to seed a non-local database; set ALLOW_REMOTE_SEED=1 to override');
   const { email, password } = config.seedAdmin;
   if (email.trim() === '') throw new Error('SEED_ADMIN_EMAIL must not be empty');

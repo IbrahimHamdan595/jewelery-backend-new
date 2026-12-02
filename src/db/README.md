@@ -13,3 +13,7 @@ Never run `drizzle-kit pull` again: it would overwrite the two original hand edi
    `.js` extension.
 
 Both files are excluded from coverage and mutation because most of them is generated.
+
+Never run `drizzle-kit push` or `pull` against a real database either: `rate_limit_hits` (an UNLOGGED table Drizzle cannot
+express) lives only in the hand-written part of migration 0002 and is not in `schema.ts`, so `push` would drop it as
+an unknown table, and `pull` would not bring it back. Apply schema changes with `drizzle-kit generate` and `npm run db:migrate`.

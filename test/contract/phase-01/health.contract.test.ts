@@ -2,14 +2,12 @@ import { readFileSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../src/app.js';
-import { loadConfig } from '../../../src/config.js';
+import { testConfig } from '../../helpers/app.js';
 import { replayRecording, type Recording } from '../../helpers/contract.js';
 
 let app: FastifyInstance;
 beforeAll(async () => {
-  app = await buildApp({
-    config: loadConfig({ DATABASE_URL: 'postgres://invalid:1/none', ENVIRONMENT: 'test', CORS_ORIGINS: 'http://localhost:3000' }),
-  });
+  app = await buildApp({ config: testConfig() });
 });
 afterAll(() => app.close());
 

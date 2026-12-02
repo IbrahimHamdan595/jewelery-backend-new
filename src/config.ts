@@ -1,3 +1,16 @@
+export type JwtConfig = {
+  secret: string;
+  /** HS256, HS384, HS512 or RS256 (any other value is refused at load). RS256 is switched on by privateKey, never by this; named here it means HS256. */
+  algorithm: string;
+  expiresMinutes: number;
+  /** PEM, cleaned; when set, tokens are signed RS256. */
+  privateKey: string;
+  /** PEM; derived from privateKey when empty. */
+  publicKey: string;
+  /** Keep accepting HMAC tokens beside RS256 (the cutover window). */
+  acceptHs256: boolean;
+};
+
 export type Config = {
   port: number;
   host: string;
@@ -9,6 +22,9 @@ export type Config = {
   cookieSameSite: 'lax' | 'strict' | 'none';
   logLevel: string;
   seedAdmin: { email: string; password: string } | null;
+  jwt: JwtConfig;
+  /** false, true (every hop), a hop count (the n nearest proxies), or the proxies' IP/CIDR list; app.ts turns a count into Fastify's function form. */
+  trustProxy: boolean | number | string;
 };
 
 const SAMESITE = ['lax', 'strict', 'none'] as const;
@@ -46,6 +62,48 @@ function parseCookies(env: NodeJS.ProcessEnv, isProduction: boolean) {
   return { cookieSecure, cookieSameSite };
 }
 
+function parseExpiresMinutes(raw: string | undefined): number {
+  const n = Number(raw ?? 480);
+  if (!Number.isInteger(n) || n < 1) throw new Error('JWT_EXPIRES_MINUTES must be a whole number of minutes, at least 1');
+  return n;
+}
+
+// A PEM as pasted into an env-var UI: often one line with literal "\n", sometimes still in quotes (Python's _pem)
+const pem = (raw: string | undefined): string =>
+  (raw ?? '').trim().replace(/^["']+|["']+$/g, '').replaceAll('\\n', '\n').trim();
+
+const JWT_ALGORITHMS = ['HS256', 'HS384', 'HS512', 'RS256'];
+const MIN_SECRET_BYTES = 32;
+
+function parseJwt(env: NodeJS.ProcessEnv, isProduction: boolean): JwtConfig {
+  const secret = env.JWT_SECRET ?? '';
+  const algorithm = env.JWT_ALGORITHM || 'HS256'; // empty means unset, as in Python and the other settings
+  if (!JWT_ALGORITHMS.includes(algorithm)) throw new Error(`JWT_ALGORITHM must be one of ${JWT_ALGORITHMS.join(', ')}`);
+  const privateKey = pem(env.JWT_PRIVATE_KEY);
+  const acceptHs256 = parseBool('JWT_ACCEPT_HS256', env.JWT_ACCEPT_HS256, true);
+  // HMAC signs (no private key) or still verifies (acceptHs256 with a secret set; jwt.ts ignores an empty one): the secret must then be unguessable
+  if (isProduction && (!privateKey || (acceptHs256 && secret !== '')) && (secret.trim() === '' || Buffer.byteLength(secret) < MIN_SECRET_BYTES)) {
+    throw new Error(`JWT_SECRET must be at least ${MIN_SECRET_BYTES} bytes (not blank) in production while HS256 signs or JWT_ACCEPT_HS256 is true`);
+  }
+  return {
+    secret,
+    algorithm,
+    expiresMinutes: parseExpiresMinutes(env.JWT_EXPIRES_MINUTES),
+    privateKey,
+    publicKey: pem(env.JWT_PUBLIC_KEY),
+    acceptHs256,
+  };
+}
+
+// Digits only is a hop count (0 is off, so "1" is no longer the boolean word); the boolean words used everywhere else;
+// any other value is an IP/CIDR list, which Fastify checks when the app starts
+function parseTrustProxy(raw: string | undefined): boolean | number | string {
+  const v = (raw ?? '').trim();
+  if (/^\d+$/.test(v)) return Number(v) || false;
+  if (TRUE.has(v.toLowerCase())) return true;
+  return v === '' || FALSE.has(v.toLowerCase()) ? false : v;
+}
+
 const NON_PRODUCTION = new Set(['development', 'dev', 'local', 'test']);
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -71,5 +129,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     cookieSameSite,
     logLevel: env.LOG_LEVEL || 'info',
     seedAdmin: email && password ? { email, password } : null,
+    jwt: parseJwt(env, isProduction),
+    trustProxy: parseTrustProxy(env.TRUST_PROXY),
   };
 }

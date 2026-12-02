@@ -1,10 +1,13 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative } from 'node:path';
 import { ESLint } from 'eslint';
 import { assertPhase } from '../phase.js';
 
 export type FolderMetrics = { lines: number; branches: number; mutationScore: number | null };
+export type MutantAt = { file: string; line: number; mutator: string };
+/** A reviewed survivor that no test can kill, with the reason (reports/equivalent-mutants.json). */
+export type EquivalentMutant = MutantAt & { reason: string };
 export type MetricsInput = {
   phase: string;
   core: FolderMetrics;
@@ -14,13 +17,31 @@ export type MetricsInput = {
   typeErrors: number;
   anyCount: number;
   tests: { count: number; durationMs: number };
-  survivors: { file: string; line: number; mutator: string }[];
+  survivors: MutantAt[];
+  /** the reviewed list; any survivor not on it fails the report */
+  equivalent?: EquivalentMutant[];
   /** gathering steps that did not run cleanly; each is a failure on its own */
   problems?: string[];
 };
 
 const round = (n: number): number => Math.round(n * 10) / 10;
 const fmt = (n: number | null): string => (n === null ? 'n/a' : String(round(n)));
+
+const mutantKey = (m: MutantAt): string => `${m.file}:${m.line} ${m.mutator}`;
+
+/** Every survivor must be on the reviewed list; listed entries that no longer survive are shown as stale, not failed. */
+export function survivorReport(survivors: MutantAt[], listed: EquivalentMutant[]): { lines: string[]; failures: string[] } {
+  const reasons = new Map(listed.map((e) => [mutantKey(e), e.reason]));
+  const keys = survivors.map(mutantKey);
+  const failures = keys.filter((k) => !reasons.has(k)).map((k) => `surviving mutant ${k} is not in reports/equivalent-mutants.json`);
+  const stale = [...reasons.keys()].filter((k) => !keys.includes(k));
+  const lines = [
+    '## Surviving mutants',
+    ...(keys.length ? keys.map((k) => `- ${k}${reasons.has(k) ? ` (equivalent: ${reasons.get(k)})` : ''}`) : ['- none']),
+    ...(stale.length ? ['', '## Stale equivalent-mutant entries', ...stale.map((k) => `- ${k}`)] : []),
+  ];
+  return { lines, failures };
+}
 
 export function buildReport(input: MetricsInput): { markdown: string; failures: string[] } {
   const failures: string[] = [];
@@ -43,6 +64,8 @@ export function buildReport(input: MetricsInput): { markdown: string; failures: 
   zero('lint errors', input.lintErrors);
   zero('type errors', input.typeErrors);
   zero('explicit any count', input.anyCount);
+  const survived = survivorReport(input.survivors, input.equivalent ?? []);
+  failures.push(...survived.failures);
   failures.push(...(input.problems ?? []));
 
   const md = [
@@ -63,10 +86,7 @@ export function buildReport(input: MetricsInput): { markdown: string; failures: 
       ? input.complexity.map((c) => `- ${c.value} ${c.fn} (${c.file})`)
       : ['- none']),
     '',
-    '## Surviving mutants',
-    ...(input.survivors.length
-      ? input.survivors.map((s) => `- ${s.file}:${s.line} ${s.mutator}`)
-      : ['- none']),
+    ...survived.lines,
     '',
     '## Result',
     ...(failures.length ? failures.map((f) => `- FAIL ${f}`) : ['- all targets met']),
@@ -126,6 +146,19 @@ export function mutationSplit(files: Record<string, { mutants: Mutant[] }>): {
 export const tscPath = (cwd = process.cwd()): string => `${cwd}/node_modules/.bin/tsc`;
 
 export class MissingInputError extends Error {}
+
+const isEquivalent = (e: unknown): e is EquivalentMutant => {
+  const m = (e ?? {}) as Partial<Record<keyof EquivalentMutant, unknown>>;
+  return typeof m.file === 'string' && Number.isInteger(m.line) && typeof m.mutator === 'string' && typeof m.reason === 'string' && m.reason.trim() !== '';
+};
+
+/** The checked-in list of equivalent mutants; no file means an empty list, so every survivor fails. */
+export function readEquivalent(path = 'reports/equivalent-mutants.json'): EquivalentMutant[] {
+  if (!existsSync(path)) return [];
+  const list: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  if (!Array.isArray(list) || !list.every(isEquivalent)) throw new Error(`${path}: expected a list of {file, line, mutator, reason}`);
+  return list;
+}
 
 export function readJson<T>(path: string): T {
   let text: string;
@@ -188,6 +221,7 @@ async function gather(phase: string): Promise<MetricsInput> {
     anyCount,
     tests: { count: vt.numTotalTests, durationMs },
     survivors: mut.survivors,
+    equivalent: readEquivalent(),
     problems,
   };
 }

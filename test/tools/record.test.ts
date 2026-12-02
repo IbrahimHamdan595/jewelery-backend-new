@@ -1,9 +1,11 @@
 import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import Fastify from 'fastify';
+import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, describe, expect, it } from 'vitest';
-import { recordPhase } from '../../tools/record/record.js';
+import { maskTokens, recordPhase } from '../../tools/record/record.js';
+
+const baseOf = (server: FastifyInstance) => `http://127.0.0.1:${(server.server.address() as { port: number }).port}`;
 
 describe('recordPhase', () => {
   const dirs: string[] = [];
@@ -27,7 +29,7 @@ describe('recordPhase', () => {
       ]),
     );
     try {
-      const rec = await recordPhase('p', `http://127.0.0.1:${(server.server.address() as { port: number }).port}`, root);
+      const rec = await recordPhase('p', baseOf(server), root);
       expect(rec.steps.map((s) => s.response)).toEqual([
         { status: 200, contentType: 'application/json', body: { a: 1 } },
         { status: 200, contentType: 'text/plain', body: 'hello' },
@@ -67,7 +69,7 @@ describe('recordPhase', () => {
     await server.listen({ port: 0, host: '127.0.0.1' });
     const root = await phaseDir([{ name: 'm', method: 'GET', path: '/missing' }]);
     try {
-      const rec = await recordPhase('p', `http://127.0.0.1:${(server.server.address() as { port: number }).port}`, root);
+      const rec = await recordPhase('p', baseOf(server), root);
       expect(rec.steps[0]?.response).toEqual({ status: 404, contentType: 'application/json', body: { detail: 'Not Found' } });
     } finally {
       await server.close();
@@ -90,8 +92,100 @@ describe('recordPhase', () => {
     await server.listen({ port: 0, host: '127.0.0.1' });
     const root = await phaseDir([{ name: 'go', method: 'GET', path: '/go' }]);
     try {
-      const rec = await recordPhase('p', `http://127.0.0.1:${(server.server.address() as { port: number }).port}`, root);
+      const rec = await recordPhase('p', baseOf(server), root);
       expect(rec.steps[0]?.response.status).toBe(302);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('keeps cookies between steps, records Set-Cookie with the value masked, sends default and step headers', async () => {
+    const server = Fastify();
+    server.post('/login', async (_req, reply) =>
+      reply.header('set-cookie', 'mz_token=tok123; HttpOnly; Max-Age=60; Path=/; SameSite=lax').send({ ok: true }),
+    );
+    server.get('/echo', async (req) => ({ cookie: req.headers.cookie ?? null, ua: req.headers['user-agent'], xff: req.headers['x-forwarded-for'] ?? null }));
+    await server.listen({ port: 0, host: '127.0.0.1' });
+    const root = await phaseDir([
+      { name: 'login', method: 'POST', path: '/login', body: {} },
+      { name: 'echo', method: 'GET', path: '/echo', headers: { 'x-forwarded-for': '203.0.113.7' } },
+      { name: 'bare', method: 'GET', path: '/echo', cookies: 'none' },
+    ]);
+    try {
+      const rec = await recordPhase('p', baseOf(server), root);
+      expect(rec.steps[0]?.response.setCookies).toEqual([
+        { name: 'mz_token', value: '<masked>', attributes: { httponly: true, 'max-age': '60', path: '/', samesite: 'lax' } },
+      ]);
+      expect(JSON.stringify(rec.steps[0])).not.toContain('tok123');
+      expect(rec.steps[1]?.response.body).toEqual({ cookie: '<masked>', ua: 'jewelry-contract', xff: '203.0.113.7' });
+      expect(rec.steps[2]?.response.body).toEqual({ cookie: null, ua: 'jewelry-contract', xff: null });
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('masks tokens in the body, by key or by JWT shape, at any depth: no eyJ string reaches the file', async () => {
+    const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1In0.c2ln';
+    const server = Fastify();
+    server.get('/t', async () => ({ access_token: jwt, token: 'opaque', user: { id: 'u1' }, list: [{ note: jwt }] }));
+    await server.listen({ port: 0, host: '127.0.0.1' });
+    const root = await phaseDir([{ name: 't', method: 'GET', path: '/t' }]);
+    try {
+      const rec = await recordPhase('p', baseOf(server), root);
+      expect(rec.steps[0]?.response.body).toEqual({ access_token: '<masked>', token: '<masked>', user: { id: 'u1' }, list: [{ note: '<masked>' }] });
+      expect(await readFile(`${root}/test/contract/p/recording.json`, 'utf8')).not.toContain('eyJ');
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('keeps token_type: "bearer" (a contract value, not a secret) while masking the token beside it', () => {
+    expect(maskTokens({ access_token: 'opaque', token_type: 'bearer' })).toEqual({ access_token: '<masked>', token_type: 'bearer' });
+  });
+
+  it('masks every string under a secret-looking key (password, secret, authorization, cookie), and arrays element-wise under one', async () => {
+    const server = Fastify();
+    server.get('/s', async () => ({
+      password: 'hunter2',
+      client_secret: 's',
+      nested: { Authorization: 'Bearer abc', set_cookie: 'a=b' },
+      tokens: ['one', 'two'],
+      token_version: 3,
+      name: 'Sara',
+    }));
+    await server.listen({ port: 0, host: '127.0.0.1' });
+    const root = await phaseDir([{ name: 's', method: 'GET', path: '/s' }]);
+    try {
+      const rec = await recordPhase('p', baseOf(server), root);
+      expect(rec.steps[0]?.response.body).toEqual({
+        password: '<masked>',
+        client_secret: '<masked>',
+        nested: { Authorization: '<masked>', set_cookie: '<masked>' },
+        tokens: ['<masked>', '<masked>'],
+        token_version: 3,
+        name: 'Sara',
+      });
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('no checked-in recording contains a token, and there is at least one recording to check', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const files = readdirSync('test/contract', { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('recording.json'));
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) expect(readFileSync(`test/contract/${f}`, 'utf8'), f).not.toContain('eyJ');
+  });
+
+  it('waits pauseMs before a step', async () => {
+    const server = Fastify();
+    server.get('/j', async () => ({ a: 1 }));
+    await server.listen({ port: 0, host: '127.0.0.1' });
+    const root = await phaseDir([{ name: 'slow', method: 'GET', path: '/j', pauseMs: 200 }]);
+    try {
+      const t0 = performance.now();
+      await recordPhase('p', baseOf(server), root);
+      expect(performance.now() - t0).toBeGreaterThanOrEqual(190);
     } finally {
       await server.close();
     }

@@ -2,8 +2,8 @@
   "name": "jewelry-backend",
   "version": "0.1.0",
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
-    "start": "tsx --env-file-if-exists=.env src/server.ts",
+    "dev": "UV_THREADPOOL_SIZE=16 tsx watch --env-file-if-exists=.env src/server.ts",
+    "start": "UV_THREADPOOL_SIZE=16 tsx --env-file-if-exists=.env src/server.ts",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -17,13 +17,18 @@
   },
   "type": "module",
   "dependencies": {
+    "@fastify/cookie": "11.1.5",
     "@fastify/cors": "11.4.3",
+    "@fastify/rate-limit": "11.3.0",
     "bcrypt": "6.0.0",
     "decimal.js": "10.6.0",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.8",
     "fastify-type-provider-zod": "7.0.0",
+    "jose": "6.2.19",
     "pg": "8.23.1",
+    "pg-connection-string": "2.14.1",
+    "pino": "10.4.0",
     "zod": "4.6.7"
   },
   "devDependencies": {

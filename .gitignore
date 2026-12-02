@@ -7,3 +7,4 @@ dist
 .superpowers/
 .env.*
 !.env.example
+reports/zap

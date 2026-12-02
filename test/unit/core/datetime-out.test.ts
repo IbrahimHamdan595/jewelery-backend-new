@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { isoformat, pydanticJson } from '../../../src/core/datetime-out.js';
+
+describe('timestamptz text out, as FastAPI writes it', () => {
+  it.each([
+    ['2026-12-01 10:00:00.123+00', '2026-12-01T10:00:00.123000'],
+    ['2026-12-01 12:00:00.123+02', '2026-12-01T10:00:00.123000'],
+    ['2026-12-01 15:45:00+05:45', '2026-12-01T10:00:00'],
+    ['2026-12-01 10:00:00.000001-03:30', '2026-12-01T13:30:00.000001'],
+    ['2026-12-01T10:00:00.5Z', '2026-12-01T10:00:00.500000'],
+    ['2026-12-01 10:00:00.000+00', '2026-12-01T10:00:00'],
+    ['2027-01-01 01:00:00+02', '2026-12-31T23:00:00'],
+    ['2026-12-01 10:00:00.123456+0530', '2026-12-01T04:30:00.123456'],
+  ])('%s → %s', (pg, utc) => {
+    expect(isoformat(pg)).toBe(`${utc}+00:00`);
+    expect(pydanticJson(pg)).toBe(`${utc}Z`);
+  });
+
+  it.each(['x2026-12-01 10:00:00+00', '2026-12-01 10:00:00+00x', '2026-12-01 10:00:00+00 '])('refuses a stray character around %j', (text) => {
+    expect(() => isoformat(text)).toThrow(RangeError);
+  });
+
+  it('says which text it could not read', () => {
+    expect(() => isoformat('yesterday')).toThrow('not a timestamptz: yesterday');
+  });
+
+  it.each(['yesterday', '2026-12-01', '2026-12-01 10:00:00.1234567+00', ''])('refuses %j', (text) => {
+    expect(() => isoformat(text)).toThrow(RangeError);
+    expect(() => pydanticJson(text)).toThrow(RangeError);
+  });
+});

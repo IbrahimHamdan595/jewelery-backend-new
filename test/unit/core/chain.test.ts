@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { entryHash, GENESIS, type CanonicalValue } from '../../../src/core/canonical.js';
-import { verifyByLinks, type ChainRow } from '../../../src/core/chain.js';
+import { chainEnd, rehash, stampOrRaw, verifyByLinks, type ChainRow } from '../../../src/core/chain.js';
 
 function build(n: number): ChainRow[] {
   const rows: ChainRow[] = [];
@@ -82,5 +82,60 @@ describe('verifyByLinks', () => {
     const rows = build(2);
     rows[1] = { ...rows[1]!, fields: { n: 1.5 } };
     expect(verifyByLinks(rows, headOf(rows))).toEqual({ ok: false, reason: 'hash_mismatch', rowId: 'r1' });
+  });
+
+  it('an unexpected error while hashing is a bug, not tampering: it is thrown', () => {
+    const rows = build(1);
+    const fields = Object.defineProperty({}, 'boom', {
+      enumerable: true,
+      get: () => {
+        throw new Error('bug');
+      },
+    }) as Record<string, CanonicalValue>;
+    rows[0] = { ...rows[0]!, fields };
+    expect(() => verifyByLinks(rows, headOf(rows))).toThrow('bug');
+  });
+});
+
+describe('rehash', () => {
+  it('is the stored hash for an untouched row, and null for fields the format refuses', () => {
+    const [row] = build(1);
+    expect(rehash(row!)).toBe(row!.entryHash);
+    expect(rehash({ ...row!, fields: { n: 1.5 } })).toBeNull();
+  });
+});
+
+describe('stampOrRaw', () => {
+  it('gives the canonical stamp, or the raw text when there is none', () => {
+    expect(stampOrRaw('2026-12-01 12:00:00.5+02')).toBe('2026-12-01T10:00:00.500Z');
+    expect(stampOrRaw('2026-12-01 10:00:00.0001+00')).toBe('2026-12-01 10:00:00.0001+00');
+    expect(stampOrRaw(null)).toBe('null');
+  });
+
+  it('only the canonical format refusals fall back to the raw text; any other error surfaces', () => {
+    expect(() => stampOrRaw(Symbol('x') as never)).toThrow(TypeError);
+  });
+});
+
+describe('chainEnd', () => {
+  it('is GENESIS for no rows, and the latest hash of an intact chain in any order', () => {
+    expect(chainEnd([])).toBe(GENESIS);
+    const rows = build(3);
+    expect(chainEnd([...rows].reverse())).toBe(rows[2]!.entryHash);
+  });
+
+  it('stops at the last hash reached before a gap', () => {
+    const rows = build(4);
+    expect(chainEnd([rows[0]!, rows[1]!, rows[3]!])).toBe(rows[1]!.entryHash);
+  });
+
+  it('a two-row loop back to GENESIS ends at GENESIS: one step per row, no more', () => {
+    const a: ChainRow = { id: 'a', prevHash: GENESIS, entryHash: 'X', fields: {} };
+    const b: ChainRow = { id: 'b', prevHash: 'X', entryHash: GENESIS, fields: {} };
+    expect(chainEnd([a, b])).toBe(GENESIS);
+  });
+
+  it('a loop back to GENESIS does not hang', () => {
+    expect(chainEnd([{ id: 'a', prevHash: GENESIS, entryHash: GENESIS, fields: {} }])).toBe(GENESIS);
   });
 });

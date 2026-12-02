@@ -1,0 +1,98 @@
+[
+  {
+    "file": "src/app.ts",
+    "line": 63,
+    "mutator": "StringLiteral",
+    "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
+  },
+  {
+    "file": "src/core/http-errors.ts",
+    "line": 174,
+    "mutator": "StringLiteral",
+    "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
+  },
+  {
+    "file": "src/core/http-errors.ts",
+    "line": 98,
+    "mutator": "StringLiteral",
+    "reason": "the '' default for a non-string email turned into text with no '@': emailReason answers 'An email address must have an @-sign.' for both."
+  },
+  {
+    "file": "src/core/jwt.ts",
+    "line": 70,
+    "mutator": "ObjectLiteral",
+    "reason": "the startup probe's payload {} instead of {sub}: the probe is only signed and verified again, nothing reads its claims."
+  },
+  {
+    "file": "src/core/jwt.ts",
+    "line": 70,
+    "mutator": "StringLiteral",
+    "reason": "the startup probe's sub '' instead of 'startup-self-check': nothing reads the probe's claims."
+  },
+  {
+    "file": "src/core/jwt.ts",
+    "line": 76,
+    "mutator": "ObjectLiteral",
+    "reason": "jwtVerify(probe, pub, {}) without algorithms: the probe is RS256 and the key an RSA key, so it verifies the same."
+  },
+  {
+    "file": "src/core/jwt.ts",
+    "line": 86,
+    "mutator": "CallExpression",
+    "reason": "catch without the throw: alg stays undefined, no key matches it, and the next line throws the same InvalidTokenError."
+  },
+  {
+    "file": "src/core/datetime-out.ts",
+    "line": 8,
+    "mutator": "StringLiteral",
+    "reason": "the '' default for a missing fraction turned into text with no digits 1-9: the fraction is dropped in both cases."
+  },
+  {
+    "file": "src/plugins/auth.ts",
+    "line": 24,
+    "mutator": "UnaryOperator",
+    "reason": "-1 became +1 for a missing header: !header already returns null on the next line."
+  },
+  {
+    "file": "src/routes/auth/routes.ts",
+    "line": 20,
+    "mutator": "StringLiteral",
+    "reason": "the 'unknown' rate-limit key when clientIp is null: a connected socket always has an address, so it cannot be reached."
+  },
+  {
+    "file": "src/routes/auth-audit/routes.ts",
+    "line": 44,
+    "mutator": "StringLiteral",
+    "reason": "the '' default for regex group 1: the group is not optional, so a match always has it."
+  },
+  {
+    "file": "src/routes/auth-audit/routes.ts",
+    "line": 45,
+    "mutator": "MethodExpression",
+    "reason": "toLowerCase instead of toUpperCase on the zone: JavaScript Date.parse and Postgres both read a lower-case z as the same instant."
+  },
+  {
+    "file": "src/core/client-ip.ts",
+    "line": 16,
+    "mutator": "ConditionalExpression",
+    "reason": "`isIP(v4) === 4` forced true: Node's isIP only accepts ::ffff:a.b.c.d as IPv6 when the dotted part is a valid IPv4 (::ffff:999.1.1.1 and ::ffff:1.2.3.04 are 0), and raw already passed isIP === 6, so a regex match is always a valid IPv4."
+  },
+  {
+    "file": "src/routes/auth-audit/routes.ts",
+    "line": 126,
+    "mutator": "StringLiteral",
+    "reason": "the list route's path '' instead of '/': inside the /api/auth-audit prefix both register exactly /api/auth-audit, and prefixTrailingSlash 'no-slash' refuses the slash form either way."
+  },
+  {
+    "file": "src/core/canonical.ts",
+    "line": 41,
+    "mutator": "MethodExpression",
+    "reason": "frac.padEnd(3, '0') without .slice(0, 3): V8 reads an ISO string with more than 3 fraction digits as the same instant, so nothing observable changes."
+  },
+  {
+    "file": "src/core/log-serializers.ts",
+    "line": 13,
+    "mutator": "StringLiteral",
+    "reason": "the '' default for a missing err.stack turned into text: it is split into lines and only lines starting with whitespace and 'at ' are kept, so no line survives either way and the stack is just its first line."
+  }
+]

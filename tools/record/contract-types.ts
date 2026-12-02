@@ -1,0 +1,73 @@
+/** Shapes and helpers shared by the recorder (this folder) and the replay (test/helpers/contract.ts). */
+
+export type ContractRequest = {
+  name: string;
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+  path: string;
+  body?: unknown;
+  /** Sent as given, over the defaults: a fixed X-Forwarded-For, a hand-made Cookie, a Content-Type with no body. */
+  headers?: Record<string, string>;
+  /** 'none' sends nothing from the cookie jar; the default sends it. */
+  cookies?: 'jar' | 'none';
+  /** Recorder only: wait this long first, so the reference app's background audit writes land before this step. */
+  pauseMs?: number;
+};
+
+/** A Set-Cookie as recorded: the value masked (only whether it is empty counts), attribute names lower-cased. */
+export type RecordedCookie = { name: string; value: '' | '<masked>'; attributes: Record<string, string | true> };
+export type RecordedResponse = { status: number; contentType: string; body: unknown; setCookies?: RecordedCookie[] };
+export type RecordedStep = { name: string; request: ContractRequest; response: RecordedResponse };
+export type Recording = { phase: string; recordedAt: string; steps: RecordedStep[] };
+
+export type ParsedCookie = { name: string; value: string; attributes: Record<string, string | true> };
+export type CookieJar = Map<string, string>;
+
+/** Sent on every step by both sides, so the user_agent columns match. */
+export const DEFAULT_HEADERS: Readonly<Record<string, string>> = { 'user-agent': 'jewelry-contract' };
+
+/** Splits a response into media type (no charset) and body: parsed JSON, else text. */
+export function readBody(contentTypeHeader: string, text: string): { contentType: string; body: unknown } {
+  const contentType = (contentTypeHeader.split(';')[0] ?? '').trim();
+  return { contentType, body: contentType === 'application/json' && text ? JSON.parse(text) : text };
+}
+
+/** "name=value; Attr=x; Flag" with attribute names lower-cased. Starlette's quoted empty value ("") is empty. */
+export function parseSetCookie(header: string): ParsedCookie {
+  const [pair = '', ...attrs] = header.split(';').map((s) => s.trim());
+  const eq = pair.indexOf('=');
+  const value = eq < 0 ? '' : pair.slice(eq + 1);
+  const attributes = Object.fromEntries(
+    attrs.filter(Boolean).map((a): [string, string | true] => {
+      const i = a.indexOf('=');
+      return i < 0 ? [a.toLowerCase(), true] : [a.slice(0, i).toLowerCase(), a.slice(i + 1)];
+    }),
+  );
+  return { name: eq < 0 ? pair : pair.slice(0, eq), value: value === '""' ? '' : value, attributes };
+}
+
+/** What is compared: the value is a session token and Expires a clock reading, so only their presence counts; SameSite's case differs between Starlette and Node. */
+export function maskCookie(c: ParsedCookie): RecordedCookie {
+  const attributes = { ...c.attributes };
+  if (typeof attributes.samesite === 'string') attributes.samesite = attributes.samesite.toLowerCase();
+  if ('expires' in attributes) attributes.expires = '<masked>';
+  return { name: c.name, value: c.value === '' ? '' : '<masked>', attributes };
+}
+
+/** Keeps the latest value per name; an empty value or Max-Age=0 deletes. */
+export function updateJar(jar: CookieJar, cookies: ParsedCookie[]): void {
+  for (const c of cookies) {
+    if (c.value === '' || c.attributes['max-age'] === '0') jar.delete(c.name);
+    else jar.set(c.name, c.value);
+  }
+}
+
+/** Defaults, a JSON content type when there is a body, the jar's cookies unless the step says none, then the step's own headers. */
+export function requestHeaders(r: ContractRequest, jar: CookieJar): Record<string, string> {
+  const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join('; ');
+  return {
+    ...DEFAULT_HEADERS,
+    ...(r.body !== undefined ? { 'content-type': 'application/json' } : {}),
+    ...(cookie && r.cookies !== 'none' ? { cookie } : {}),
+    ...r.headers,
+  };
+}

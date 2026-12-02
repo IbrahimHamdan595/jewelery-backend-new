@@ -1,0 +1,1651 @@
+{
+  "phase": "phase-02",
+  "recordedAt": "2026-12-01T16:16:28.364Z",
+  "steps": [
+    {
+      "name": "me-without-session",
+      "request": {
+        "name": "me-without-session",
+        "method": "GET",
+        "path": "/api/auth/me"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "me-malformed-cookie",
+      "request": {
+        "name": "me-malformed-cookie",
+        "method": "GET",
+        "path": "/api/auth/me",
+        "cookies": "none",
+        "headers": {
+          "cookie": "mz_token=not-a-token"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid token"
+        }
+      }
+    },
+    {
+      "name": "me-malformed-bearer",
+      "request": {
+        "name": "me-malformed-bearer",
+        "method": "GET",
+        "path": "/api/auth/me",
+        "headers": {
+          "authorization": "Bearer not-a-token"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid token"
+        }
+      }
+    },
+    {
+      "name": "login-empty-object",
+      "request": {
+        "name": "login-empty-object",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "body": {}
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "email"
+              ],
+              "msg": "Field required",
+              "input": {}
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "password"
+              ],
+              "msg": "Field required",
+              "input": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "login-no-body",
+      "request": {
+        "name": "login-no-body",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "content-type": "application/json"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body"
+              ],
+              "msg": "Field required",
+              "input": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "login-not-an-email",
+      "request": {
+        "name": "login-not-an-email",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "body": {
+          "email": "not-an-email",
+          "password": "x"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "value_error",
+              "loc": [
+                "body",
+                "email"
+              ],
+              "msg": "value is not a valid email address: An email address must have an @-sign.",
+              "input": "not-an-email",
+              "ctx": {
+                "reason": "An email address must have an @-sign."
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "login-password-not-a-string",
+      "request": {
+        "name": "login-password-not-a-string",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "body": {
+          "email": "owner@example.com",
+          "password": 5
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "string_type",
+              "loc": [
+                "body",
+                "password"
+              ],
+              "msg": "Input should be a valid string",
+              "input": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "login-wrong-password",
+      "request": {
+        "name": "login-wrong-password",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "203.0.113.7"
+        },
+        "body": {
+          "email": "owner@example.com",
+          "password": "Wrong-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid credentials"
+        }
+      }
+    },
+    {
+      "name": "login-unknown-email",
+      "request": {
+        "name": "login-unknown-email",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "203.0.113.7"
+        },
+        "body": {
+          "email": "nobody@example.com",
+          "password": "Wrong-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid credentials"
+        }
+      }
+    },
+    {
+      "name": "login-disabled",
+      "request": {
+        "name": "login-disabled",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "203.0.113.7"
+        },
+        "body": {
+          "email": "disabled@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Account disabled"
+        }
+      }
+    },
+    {
+      "name": "login-cashier",
+      "request": {
+        "name": "login-cashier",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "203.0.113.7"
+        },
+        "body": {
+          "email": "cashier@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_cashier_000000000000000000001",
+            "email": "cashier@example.com",
+            "name": "Cashier",
+            "role": "CASHIER",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "login-wrong-password-again",
+      "request": {
+        "name": "login-wrong-password-again",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "203.0.113.7"
+        },
+        "body": {
+          "email": "owner@example.com",
+          "password": "Wrong-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid credentials"
+        }
+      }
+    },
+    {
+      "name": "login-rate-limited",
+      "request": {
+        "name": "login-rate-limited",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "203.0.113.7"
+        },
+        "body": {
+          "email": "owner@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 429,
+        "contentType": "application/json",
+        "body": {
+          "error": "Rate limit exceeded: 5 per 1 minute"
+        }
+      }
+    },
+    {
+      "name": "audit-list-as-cashier",
+      "request": {
+        "name": "audit-list-as-cashier",
+        "method": "GET",
+        "path": "/api/auth-audit"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "audit-verify-as-cashier",
+      "request": {
+        "name": "audit-verify-as-cashier",
+        "method": "GET",
+        "path": "/api/auth-audit/verify"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "login-admin",
+      "request": {
+        "name": "login-admin",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.1"
+        },
+        "body": {
+          "email": "owner@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_admin_0000000000000000000001",
+            "email": "owner@example.com",
+            "name": "Store Owner",
+            "role": "ADMIN",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "me-admin",
+      "request": {
+        "name": "me-admin",
+        "method": "GET",
+        "path": "/api/auth/me"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_admin_0000000000000000000001",
+          "email": "owner@example.com",
+          "name": "Store Owner",
+          "role": "ADMIN",
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "lockout-01",
+      "request": {
+        "name": "lockout-01",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "198.51.100.1"
+        },
+        "body": {
+          "email": "ghost@example.com",
+          "password": "Guess-01"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid credentials"
+        }
+      }
+    },
+    {
+      "name": "lockout-02",
+      "request": {
+        "name": "lockout-02",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "198.51.100.2"
+        },
+        "body": {
+          "email": "ghost@example.com",
+          "password": "Guess-02"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid credentials"
+        }
+      }
+    },
+    {
+      "name": "lockout-03",
+      "request": {
+        "name": "lockout-03",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "198.51.100.3"
+        },
+        "body": {
+          "email": "ghost@example.com",
+          "password": "Guess-03"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid credentials"
+        }
+      }
+    },
+    {
+      "name": "lockout-04",
+      "request": {
+        "name": "lockout-04",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "198.51.100.4"
+        },
+        "body": {
+          "email": "ghost@example.com",
+          "password": "Guess-04"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid credentials"
+        }
+      }
+    },
+    {
+      "name": "lockout-05",
+      "request": {
+        "name": "lockout-05",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "198.51.100.5"
+        },
+        "body": {
+          "email": "ghost@example.com",
+          "password": "Guess-05"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid credentials"
+        }
+      }
+    },
+    {
+      "name": "lockout-06",
+      "request": {
+        "name": "lockout-06",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "198.51.100.6"
+        },
+        "body": {
+          "email": "ghost@example.com",
+          "password": "Guess-06"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid credentials"
+        }
+      }
+    },
+    {
+      "name": "lockout-07",
+      "request": {
+        "name": "lockout-07",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "198.51.100.7"
+        },
+        "body": {
+          "email": "ghost@example.com",
+          "password": "Guess-07"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid credentials"
+        }
+      }
+    },
+    {
+      "name": "lockout-08",
+      "request": {
+        "name": "lockout-08",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "198.51.100.8"
+        },
+        "body": {
+          "email": "ghost@example.com",
+          "password": "Guess-08"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid credentials"
+        }
+      }
+    },
+    {
+      "name": "lockout-09",
+      "request": {
+        "name": "lockout-09",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "198.51.100.9"
+        },
+        "body": {
+          "email": "ghost@example.com",
+          "password": "Guess-09"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid credentials"
+        }
+      }
+    },
+    {
+      "name": "lockout-10",
+      "request": {
+        "name": "lockout-10",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "198.51.100.10"
+        },
+        "body": {
+          "email": "ghost@example.com",
+          "password": "Guess-10"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid credentials"
+        }
+      }
+    },
+    {
+      "name": "login-locked-out",
+      "request": {
+        "name": "login-locked-out",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "198.51.100.11"
+        },
+        "body": {
+          "email": "ghost@example.com",
+          "password": "Guess-11"
+        }
+      },
+      "response": {
+        "status": 429,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Too many failed login attempts. Try again later."
+        }
+      }
+    },
+    {
+      "name": "change-password-wrong-current",
+      "request": {
+        "name": "change-password-wrong-current",
+        "method": "POST",
+        "path": "/api/auth/change-password",
+        "body": {
+          "current_password": "Wrong-Pass-2026",
+          "new_password": "Another-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Current password is incorrect"
+        }
+      }
+    },
+    {
+      "name": "change-password-too-short",
+      "request": {
+        "name": "change-password-too-short",
+        "method": "POST",
+        "path": "/api/auth/change-password",
+        "body": {
+          "current_password": "Reference-Pass-2026",
+          "new_password": "short"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "string_too_short",
+              "loc": [
+                "body",
+                "new_password"
+              ],
+              "msg": "String should have at least 8 characters",
+              "input": "short",
+              "ctx": {
+                "min_length": 8
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "change-password-too-long",
+      "request": {
+        "name": "change-password-too-long",
+        "method": "POST",
+        "path": "/api/auth/change-password",
+        "body": {
+          "current_password": "Reference-Pass-2026",
+          "new_password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Password is too long: it is 73 bytes and the limit is 72 bytes (accented and non-Latin characters count as more than one)."
+        }
+      }
+    },
+    {
+      "name": "change-password",
+      "request": {
+        "name": "change-password",
+        "method": "POST",
+        "path": "/api/auth/change-password",
+        "body": {
+          "current_password": "Reference-Pass-2026",
+          "new_password": "Another-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_admin_0000000000000000000001",
+            "email": "owner@example.com",
+            "name": "Store Owner",
+            "role": "ADMIN",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "me-after-change",
+      "request": {
+        "name": "me-after-change",
+        "method": "GET",
+        "path": "/api/auth/me"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_admin_0000000000000000000001",
+          "email": "owner@example.com",
+          "name": "Store Owner",
+          "role": "ADMIN",
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "audit-list",
+      "request": {
+        "name": "audit-list",
+        "method": "GET",
+        "path": "/api/auth-audit?page_size=200",
+        "pauseMs": 500
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "f1b388e15afe4294ab8fd8e468134f7f",
+              "event_type": "PASSWORD_CHANGED",
+              "occurred_at": "2026-12-01T16:16:26.042734+00:00",
+              "user_id": "ref_admin_0000000000000000000001",
+              "claimed_email": "owner@example.com",
+              "client_ip": "127.0.0.1",
+              "user_agent": "jewelry-contract",
+              "detail": null,
+              "retention_until_at": "2028-05-24T16:16:26.042734+00:00",
+              "prev_hash": "fa8266e0109223dae6b54860ce889aa62811f031c48d7a7aba525d7fed7cc53d",
+              "entry_hash": "f7c2ca574efa0a1917f58e198ae1d5d70785b0dd871f9c527794a435d88c4f89"
+            },
+            {
+              "id": "3929f3d171c54d04a9422ee8bdfbbdc8",
+              "event_type": "ACCOUNT_LOCKED",
+              "occurred_at": "2026-12-01T16:16:24.908472+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.10",
+              "user_agent": "jewelry-contract",
+              "detail": "10 consecutive failed logins; locked for 15 minutes",
+              "retention_until_at": "2028-05-24T16:16:24.908472+00:00",
+              "prev_hash": "e148cdd2f1fca3a7d0f3c194c2be9c174d1a031a0a430e33ef682359828bf623",
+              "entry_hash": "fa8266e0109223dae6b54860ce889aa62811f031c48d7a7aba525d7fed7cc53d"
+            },
+            {
+              "id": "1407058872094987a2b64c9d7aef01e0",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:24.906402+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.10",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:24.906402+00:00",
+              "prev_hash": "8eb454589ee07fb4c7d1610707489def6fe6fd317723d26f5b62a993440dd753",
+              "entry_hash": "e148cdd2f1fca3a7d0f3c194c2be9c174d1a031a0a430e33ef682359828bf623"
+            },
+            {
+              "id": "6031d61b761247039a8a789b771b441e",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:24.636153+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.9",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:24.636153+00:00",
+              "prev_hash": "446f835c4954aeaf1ab07db66bb2bfc59365726dc298053b0c56d2833888427b",
+              "entry_hash": "8eb454589ee07fb4c7d1610707489def6fe6fd317723d26f5b62a993440dd753"
+            },
+            {
+              "id": "74125d2a3c024de98c6d4283b89d0293",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:24.397548+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.8",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:24.397548+00:00",
+              "prev_hash": "526e894de467bba9b3d558a41695ae1c19186f7eec081dde7188cb9c88509637",
+              "entry_hash": "446f835c4954aeaf1ab07db66bb2bfc59365726dc298053b0c56d2833888427b"
+            },
+            {
+              "id": "6e80c70f36df497a93790f6fef6670a0",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:24.155368+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.7",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:24.155368+00:00",
+              "prev_hash": "7792f46178deb79af3c226d650811161b24e9c486ea9165760ae3f2fa1775ca0",
+              "entry_hash": "526e894de467bba9b3d558a41695ae1c19186f7eec081dde7188cb9c88509637"
+            },
+            {
+              "id": "8a597fff2f1b4a6bb82c58f9111d6494",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:23.860161+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.6",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:23.860161+00:00",
+              "prev_hash": "e93d4d2c9bfa2c8c2e10dec01f77a20f16a42f60785c6a2d6e976ddceeaf4919",
+              "entry_hash": "7792f46178deb79af3c226d650811161b24e9c486ea9165760ae3f2fa1775ca0"
+            },
+            {
+              "id": "2a62d59258134b82bc2fe5336674bc65",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:23.619211+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.5",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:23.619211+00:00",
+              "prev_hash": "4fa96d02df3438fa63ac4ccbce904dd7d437d612495082cac1f303cedb96ebe0",
+              "entry_hash": "e93d4d2c9bfa2c8c2e10dec01f77a20f16a42f60785c6a2d6e976ddceeaf4919"
+            },
+            {
+              "id": "a93d931fb40f4824945320cca95178f0",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:23.377251+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.4",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:23.377251+00:00",
+              "prev_hash": "6ae01938b3a3da91faee4c6135043f2e2f496949d5fdd03653d27ef94d3f64c7",
+              "entry_hash": "4fa96d02df3438fa63ac4ccbce904dd7d437d612495082cac1f303cedb96ebe0"
+            },
+            {
+              "id": "3b77dcbf99cd4661824078e3cbe891d3",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:23.127721+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.3",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:23.127721+00:00",
+              "prev_hash": "60eee95424fd7298dab41214fdbfc514d165ae3ec9852c4a1c3b82cafeb30cb8",
+              "entry_hash": "6ae01938b3a3da91faee4c6135043f2e2f496949d5fdd03653d27ef94d3f64c7"
+            },
+            {
+              "id": "68c6dc62ede84bb7bd0d107ff08213cb",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:22.877390+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.2",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:22.877390+00:00",
+              "prev_hash": "276b9b4c325eff1d16f39c63e2986c741eb671529115a4d126c7df200ce93ced",
+              "entry_hash": "60eee95424fd7298dab41214fdbfc514d165ae3ec9852c4a1c3b82cafeb30cb8"
+            },
+            {
+              "id": "e115696d09904c9dabc5c14a99570399",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:22.635539+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.1",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:22.635539+00:00",
+              "prev_hash": "3712f33bdfca3c8f45661aaa168b456a8aae0ba90f5e2b3ea5fadac1c333f0b3",
+              "entry_hash": "276b9b4c325eff1d16f39c63e2986c741eb671529115a4d126c7df200ce93ced"
+            },
+            {
+              "id": "046f1d72e5fa4401a1be2cd8fdb6d503",
+              "event_type": "LOGIN_SUCCESS",
+              "occurred_at": "2026-12-01T16:16:22.397925+00:00",
+              "user_id": "ref_admin_0000000000000000000001",
+              "claimed_email": "owner@example.com",
+              "client_ip": "192.0.2.1",
+              "user_agent": "jewelry-contract",
+              "detail": null,
+              "retention_until_at": "2028-05-24T16:16:22.397925+00:00",
+              "prev_hash": "6430d534578278c68995716fb6be9bcad556d2a850b83b21fbf8d076cd67bbeb",
+              "entry_hash": "3712f33bdfca3c8f45661aaa168b456a8aae0ba90f5e2b3ea5fadac1c333f0b3"
+            },
+            {
+              "id": "7acae5cc66a54ecaa71c69096afb06ae",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:22.117583+00:00",
+              "user_id": null,
+              "claimed_email": "owner@example.com",
+              "client_ip": "203.0.113.7",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:22.117583+00:00",
+              "prev_hash": "b51bd5ba7a05a1b278eb33984a23ad95f86389a7c1d71776c5b18eeaf8d6745e",
+              "entry_hash": "6430d534578278c68995716fb6be9bcad556d2a850b83b21fbf8d076cd67bbeb"
+            },
+            {
+              "id": "4ff2820279af46e09d362f2ad40e8076",
+              "event_type": "LOGIN_SUCCESS",
+              "occurred_at": "2026-12-01T16:16:21.876567+00:00",
+              "user_id": "ref_cashier_000000000000000000001",
+              "claimed_email": "cashier@example.com",
+              "client_ip": "203.0.113.7",
+              "user_agent": "jewelry-contract",
+              "detail": null,
+              "retention_until_at": "2028-05-24T16:16:21.876567+00:00",
+              "prev_hash": "e12818cec22946db83327a493355af82bcd78e6f973ed2a8ee0f5c1be105c33a",
+              "entry_hash": "b51bd5ba7a05a1b278eb33984a23ad95f86389a7c1d71776c5b18eeaf8d6745e"
+            },
+            {
+              "id": "5cdf13ede35d4b6f908c7d0e75ca1e8a",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:21.622533+00:00",
+              "user_id": "ref_cashier_000000000000000000002",
+              "claimed_email": "disabled@example.com",
+              "client_ip": "203.0.113.7",
+              "user_agent": "jewelry-contract",
+              "detail": "account disabled",
+              "retention_until_at": "2028-05-24T16:16:21.622533+00:00",
+              "prev_hash": "24df4571912f6a006eebdefa6a8c302a5c5f245cf2716824b54812eb0c6860fd",
+              "entry_hash": "e12818cec22946db83327a493355af82bcd78e6f973ed2a8ee0f5c1be105c33a"
+            },
+            {
+              "id": "4d21931001c14a7fa7f6491d2c1b6ca9",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:21.356527+00:00",
+              "user_id": null,
+              "claimed_email": "nobody@example.com",
+              "client_ip": "203.0.113.7",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:21.356527+00:00",
+              "prev_hash": "f9762799a253e453c8bf1ed91f654364e5010e288a709831ff7f3b96e30b5d6c",
+              "entry_hash": "24df4571912f6a006eebdefa6a8c302a5c5f245cf2716824b54812eb0c6860fd"
+            },
+            {
+              "id": "36ebe9e1d7754216b4a75acd33eb288e",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:21.104705+00:00",
+              "user_id": null,
+              "claimed_email": "owner@example.com",
+              "client_ip": "203.0.113.7",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:21.104705+00:00",
+              "prev_hash": "GENESIS",
+              "entry_hash": "f9762799a253e453c8bf1ed91f654364e5010e288a709831ff7f3b96e30b5d6c"
+            }
+          ],
+          "total": 18,
+          "page": 1,
+          "page_size": 200
+        }
+      }
+    },
+    {
+      "name": "audit-list-filtered",
+      "request": {
+        "name": "audit-list-filtered",
+        "method": "GET",
+        "path": "/api/auth-audit?event_type=LOGIN_FAILED&claimed_email=ghost@example.com&page=2&page_size=4"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "8a597fff2f1b4a6bb82c58f9111d6494",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:23.860161+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.6",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:23.860161+00:00",
+              "prev_hash": "e93d4d2c9bfa2c8c2e10dec01f77a20f16a42f60785c6a2d6e976ddceeaf4919",
+              "entry_hash": "7792f46178deb79af3c226d650811161b24e9c486ea9165760ae3f2fa1775ca0"
+            },
+            {
+              "id": "2a62d59258134b82bc2fe5336674bc65",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:23.619211+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.5",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:23.619211+00:00",
+              "prev_hash": "4fa96d02df3438fa63ac4ccbce904dd7d437d612495082cac1f303cedb96ebe0",
+              "entry_hash": "e93d4d2c9bfa2c8c2e10dec01f77a20f16a42f60785c6a2d6e976ddceeaf4919"
+            },
+            {
+              "id": "a93d931fb40f4824945320cca95178f0",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:23.377251+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.4",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:23.377251+00:00",
+              "prev_hash": "6ae01938b3a3da91faee4c6135043f2e2f496949d5fdd03653d27ef94d3f64c7",
+              "entry_hash": "4fa96d02df3438fa63ac4ccbce904dd7d437d612495082cac1f303cedb96ebe0"
+            },
+            {
+              "id": "3b77dcbf99cd4661824078e3cbe891d3",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:23.127721+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.3",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:23.127721+00:00",
+              "prev_hash": "60eee95424fd7298dab41214fdbfc514d165ae3ec9852c4a1c3b82cafeb30cb8",
+              "entry_hash": "6ae01938b3a3da91faee4c6135043f2e2f496949d5fdd03653d27ef94d3f64c7"
+            }
+          ],
+          "total": 10,
+          "page": 2,
+          "page_size": 4
+        }
+      }
+    },
+    {
+      "name": "audit-list-page-zero",
+      "request": {
+        "name": "audit-list-page-zero",
+        "method": "GET",
+        "path": "/api/auth-audit?page=0"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "greater_than_equal",
+              "loc": [
+                "query",
+                "page"
+              ],
+              "msg": "Input should be greater than or equal to 1",
+              "input": "0",
+              "ctx": {
+                "ge": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "audit-list-page-size-too-big",
+      "request": {
+        "name": "audit-list-page-size-too-big",
+        "method": "GET",
+        "path": "/api/auth-audit?page_size=201"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "less_than_equal",
+              "loc": [
+                "query",
+                "page_size"
+              ],
+              "msg": "Input should be less than or equal to 200",
+              "input": "201",
+              "ctx": {
+                "le": 200
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "audit-list-page-not-a-number",
+      "request": {
+        "name": "audit-list-page-not-a-number",
+        "method": "GET",
+        "path": "/api/auth-audit?page=abc"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "int_parsing",
+              "loc": [
+                "query",
+                "page"
+              ],
+              "msg": "Input should be a valid integer, unable to parse string as an integer",
+              "input": "abc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "audit-verify",
+      "request": {
+        "name": "audit-verify",
+        "method": "GET",
+        "path": "/api/auth-audit/verify"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "status": "intact",
+          "total_rows": 18,
+          "first_break": null,
+          "head_row_count": 18,
+          "head_latest_hash": "f7c2ca574efa0a1917f58e198ae1d5d70785b0dd871f9c527794a435d88c4f89",
+          "computed_latest_hash": "f7c2ca574efa0a1917f58e198ae1d5d70785b0dd871f9c527794a435d88c4f89",
+          "head_matches": true
+        }
+      }
+    },
+    {
+      "name": "logout",
+      "request": {
+        "name": "logout",
+        "method": "POST",
+        "path": "/api/auth/logout",
+        "headers": {
+          "content-type": "application/json"
+        }
+      },
+      "response": {
+        "status": 204,
+        "contentType": "application/json",
+        "body": "",
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "",
+            "attributes": {
+              "expires": "<masked>",
+              "max-age": "0",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "logout-without-session",
+      "request": {
+        "name": "logout-without-session",
+        "method": "POST",
+        "path": "/api/auth/logout",
+        "headers": {
+          "content-type": "application/json"
+        },
+        "pauseMs": 300
+      },
+      "response": {
+        "status": 204,
+        "contentType": "application/json",
+        "body": "",
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "",
+            "attributes": {
+              "expires": "<masked>",
+              "max-age": "0",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "me-after-logout",
+      "request": {
+        "name": "me-after-logout",
+        "method": "GET",
+        "path": "/api/auth/me"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "login-admin-new-password",
+      "request": {
+        "name": "login-admin-new-password",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.1"
+        },
+        "body": {
+          "email": "owner@example.com",
+          "password": "Another-Pass-2026"
+        },
+        "pauseMs": 300
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_admin_0000000000000000000001",
+            "email": "owner@example.com",
+            "name": "Store Owner",
+            "role": "ADMIN",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "audit-list-after-logouts",
+      "request": {
+        "name": "audit-list-after-logouts",
+        "method": "GET",
+        "path": "/api/auth-audit?page_size=200",
+        "pauseMs": 500
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "191a397284444f98afc82e054c47025e",
+              "event_type": "LOGIN_SUCCESS",
+              "occurred_at": "2026-12-01T16:16:27.571000+00:00",
+              "user_id": "ref_admin_0000000000000000000001",
+              "claimed_email": "owner@example.com",
+              "client_ip": "192.0.2.1",
+              "user_agent": "jewelry-contract",
+              "detail": null,
+              "retention_until_at": "2028-05-24T16:16:27.571000+00:00",
+              "prev_hash": "94f1db9575cacc52fc0e60618393eff43af7cb6f53c7e0842e56e3e4d1f10f1a",
+              "entry_hash": "517f806db38c1222cfc1d71e72da3944f43e5847777f1032b9565fd5933bffa6"
+            },
+            {
+              "id": "4f315813cbaa473b9ac8b7275be266e1",
+              "event_type": "LOGOUT",
+              "occurred_at": "2026-12-01T16:16:26.988236+00:00",
+              "user_id": null,
+              "claimed_email": null,
+              "client_ip": "127.0.0.1",
+              "user_agent": "jewelry-contract",
+              "detail": null,
+              "retention_until_at": "2028-05-24T16:16:26.988236+00:00",
+              "prev_hash": "aa2b959fb1ebf6ebfc3b43eef1019cefc4970e3de8e144dfdffc27cdae3529fc",
+              "entry_hash": "94f1db9575cacc52fc0e60618393eff43af7cb6f53c7e0842e56e3e4d1f10f1a"
+            },
+            {
+              "id": "4d05aab0c1d64c929e2817d88876ff94",
+              "event_type": "LOGOUT",
+              "occurred_at": "2026-12-01T16:16:26.691631+00:00",
+              "user_id": null,
+              "claimed_email": null,
+              "client_ip": "127.0.0.1",
+              "user_agent": "jewelry-contract",
+              "detail": null,
+              "retention_until_at": "2028-05-24T16:16:26.691631+00:00",
+              "prev_hash": "f7c2ca574efa0a1917f58e198ae1d5d70785b0dd871f9c527794a435d88c4f89",
+              "entry_hash": "aa2b959fb1ebf6ebfc3b43eef1019cefc4970e3de8e144dfdffc27cdae3529fc"
+            },
+            {
+              "id": "f1b388e15afe4294ab8fd8e468134f7f",
+              "event_type": "PASSWORD_CHANGED",
+              "occurred_at": "2026-12-01T16:16:26.042734+00:00",
+              "user_id": "ref_admin_0000000000000000000001",
+              "claimed_email": "owner@example.com",
+              "client_ip": "127.0.0.1",
+              "user_agent": "jewelry-contract",
+              "detail": null,
+              "retention_until_at": "2028-05-24T16:16:26.042734+00:00",
+              "prev_hash": "fa8266e0109223dae6b54860ce889aa62811f031c48d7a7aba525d7fed7cc53d",
+              "entry_hash": "f7c2ca574efa0a1917f58e198ae1d5d70785b0dd871f9c527794a435d88c4f89"
+            },
+            {
+              "id": "3929f3d171c54d04a9422ee8bdfbbdc8",
+              "event_type": "ACCOUNT_LOCKED",
+              "occurred_at": "2026-12-01T16:16:24.908472+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.10",
+              "user_agent": "jewelry-contract",
+              "detail": "10 consecutive failed logins; locked for 15 minutes",
+              "retention_until_at": "2028-05-24T16:16:24.908472+00:00",
+              "prev_hash": "e148cdd2f1fca3a7d0f3c194c2be9c174d1a031a0a430e33ef682359828bf623",
+              "entry_hash": "fa8266e0109223dae6b54860ce889aa62811f031c48d7a7aba525d7fed7cc53d"
+            },
+            {
+              "id": "1407058872094987a2b64c9d7aef01e0",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:24.906402+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.10",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:24.906402+00:00",
+              "prev_hash": "8eb454589ee07fb4c7d1610707489def6fe6fd317723d26f5b62a993440dd753",
+              "entry_hash": "e148cdd2f1fca3a7d0f3c194c2be9c174d1a031a0a430e33ef682359828bf623"
+            },
+            {
+              "id": "6031d61b761247039a8a789b771b441e",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:24.636153+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.9",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:24.636153+00:00",
+              "prev_hash": "446f835c4954aeaf1ab07db66bb2bfc59365726dc298053b0c56d2833888427b",
+              "entry_hash": "8eb454589ee07fb4c7d1610707489def6fe6fd317723d26f5b62a993440dd753"
+            },
+            {
+              "id": "74125d2a3c024de98c6d4283b89d0293",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:24.397548+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.8",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:24.397548+00:00",
+              "prev_hash": "526e894de467bba9b3d558a41695ae1c19186f7eec081dde7188cb9c88509637",
+              "entry_hash": "446f835c4954aeaf1ab07db66bb2bfc59365726dc298053b0c56d2833888427b"
+            },
+            {
+              "id": "6e80c70f36df497a93790f6fef6670a0",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:24.155368+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.7",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:24.155368+00:00",
+              "prev_hash": "7792f46178deb79af3c226d650811161b24e9c486ea9165760ae3f2fa1775ca0",
+              "entry_hash": "526e894de467bba9b3d558a41695ae1c19186f7eec081dde7188cb9c88509637"
+            },
+            {
+              "id": "8a597fff2f1b4a6bb82c58f9111d6494",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:23.860161+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.6",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:23.860161+00:00",
+              "prev_hash": "e93d4d2c9bfa2c8c2e10dec01f77a20f16a42f60785c6a2d6e976ddceeaf4919",
+              "entry_hash": "7792f46178deb79af3c226d650811161b24e9c486ea9165760ae3f2fa1775ca0"
+            },
+            {
+              "id": "2a62d59258134b82bc2fe5336674bc65",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:23.619211+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.5",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:23.619211+00:00",
+              "prev_hash": "4fa96d02df3438fa63ac4ccbce904dd7d437d612495082cac1f303cedb96ebe0",
+              "entry_hash": "e93d4d2c9bfa2c8c2e10dec01f77a20f16a42f60785c6a2d6e976ddceeaf4919"
+            },
+            {
+              "id": "a93d931fb40f4824945320cca95178f0",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:23.377251+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.4",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:23.377251+00:00",
+              "prev_hash": "6ae01938b3a3da91faee4c6135043f2e2f496949d5fdd03653d27ef94d3f64c7",
+              "entry_hash": "4fa96d02df3438fa63ac4ccbce904dd7d437d612495082cac1f303cedb96ebe0"
+            },
+            {
+              "id": "3b77dcbf99cd4661824078e3cbe891d3",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:23.127721+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.3",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:23.127721+00:00",
+              "prev_hash": "60eee95424fd7298dab41214fdbfc514d165ae3ec9852c4a1c3b82cafeb30cb8",
+              "entry_hash": "6ae01938b3a3da91faee4c6135043f2e2f496949d5fdd03653d27ef94d3f64c7"
+            },
+            {
+              "id": "68c6dc62ede84bb7bd0d107ff08213cb",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:22.877390+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.2",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:22.877390+00:00",
+              "prev_hash": "276b9b4c325eff1d16f39c63e2986c741eb671529115a4d126c7df200ce93ced",
+              "entry_hash": "60eee95424fd7298dab41214fdbfc514d165ae3ec9852c4a1c3b82cafeb30cb8"
+            },
+            {
+              "id": "e115696d09904c9dabc5c14a99570399",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:22.635539+00:00",
+              "user_id": null,
+              "claimed_email": "ghost@example.com",
+              "client_ip": "198.51.100.1",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:22.635539+00:00",
+              "prev_hash": "3712f33bdfca3c8f45661aaa168b456a8aae0ba90f5e2b3ea5fadac1c333f0b3",
+              "entry_hash": "276b9b4c325eff1d16f39c63e2986c741eb671529115a4d126c7df200ce93ced"
+            },
+            {
+              "id": "046f1d72e5fa4401a1be2cd8fdb6d503",
+              "event_type": "LOGIN_SUCCESS",
+              "occurred_at": "2026-12-01T16:16:22.397925+00:00",
+              "user_id": "ref_admin_0000000000000000000001",
+              "claimed_email": "owner@example.com",
+              "client_ip": "192.0.2.1",
+              "user_agent": "jewelry-contract",
+              "detail": null,
+              "retention_until_at": "2028-05-24T16:16:22.397925+00:00",
+              "prev_hash": "6430d534578278c68995716fb6be9bcad556d2a850b83b21fbf8d076cd67bbeb",
+              "entry_hash": "3712f33bdfca3c8f45661aaa168b456a8aae0ba90f5e2b3ea5fadac1c333f0b3"
+            },
+            {
+              "id": "7acae5cc66a54ecaa71c69096afb06ae",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:22.117583+00:00",
+              "user_id": null,
+              "claimed_email": "owner@example.com",
+              "client_ip": "203.0.113.7",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:22.117583+00:00",
+              "prev_hash": "b51bd5ba7a05a1b278eb33984a23ad95f86389a7c1d71776c5b18eeaf8d6745e",
+              "entry_hash": "6430d534578278c68995716fb6be9bcad556d2a850b83b21fbf8d076cd67bbeb"
+            },
+            {
+              "id": "4ff2820279af46e09d362f2ad40e8076",
+              "event_type": "LOGIN_SUCCESS",
+              "occurred_at": "2026-12-01T16:16:21.876567+00:00",
+              "user_id": "ref_cashier_000000000000000000001",
+              "claimed_email": "cashier@example.com",
+              "client_ip": "203.0.113.7",
+              "user_agent": "jewelry-contract",
+              "detail": null,
+              "retention_until_at": "2028-05-24T16:16:21.876567+00:00",
+              "prev_hash": "e12818cec22946db83327a493355af82bcd78e6f973ed2a8ee0f5c1be105c33a",
+              "entry_hash": "b51bd5ba7a05a1b278eb33984a23ad95f86389a7c1d71776c5b18eeaf8d6745e"
+            },
+            {
+              "id": "5cdf13ede35d4b6f908c7d0e75ca1e8a",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:21.622533+00:00",
+              "user_id": "ref_cashier_000000000000000000002",
+              "claimed_email": "disabled@example.com",
+              "client_ip": "203.0.113.7",
+              "user_agent": "jewelry-contract",
+              "detail": "account disabled",
+              "retention_until_at": "2028-05-24T16:16:21.622533+00:00",
+              "prev_hash": "24df4571912f6a006eebdefa6a8c302a5c5f245cf2716824b54812eb0c6860fd",
+              "entry_hash": "e12818cec22946db83327a493355af82bcd78e6f973ed2a8ee0f5c1be105c33a"
+            },
+            {
+              "id": "4d21931001c14a7fa7f6491d2c1b6ca9",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:21.356527+00:00",
+              "user_id": null,
+              "claimed_email": "nobody@example.com",
+              "client_ip": "203.0.113.7",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:21.356527+00:00",
+              "prev_hash": "f9762799a253e453c8bf1ed91f654364e5010e288a709831ff7f3b96e30b5d6c",
+              "entry_hash": "24df4571912f6a006eebdefa6a8c302a5c5f245cf2716824b54812eb0c6860fd"
+            },
+            {
+              "id": "36ebe9e1d7754216b4a75acd33eb288e",
+              "event_type": "LOGIN_FAILED",
+              "occurred_at": "2026-12-01T16:16:21.104705+00:00",
+              "user_id": null,
+              "claimed_email": "owner@example.com",
+              "client_ip": "203.0.113.7",
+              "user_agent": "jewelry-contract",
+              "detail": "invalid credentials",
+              "retention_until_at": "2028-05-24T16:16:21.104705+00:00",
+              "prev_hash": "GENESIS",
+              "entry_hash": "f9762799a253e453c8bf1ed91f654364e5010e288a709831ff7f3b96e30b5d6c"
+            }
+          ],
+          "total": 21,
+          "page": 1,
+          "page_size": 200
+        }
+      }
+    },
+    {
+      "name": "login-mixed-case-email",
+      "request": {
+        "name": "login-mixed-case-email",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.2"
+        },
+        "body": {
+          "email": "Owner@Example.COM",
+          "password": "Another-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid credentials"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+DROP INDEX "ix_auth_audit_log_claimed_email";

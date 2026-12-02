@@ -2,8 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 import { createTestDatabase } from '../helpers/db.js';
 
+// loadConfig also checks the JWT variables, and production (the default environment) needs a real secret
 const run = (env: Record<string, string>) =>
-  spawnSync(`${process.cwd()}/node_modules/.bin/tsx`, ['tools/seed.ts'], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '', USER: process.env.USER ?? '', ...env } });
+  spawnSync(`${process.cwd()}/node_modules/.bin/tsx`, ['tools/seed.ts'], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '', USER: process.env.USER ?? '', JWT_SECRET: 'x'.repeat(32), ...env } });
 
 it('missing DATABASE_URL: one line on stderr, exit 1, no stack', () => {
   const r = run({});
@@ -22,6 +23,8 @@ const good = { SEED_ADMIN_EMAIL: 'o@example.test', SEED_ADMIN_PASSWORD: 'a-long-
 it.each([
   ['a remote host', { DATABASE_URL: 'postgres://db.example.com/x' }, /non-local/],
   ['a remote host via the host parameter', { DATABASE_URL: 'postgres:///x?host=db.example.com' }, /non-local/],
+  ['a remote host via the host parameter beside localhost', { DATABASE_URL: 'postgres://localhost/x?host=db.example.com' }, /non-local/],
+  ['an empty host with PGHOST naming a remote server', { DATABASE_URL: 'postgres:///x', PGHOST: 'db.example.com' }, /non-local/],
   ['a short password', { DATABASE_URL: 'postgres://localhost/none', SEED_ADMIN_PASSWORD: 'short-11-ch' }, /at least 12/],
   ['the reference password', { DATABASE_URL: 'postgres://localhost/none', SEED_ADMIN_PASSWORD: 'Reference-Pass-2026' }, /reference password/],
 ])('refuses %s with one line and exit 1', (_n, env, re) => {
@@ -29,6 +32,11 @@ it.each([
   expect(r.status).toBe(1);
   expect(r.stderr.trim().split('\n')).toHaveLength(1);
   expect(r.stderr).toMatch(re);
+});
+
+it('a socket directory counts as local', () => {
+  const r = run({ ...good, DATABASE_URL: 'postgres:///none?host=/tmp' });
+  expect(r.stderr).not.toMatch(/non-local/);
 });
 
 it('refuses an email that is blank after trimming', () => {

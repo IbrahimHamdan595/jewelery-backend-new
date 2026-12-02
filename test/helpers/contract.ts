@@ -1,25 +1,25 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { FastifyInstance } from 'fastify';
+import {
+  maskCookie,
+  parseSetCookie,
+  readBody,
+  requestHeaders,
+  updateJar,
+  type CookieJar,
+  type RecordedResponse,
+  type Recording,
+} from '../../tools/record/contract-types.js';
 
-export type ContractRequest = {
-  name: string;
-  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
-  path: string;
-  body?: unknown;
-};
-export type RecordedStep = {
-  name: string;
-  request: ContractRequest;
-  response: { status: number; contentType: string; body: unknown };
-};
-export type Recording = { phase: string; recordedAt: string; steps: RecordedStep[] };
+export type { ContractRequest, RecordedCookie, RecordedResponse, RecordedStep, Recording } from '../../tools/record/contract-types.js';
 
 const VOLATILE = /^id$|_id$|_at$|hash$|^access_token$/;
 
-// null stays null (absent is not the same as present); a timestamp keeps its shape, only the digits go
+// null stays null (absent is not the same as present); a timestamp keeps its shape but loses its digits and its
+// fraction, whose length follows the clock (Python prints none when the microseconds are 0)
 function maskValue(k: string, x: unknown): unknown {
   if (x === null) return null;
-  if (k.endsWith('_at') && typeof x === 'string') return x.replace(/\d/g, '0');
+  if (k.endsWith('_at') && typeof x === 'string') return x.replace(/\.\d+/, '').replace(/\d/g, '0');
   return '<masked>';
 }
 
@@ -33,26 +33,32 @@ export function maskVolatile(v: unknown): unknown {
   return v;
 }
 
-/** Splits a response into media type (no charset) and body: parsed JSON, else text. */
-export function readBody(contentTypeHeader: string, text: string): { contentType: string; body: unknown } {
-  const contentType = (contentTypeHeader.split(';')[0] ?? '').trim();
-  return { contentType, body: contentType === 'application/json' && text ? JSON.parse(text) : text };
-}
+/** A step where Node answers differently from the recording on purpose: `why` names the finding, `expect` gives Node's answer. */
+export type PlannedDifference = { why: string; expect: (recorded: RecordedResponse) => RecordedResponse };
+export type PlannedDifferences = Record<string, PlannedDifference>;
+
+const asList = (h: unknown): string[] => (Array.isArray(h) ? h.map(String) : h === undefined ? [] : [String(h)]);
 
 export async function replayRecording(
   app: FastifyInstance,
   rec: Recording,
+  planned: PlannedDifferences = {},
 ): Promise<{ name: string; ok: boolean; diff?: string }[]> {
+  const jar: CookieJar = new Map();
   const results: { name: string; ok: boolean; diff?: string }[] = [];
   for (const { name, request, response } of rec.steps) {
     const res = await app.inject({
       method: request.method,
       url: request.path,
-      ...(request.body !== undefined ? { payload: JSON.stringify(request.body), headers: { 'content-type': 'application/json' } } : {}),
+      headers: requestHeaders(request, jar),
+      ...(request.body !== undefined ? { payload: JSON.stringify(request.body) } : {}),
     });
+    const cookies = asList(res.headers['set-cookie']).map(parseSetCookie);
+    updateJar(jar, cookies);
     const got = readBody(String(res.headers['content-type'] ?? ''), res.body);
-    const actual = { status: res.statusCode, contentType: got.contentType, body: maskVolatile(got.body) };
-    const expected = { ...response, body: maskVolatile(response.body) };
+    const actual = { status: res.statusCode, contentType: got.contentType, body: maskVolatile(got.body), setCookies: cookies.map(maskCookie) };
+    const want = planned[name]?.expect(response) ?? response;
+    const expected = { status: want.status, contentType: want.contentType, body: maskVolatile(want.body), setCookies: want.setCookies ?? [] };
     const same = isDeepStrictEqual(actual, expected);
     results.push(same ? { name, ok: true } : { name, ok: false, diff: `expected ${JSON.stringify(expected)}\nactual   ${JSON.stringify(actual)}` });
   }

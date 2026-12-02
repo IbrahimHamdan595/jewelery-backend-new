@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { buildApp } from '../../src/app.js';
 import { loadConfig } from '../../src/config.js';
 
+const JWT_SECRET = 'test-only-jwt-secret';
 let app: FastifyInstance;
 
 beforeAll(async () => {
@@ -12,6 +13,7 @@ beforeAll(async () => {
       DATABASE_URL: 'postgres://invalid:1/none',
       ENVIRONMENT: 'test',
       CORS_ORIGINS: 'http://localhost:3000',
+      JWT_SECRET,
     }),
   });
 });
@@ -29,6 +31,19 @@ describe('app', () => {
     const res = await app.inject({ method: 'GET', url: '/health' });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: 'ok' });
+  });
+
+  it('every answer says X-Content-Type-Options: nosniff, errors and refusals included (ZAP 10021)', async () => {
+    const answers = [
+      await app.inject({ method: 'GET', url: '/health' }),
+      await app.inject({ method: 'GET', url: '/nope' }),
+      await preflight('http://evil.example'),
+    ];
+    expect(answers.map((r) => [r.statusCode, r.headers['x-content-type-options']])).toEqual([
+      [200, 'nosniff'],
+      [404, 'nosniff'],
+      [400, 'nosniff'],
+    ]);
   });
 
   it('docs routes are absent', async () => {
@@ -71,7 +86,7 @@ describe('app', () => {
   });
 
   it('response schemas use the Zod serializer', async () => {
-    const a = await buildApp({ config: loadConfig({ DATABASE_URL: 'postgres://x/y', ENVIRONMENT: 'test' }) });
+    const a = await buildApp({ config: loadConfig({ DATABASE_URL: 'postgres://x/y', ENVIRONMENT: 'test', JWT_SECRET }) });
     a.get('/s', { schema: { response: { 200: z.object({ n: z.number() }) } } }, async () => ({ n: 1 }));
     try {
       const res = await a.inject({ method: 'GET', url: '/s' });
@@ -84,7 +99,7 @@ describe('app', () => {
   it('logger level comes from config, silent only under ENVIRONMENT=test', async () => {
     const level = async (environment: string, logLevel?: string): Promise<string> => {
       const a = await buildApp({
-        config: loadConfig({ DATABASE_URL: 'postgres://x/y', ENVIRONMENT: environment, ...(logLevel ? { LOG_LEVEL: logLevel } : {}) }),
+        config: loadConfig({ DATABASE_URL: 'postgres://x/y', ENVIRONMENT: environment, JWT_SECRET, ...(logLevel ? { LOG_LEVEL: logLevel } : {}) }),
       });
       try {
         return a.log.level;
@@ -96,5 +111,22 @@ describe('app', () => {
     expect(await level(' TEST ', 'debug')).toBe('silent');
     expect(await level('dev', 'debug')).toBe('debug');
     expect(await level('dev')).toBe('info');
+  });
+
+  it('the auth routes sit under /api, as the frontend proxy expects', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/auth/me' });
+    expect(res.statusCode).toBe(401);
+    expect(res.json()).toEqual({ detail: 'Not authenticated' });
+    expect((await app.inject({ method: 'GET', url: '/auth/me' })).statusCode).toBe(404);
+  });
+
+  it('refuses to start on a session setup that could not accept its own tokens', async () => {
+    await expect(buildApp({ config: loadConfig({ DATABASE_URL: 'postgres://x/y', ENVIRONMENT: 'test' }) })).rejects.toThrow(
+      'JWT_SECRET is empty and JWT_PRIVATE_KEY is not set: there is nothing to sign sessions with',
+    );
+  });
+
+  it('refuses a TRUST_PROXY that is neither a boolean nor addresses', async () => {
+    await expect(buildApp({ config: loadConfig({ DATABASE_URL: 'postgres://x/y', ENVIRONMENT: 'test', JWT_SECRET, TRUST_PROXY: 'not-an-ip' }) })).rejects.toThrow();
   });
 });

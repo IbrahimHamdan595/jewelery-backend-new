@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -8,6 +8,7 @@ import {
   coverageSplit,
   MissingInputError,
   mutationSplit,
+  readEquivalent,
   readJson,
   tscPath,
   typeCheckResult,
@@ -180,5 +181,52 @@ describe('hardening', () => {
     const r = spawnSync(`${process.cwd()}/node_modules/.bin/tsx`, [script, phase], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '' } });
     expect(r.status).toBe(2);
     expect(r.stderr).toMatch(/invalid phase name/);
+  });
+});
+
+describe('equivalent mutants', () => {
+  const survivor = { file: 'src/core/money.ts', line: 12, mutator: 'ArithmeticOperator' };
+
+  it('a survivor that is not on the list fails the report', () => {
+    const i = good();
+    i.survivors = [survivor];
+    expect(buildReport(i).failures).toEqual(['surviving mutant src/core/money.ts:12 ArithmeticOperator is not in reports/equivalent-mutants.json']);
+  });
+
+  it('a listed survivor passes and the report shows why it is equivalent', () => {
+    const i = good();
+    i.survivors = [survivor];
+    i.equivalent = [{ ...survivor, reason: 'same result' }];
+    const r = buildReport(i);
+    expect(r.failures).toEqual([]);
+    expect(r.markdown).toContain('- src/core/money.ts:12 ArithmeticOperator (equivalent: same result)');
+  });
+
+  it('the same line with another mutator is a different survivor', () => {
+    const i = good();
+    i.survivors = [{ ...survivor, mutator: 'EqualityOperator' }];
+    i.equivalent = [{ ...survivor, reason: 'same result' }];
+    expect(buildReport(i).failures).toHaveLength(1);
+  });
+
+  it('a listed entry that no longer survives is shown as stale, not failed', () => {
+    const i = good();
+    i.equivalent = [{ ...survivor, reason: 'same result' }];
+    const r = buildReport(i);
+    expect(r.failures).toEqual([]);
+    expect(r.markdown).toContain('## Stale equivalent-mutant entries\n- src/core/money.ts:12 ArithmeticOperator');
+  });
+
+  it('readEquivalent: no file is an empty list, a malformed file is refused', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'equivalent-'));
+    expect(readEquivalent(join(dir, 'absent.json'))).toEqual([]);
+    for (const bad of [{}, [{ file: 'x', line: '1', mutator: 'm', reason: 'r' }], [{ file: 'x', line: 1, mutator: 'm', reason: ' ' }], [null]]) {
+      writeFileSync(join(dir, 'e.json'), JSON.stringify(bad));
+      expect(() => readEquivalent(join(dir, 'e.json'))).toThrow(/expected a list of \{file, line, mutator, reason\}/);
+    }
+  });
+
+  it('the checked-in list is well formed', () => {
+    expect(readEquivalent().length).toBeGreaterThan(0);
   });
 });

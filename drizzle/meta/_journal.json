@@ -15,6 +15,20 @@
       "when": 1795978993441,
       "tag": "0001_chain_hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796137322373,
+      "tag": "0002_auth_scale",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796145270477,
+      "tag": "0003_drop_redundant_claimed_email_index",
+      "breakpoints": true
     }
   ]
 }

@@ -1,9 +1,12 @@
+import { once } from 'node:events';
+import { connect, type AddressInfo } from 'node:net';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { buildApp } from '../../../src/app.js';
-import { loadConfig } from '../../../src/config.js';
-import { HttpError } from '../../../src/core/http-errors.js';
+import { HttpError, pydanticParams, RateLimitedError } from '../../../src/core/http-errors.js';
+import { hashPassword } from '../../../src/core/password.js';
+import { testConfig } from '../../helpers/app.js';
 
 let app: FastifyInstance;
 const logged = { warn: vi.fn(), error: vi.fn() };
@@ -15,9 +18,7 @@ const probe = z
   .superRefine((v, ctx) => ctx.addIssue({ code: 'custom', path: ['data', ...v.path], message: 'bad' }));
 
 beforeAll(async () => {
-  app = await buildApp({
-    config: loadConfig({ DATABASE_URL: 'postgres://invalid:1/none', ENVIRONMENT: 'test', CORS_ORIGINS: 'http://localhost:3000' }),
-  });
+  app = await buildApp({ config: testConfig() });
   app.addHook('onRequest', async (req) => {
     req.log.warn = logged.warn as never;
     req.log.error = logged.error as never;
@@ -46,6 +47,8 @@ beforeAll(async () => {
   app.post('/t/small', { bodyLimit: 10, schema: { body: z.object({ a: z.string() }) } }, async () => ({ ok: true }));
   app.get('/t/header', { schema: { headers: z.object({ 'x-token': z.string().min(5) }) } }, async () => ({ ok: true }));
   app.get('/t/foreign-4xx', failWith({ statusCode: 400 }));
+  app.get('/t/empty-json', failWith({ code: 'FST_ERR_CTP_EMPTY_JSON_BODY', statusCode: 400 }));
+  app.post('/t/inherited', { schema: { body: z.object({ constructor: z.string() }) } }, async () => ({ ok: true }));
   app.get('/t/auth-header', { schema: { headers: z.object({ authorization: z.string().min(50) }) } }, async () => ({ ok: true }));
   app.get('/t/cookie', { schema: { headers: z.object({ cookie: z.string().min(50) }) } }, async () => ({ ok: true }));
   app.post('/t/login', { schema: { body: z.object({ password: z.string().min(50), email: z.string().min(50), api_token: z.string().min(50), tokens: z.array(z.string().min(50)) }) } }, async () => ({ ok: true }));
@@ -55,6 +58,11 @@ beforeAll(async () => {
   app.post('/t/whole-body', { schema: { body: z.object({ a: z.number() }).refine(() => false, { message: 'no' }) } }, async () => ({ ok: true }));
   app.get('/t/boom', async () => {
     throw new Error('secret internals');
+  });
+  app.post('/t/pydantic', { schema: { body: z.object({ name: z.string(), email: z.email(), code: z.string().refine(() => false, { message: 'custom words', params: pydanticParams('my_type', { n: 1 }) }) }) } }, async () => ({ ok: true }));
+  app.post('/t/too-long', async () => hashPassword('é'.repeat(37)));
+  app.get('/t/rate', async () => {
+    throw new RateLimitedError('5 per 1 minute');
   });
   await app.ready();
 });
@@ -165,7 +173,7 @@ describe('http errors', () => {
     expect(ck.json().detail[0]).toMatchObject({ loc: ['header', 'cookie'], input: null });
     const res = await app.inject({ method: 'POST', url: '/t/login', payload: { password: 'hunter2', email: 'a@b.test', api_token: 'tok', tokens: ['t0'] } });
     const byLoc = Object.fromEntries(res.json().detail.map((d: { loc: (string | number)[]; input: unknown }) => [d.loc.join('.'), d.input]));
-    expect(byLoc).toEqual({ 'body.password': null, 'body.email': 'a@b.test', 'body.api_token': null, 'body.tokens.0': 't0' });
+    expect(byLoc).toEqual({ 'body.password': null, 'body.email': 'a@b.test', 'body.api_token': null, 'body.tokens.0': null });
     expect(res.body).not.toContain('hunter2');
     const q = await app.inject({ method: 'GET', url: '/t/q-secret?client_secret=abc' });
     expect(q.json().detail[0].input).toBeNull();
@@ -178,9 +186,16 @@ describe('http errors', () => {
     expect(ck.json().detail[0]).toMatchObject({ loc: ['cookies', 'sid'], input: null });
   });
 
-  it('an error with an empty path echoes the whole body', async () => {
+  it('an error at the root never echoes the body: it may hold a secret', async () => {
     const res = await app.inject({ method: 'POST', url: '/t/whole-body', payload: { a: 1 } });
-    expect(res.json().detail[0]).toMatchObject({ loc: ['body'], input: { a: 1 } });
+    expect(res.json().detail[0]).toMatchObject({ loc: ['body'], input: null });
+  });
+
+  it('a container is never echoed, a value under a secret-looking key at any depth neither', async () => {
+    const res = await app.inject({ method: 'POST', url: '/t/probe', payload: { path: ['x'], data: { x: { password: 'p' } } } });
+    expect(res.json().detail[0]).toMatchObject({ loc: ['body', 'data', 'x'], input: null });
+    const deep = await app.inject({ method: 'POST', url: '/t/probe', payload: { path: ['secrets', 0, 'v'], data: { secrets: [{ v: 'p' }] } } });
+    expect(deep.json().detail[0]).toMatchObject({ loc: ['body', 'data', 'secrets', 0, 'v'], input: null });
   });
 
   it('a 4xx that is not a Fastify error is a plain 500, message hidden', async () => {
@@ -195,10 +210,43 @@ describe('http errors', () => {
     expect(res.json().detail[0]).toMatchObject({ loc: ['path', 'id'], input: 'abc' });
   });
 
-  it('an empty JSON body is a 422 json_invalid', async () => {
+  it("an empty JSON body is FastAPI's 'Field required' at body (the frontend sends Content-Type on body-less posts)", async () => {
     const res = await app.inject({ method: 'POST', url: '/t/body', payload: '', headers: { 'content-type': 'application/json' } });
     expect(res.statusCode).toBe(422);
-    expect(res.json().detail[0]).toMatchObject({ type: 'json_invalid', loc: ['body'], input: null });
+    expect(res.json()).toEqual({ detail: [{ type: 'missing', loc: ['body'], msg: 'Field required', input: null }] });
+  });
+
+  it("Zod issues read as Pydantic's: missing, string_type, the email reason, and custom params", async () => {
+    const res = await app.inject({ method: 'POST', url: '/t/pydantic', payload: { email: 'nobody', code: 'x' } });
+    expect(res.json()).toEqual({
+      detail: [
+        { type: 'missing', loc: ['body', 'name'], msg: 'Field required', input: null },
+        {
+          type: 'value_error',
+          loc: ['body', 'email'],
+          msg: 'value is not a valid email address: An email address must have an @-sign.',
+          input: 'nobody',
+          ctx: { reason: 'An email address must have an @-sign.' },
+        },
+        { type: 'my_type', loc: ['body', 'code'], msg: 'custom words', input: 'x', ctx: { n: 1 } },
+      ],
+    });
+    const typed = await app.inject({ method: 'POST', url: '/t/pydantic', payload: { name: 5, email: 'a@b.co', code: 'x' } });
+    expect(typed.json().detail[0]).toEqual({ type: 'string_type', loc: ['body', 'name'], msg: 'Input should be a valid string', input: 5 });
+  });
+
+  it("a new password over 72 bytes is FastAPI's 422 with Python's message", async () => {
+    const res = await app.inject({ method: 'POST', url: '/t/too-long', payload: {} });
+    expect(res.statusCode).toBe(422);
+    expect(res.json()).toEqual({
+      detail: 'Password is too long: it is 74 bytes and the limit is 72 bytes (accented and non-Latin characters count as more than one).',
+    });
+  });
+
+  it("a rate limit is slowapi's 429 body, not {detail}", async () => {
+    const res = await app.inject({ method: 'GET', url: '/t/rate' });
+    expect(res.statusCode).toBe(429);
+    expect(res.json()).toEqual({ error: 'Rate limit exceeded: 5 per 1 minute' });
   });
 
   it.each([
@@ -246,6 +294,17 @@ describe('http errors', () => {
     else expect(res.json()).toEqual({ detail: 'boom' });
   });
 
+  it('an empty-JSON-body error is a 422 json_invalid, like a malformed one', async () => {
+    const res = await app.inject({ method: 'GET', url: '/t/empty-json' });
+    expect(res.statusCode).toBe(422);
+    expect(res.json()).toEqual({ detail: [{ type: 'json_invalid', loc: ['body'], msg: 'bad', input: null }] });
+  });
+
+  it('a field named like an inherited property is missing, not a wrong type', async () => {
+    const res = await app.inject({ method: 'POST', url: '/t/inherited', payload: {} });
+    expect(res.json().detail[0]).toMatchObject({ type: 'missing', loc: ['body', 'constructor'], input: null });
+  });
+
   it('client errors are logged as warnings, server errors as errors, with the request id', async () => {
     logged.warn.mockClear();
     logged.error.mockClear();
@@ -255,4 +314,33 @@ describe('http errors', () => {
     await app.inject({ method: 'GET', url: '/t/boom' });
     expect(logged.error).toHaveBeenCalledWith({ err: expect.any(Error), reqId: expect.any(String) }, 'unhandled error');
   });
+});
+
+it('a request body that breaks off is logged as a client error, not as a 500', async () => {
+  const server = await buildApp({ config: testConfig() });
+  const seen: string[] = [];
+  const warnArgs: unknown[] = [];
+  const answered: { status: number; payload: unknown }[] = [];
+  server.addHook('onRequest', async (req) => {
+    req.log.warn = ((o: unknown, msg: string) => void (warnArgs.push(o), seen.push(`warn:${msg}`))) as never;
+    req.log.error = ((_o: unknown, msg: string) => void seen.push(`error:${msg}`)) as never;
+  });
+  server.addHook('onSend', async (_req, reply, payload) => {
+    answered.push({ status: reply.statusCode, payload });
+  });
+  server.post('/t/upload', { schema: { body: z.object({ a: z.string() }) } }, async () => ({ ok: true }));
+  await server.listen({ port: 0, host: '127.0.0.1' });
+  try {
+    const socket = connect((server.server.address() as AddressInfo).port, '127.0.0.1');
+    await once(socket, 'connect');
+    socket.write('POST /t/upload HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{"a":');
+    await new Promise((r) => setTimeout(r, 50));
+    socket.destroy();
+    await vi.waitFor(() => expect(seen).toContain('warn:client error'), { timeout: 2000 });
+    expect(seen.filter((s) => s.startsWith('error:'))).toEqual([]);
+    expect(warnArgs[0]).toMatchObject({ err: expect.any(Error), reqId: expect.any(String) });
+    expect(answered.at(-1)).toEqual({ status: 400, payload: '{"detail":"Bad Request"}' });
+  } finally {
+    await server.close();
+  }
 });

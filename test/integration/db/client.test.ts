@@ -14,6 +14,15 @@ it('an idle pool error is logged, not thrown', async () => {
   }
 });
 
+it('the pool gives up connecting after 5 seconds instead of waiting forever', async () => {
+  const { pool } = createDb('postgres://localhost/none');
+  try {
+    expect((pool as unknown as { options: { connectionTimeoutMillis?: number } }).options.connectionTimeoutMillis).toBe(5000);
+  } finally {
+    await pool.end();
+  }
+});
+
 it('raw pool queries get strings for numeric, timestamptz and date, and numbers for int4', async () => {
   const t = await createTestDatabase();
   const { pool } = createDb(t.url);
