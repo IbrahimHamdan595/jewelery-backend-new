@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { appendAuthEvent } from '../../../src/core/auth-audit.js';
-import { isLocked, recordFailedLogin } from '../../../src/core/login-lockout.js';
+import { isLocked, recordFailedLogin, recordUnlock } from '../../../src/core/login-lockout.js';
 import type { Db } from '../../../src/db/client.js';
 import { authAuditLog } from '../../../src/db/schema.js';
 import { seedDatabase } from '../../../src/db/seed.js';
@@ -101,5 +101,20 @@ describe('login lockout', () => {
     await write(e, 'LOGIN_SUCCESS');
     await failTimes(e, 2);
     expect(await isLocked(db, e)).toBe(true);
+  });
+});
+
+describe('recordUnlock', () => {
+  it('writes ACCOUNT_UNLOCKED naming the target and the admin, and releases a lock', async () => {
+    const e = 'unlock-core@example.test';
+    await failTimes(e, 10);
+    expect(await isLocked(db, e)).toBe(true);
+    await db.transaction((tx) => recordUnlock(tx, { id: 'target-id', email: e }, 'admin-id', { clientIp: '203.0.113.7', userAgent: 'ua2' }));
+    expect(await isLocked(db, e)).toBe(false);
+    const [row] = await db
+      .select()
+      .from(authAuditLog)
+      .where(and(eq(authAuditLog.claimedEmail, e), eq(authAuditLog.eventType, 'ACCOUNT_UNLOCKED')));
+    expect(row).toMatchObject({ userId: 'target-id', claimedEmail: e, clientIp: '203.0.113.7', userAgent: 'ua2', detail: 'unlocked by admin admin-id' });
   });
 });

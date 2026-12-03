@@ -116,3 +116,29 @@ describe('emailReason', () => {
     expect(emailReason(raw)).toBe(reason);
   });
 });
+
+describe('toPydantic: boolean and enum', () => {
+  const fallback = { type: 'zod_code', msg: 'Zod message' };
+
+  it('boolean type issue reads bool_type', () => {
+    expect(toPydantic({ code: 'invalid_type', expected: 'boolean' }, fallback, 'yes')).toEqual({
+      type: 'bool_type',
+      msg: 'Input should be a valid boolean',
+    });
+    expect(toPydantic({ code: 'invalid_type', expected: 'boolean' }, fallback, undefined).type).toBe('missing');
+  });
+
+  it('enum issue lists the values the Pydantic way', () => {
+    expect(toPydantic({ code: 'invalid_value', values: ['A', 'B'] }, fallback, 'x')).toEqual({
+      type: 'enum',
+      msg: "Input should be 'A' or 'B'",
+      ctx: { expected: "'A' or 'B'" },
+    });
+    expect(toPydantic({ code: 'invalid_value', values: ['A', 'B', 'C'] }, fallback, 'x')).toEqual({
+      type: 'enum',
+      msg: "Input should be 'A', 'B' or 'C'",
+      ctx: { expected: "'A', 'B' or 'C'" },
+    });
+    expect(toPydantic({ code: 'invalid_value', values: ['A'] }, fallback, 'x').msg).toBe("Input should be 'A'");
+  });
+});

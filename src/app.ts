@@ -14,6 +14,8 @@ import { authHooks } from './plugins/auth.js';
 import { authAuditRoutes } from './routes/auth-audit/routes.js';
 import { authRoutes } from './routes/auth/routes.js';
 import { healthRoutes } from './routes/health.js';
+import { settingsRoutes } from './routes/settings/routes.js';
+import { staffRoutes } from './routes/staff/routes.js';
 
 // slowapi sends no rate-limit headers, so neither does Node
 const NO_LIMIT_HEADERS = { 'x-ratelimit-limit': false, 'x-ratelimit-remaining': false, 'x-ratelimit-reset': false } as const;
@@ -85,5 +87,7 @@ export async function buildApp(opts: { config: Config; logStream?: Writable }): 
   app.decorateRequest('user', null);
   await app.register(authRoutes, { prefix: '/api/auth', db, jwt, config, auth });
   await app.register(authAuditRoutes, { prefix: '/api/auth-audit', db, auth });
+  await app.register(settingsRoutes, { prefix: '/api/settings', db, auth });
+  await app.register(staffRoutes, { prefix: '/api/staff', db, auth });
   return app;
 }

@@ -29,6 +29,13 @@
       "when": 1796145270477,
       "tag": "0003_drop_redundant_claimed_email_index",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796229244435,
+      "tag": "0004_users_email_lower",
+      "breakpoints": true
     }
   ]
 }

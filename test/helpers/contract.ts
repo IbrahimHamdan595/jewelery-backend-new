@@ -64,3 +64,12 @@ export async function replayRecording(
   }
   return results;
 }
+
+// 422 redaction: FastAPI echoes a missing field's parent object, and any password; Node echoes neither
+export const nullInputs = (r: RecordedResponse): RecordedResponse => {
+  const { detail } = r.body as { detail: Record<string, unknown>[] };
+  return { ...r, body: { detail: detail.map((d) => ({ ...d, input: null })) } };
+};
+
+// Starlette sends an empty 204 with a JSON content type; Node sends none, as HTTP says a 204 has no content
+export const noContentType = (r: RecordedResponse): RecordedResponse => ({ ...r, contentType: '' });

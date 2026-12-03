@@ -5,6 +5,13 @@ import type { CanonicalValue } from './canonical.js';
 import { appendChainRow } from './chain-append.js';
 import { stampOrRaw, verifyByLinks, type ChainRow, type VerifyResult } from './chain.js';
 
+export const INVENTORY_EVENT = {
+  STAFF_CREATED: 'STAFF_CREATED',
+  STAFF_UPDATED: 'STAFF_UPDATED',
+  STAFF_FORCE_LOGOUT: 'STAFF_FORCE_LOGOUT',
+  SETTINGS_CHANGED: 'SETTINGS_CHANGED',
+} as const;
+
 export type InventoryEvent = {
   eventType: string;
   actorUserId: string;

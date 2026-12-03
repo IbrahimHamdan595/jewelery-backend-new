@@ -28,10 +28,10 @@ INSERT INTO settings (
   2, false
 );
 
-INSERT INTO users (id, email, name, password_hash, role, is_active, token_version) VALUES
+INSERT INTO users (id, email, name, password_hash, role, is_active, token_version, created_at) VALUES
   ('ref_admin_0000000000000000000001', 'owner@example.com', 'Store Owner',
-   '$2b$12$0Xsw9JM9ESwwG7FUbvw0zuq7tB3Ghsekbq.54yAjtIRFw20zxRSE6', 'ADMIN', true, 0),
+   '$2b$12$0Xsw9JM9ESwwG7FUbvw0zuq7tB3Ghsekbq.54yAjtIRFw20zxRSE6', 'ADMIN', true, 0, '2026-01-01 00:00:00+00'),
   ('ref_cashier_000000000000000000001', 'cashier@example.com', 'Cashier',
-   '$2b$12$0Xsw9JM9ESwwG7FUbvw0zuq7tB3Ghsekbq.54yAjtIRFw20zxRSE6', 'CASHIER', true, 0),
+   '$2b$12$0Xsw9JM9ESwwG7FUbvw0zuq7tB3Ghsekbq.54yAjtIRFw20zxRSE6', 'CASHIER', true, 0, '2026-01-01 00:00:01+00'),
   ('ref_cashier_000000000000000000002', 'disabled@example.com', 'Disabled Cashier',
-   '$2b$12$0Xsw9JM9ESwwG7FUbvw0zuq7tB3Ghsekbq.54yAjtIRFw20zxRSE6', 'CASHIER', false, 0);
+   '$2b$12$0Xsw9JM9ESwwG7FUbvw0zuq7tB3Ghsekbq.54yAjtIRFw20zxRSE6', 'CASHIER', false, 0, '2026-01-01 00:00:02+00');

@@ -14,7 +14,7 @@ export type ValidationDetail = {
 export class HttpError extends Error {
   constructor(
     readonly status: number,
-    readonly detail: string | Record<string, unknown>,
+    readonly detail: string | Record<string, unknown> | ValidationDetail[],
   ) {
     super(typeof detail === 'string' ? detail : JSON.stringify(detail));
   }
@@ -83,11 +83,18 @@ export function echoedInput(ctx: string, raw: unknown, path: (string | number)[]
 }
 
 /** The parts of a Zod issue the translation reads. */
-export type IssueInfo = { code?: string; expected?: string; format?: string; params?: { pydantic?: PydanticIssue } };
+export type IssueInfo = {
+  code?: string;
+  expected?: string;
+  format?: string;
+  values?: readonly unknown[];
+  params?: { pydantic?: PydanticIssue };
+};
 export type Wording = { type: string; msg: string; ctx?: Record<string, unknown> };
 
-const MISSING: Wording = { type: 'missing', msg: 'Field required' };
+export const MISSING: Wording = { type: 'missing', msg: 'Field required' };
 const BY_EXPECTED = new Map<string | undefined, Wording>([
+  ['boolean', { type: 'bool_type', msg: 'Input should be a valid boolean' }],
   ['string', { type: 'string_type', msg: 'Input should be a valid string' }],
   // only a whole body gets here in Phase 2 (FastAPI's words for it); a nested model would be Pydantic's model_type
   ['object', { type: 'model_attributes_type', msg: 'Input should be a valid dictionary or object to extract fields from' }],
@@ -104,10 +111,21 @@ export function emailReason(raw: unknown): string {
   return 'The email address is not valid.';
 }
 
+const typeWording = (issue: IssueInfo, fallback: Wording, raw: unknown): Wording =>
+  raw === undefined ? MISSING : (BY_EXPECTED.get(issue.expected) ?? fallback);
+
+/** Pydantic's enum error: the allowed values read 'A' or 'B', or 'A', 'B' or 'C'. */
+function enumWording(values: readonly unknown[]): Wording {
+  const q = values.map((v) => `'${String(v)}'`);
+  const expected = q.length < 2 ? q.join('') : `${q.slice(0, -1).join(', ')} or ${q[q.length - 1]}`;
+  return { type: 'enum', msg: `Input should be ${expected}`, ctx: { expected } };
+}
+
 /** Pydantic's type, msg and ctx for a Zod issue; Zod's own code and message where there is no mapping yet. */
 export function toPydantic(issue: IssueInfo | undefined, fallback: Wording, raw: unknown): Wording {
   if (!issue) return fallback;
-  if (issue.code === 'invalid_type') return raw === undefined ? MISSING : (BY_EXPECTED.get(issue.expected) ?? fallback);
+  if (issue.code === 'invalid_type') return typeWording(issue, fallback, raw);
+  if (issue.code === 'invalid_value' && issue.values) return enumWording(issue.values);
   if (issue.code === 'invalid_format' && issue.format === 'email') {
     const reason = emailReason(raw);
     return { type: 'value_error', msg: `value is not a valid email address: ${reason}`, ctx: { reason } };

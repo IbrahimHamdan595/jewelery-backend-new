@@ -4,6 +4,7 @@ import { authAuditChainHead, authAuditLog } from '../db/schema.js';
 import type { CanonicalValue } from './canonical.js';
 import { appendChainRow, type ChainStamp } from './chain-append.js';
 import { chainEnd, rehash, stampOrRaw, verifyByLinks, type ChainRow, type VerifyResult } from './chain.js';
+import { clientIp } from './client-ip.js';
 
 /** Event names, as Python's constants; the read side filters on them. */
 export const AUTH_EVENT = {
@@ -13,10 +14,23 @@ export const AUTH_EVENT = {
   PASSWORD_CHANGED: 'PASSWORD_CHANGED',
   ACCOUNT_LOCKED: 'ACCOUNT_LOCKED',
   ACCOUNT_UNLOCKED: 'ACCOUNT_UNLOCKED',
+  PASSWORD_CHANGE_FAILED: 'PASSWORD_CHANGE_FAILED',
 } as const;
 
 /** Who and from where: the claimed email (unverified for a failure), the client address and its User-Agent. */
 export type AuditWho = { claimedEmail: string | null; clientIp: string | null; userAgent: string | null };
+const MAX_USER_AGENT = 512;
+
+/** The one way a request becomes audit fields: the client address, and a User-Agent capped so a huge header cannot bloat a row (F4). */
+export const who = (
+  req: { ip: string; socket: { remoteAddress?: string }; headers: { 'user-agent'?: string | undefined } },
+  claimedEmail: string | null,
+): AuditWho => ({
+  claimedEmail,
+  clientIp: clientIp(req),
+  userAgent: req.headers['user-agent']?.slice(0, MAX_USER_AGENT) ?? null,
+});
+
 export type AuthEvent = AuditWho & { eventType: string; userId: string | null; detail?: string | null };
 type AuthFields = AuditWho & { eventType: string; userId: string | null; detail: string | null };
 

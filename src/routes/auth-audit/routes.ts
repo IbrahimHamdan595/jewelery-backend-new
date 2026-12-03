@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { verifyAuthAuditChain } from '../../core/auth-audit.js';
 import { isoformat } from '../../core/datetime-out.js';
+import { textField } from '../../core/fields.js';
 import { pydanticParams } from '../../core/http-errors.js';
 import type { Db } from '../../db/client.js';
 import { authAuditLog } from '../../db/schema.js';
@@ -65,10 +66,10 @@ const queryDatetime = z
 
 /** Python's list_auth_audit parameters, in its order (which is the order of the 422 items). */
 const listQuery = z.object({
-  event_type: z.string().default(''),
-  user_id: z.string().default(''),
-  claimed_email: z.string().default('').transform((s) => s.trim().toLowerCase()), // stored lower-cased (A1)
-  client_ip: z.string().default(''),
+  event_type: textField.default(''),
+  user_id: textField.default(''),
+  claimed_email: textField.default('').transform((s) => s.trim().toLowerCase()), // stored lower-cased (A1)
+  client_ip: textField.default(''),
   since: queryDatetime,
   until: queryDatetime,
   page: queryInt(1, 1),

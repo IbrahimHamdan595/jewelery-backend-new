@@ -526,9 +526,11 @@ describe('POST /api/auth/change-password', () => {
   it('A10: 5 tries a minute per account, from any address, then 429', async () => {
     const { cookie } = await signedInAs('guesser@example.test');
     await freshMinute(h.db);
-    for (let i = 0; i < 5; i++) {
+    // the 5th wrong guess would end this session (L3), so the fifth call is a right current password with a 74-byte new one: a 422 that still counts
+    for (let i = 0; i < 4; i++) {
       expect((await change(cookie, { current_password: `Guess-${i}-2026`, new_password: 'New-Pass-2026' })).statusCode).toBe(400);
     }
+    expect((await change(cookie, { current_password: 'Old-Pass-2026', new_password: 'é'.repeat(37) })).statusCode).toBe(422);
     const sixth = await change(cookie, { current_password: 'Old-Pass-2026', new_password: 'New-Pass-2026' });
     expect(sixth.statusCode).toBe(429);
     expect(sixth.json()).toEqual({ error: 'Rate limit exceeded: 5 per 1 minute' });

@@ -45,7 +45,7 @@ Test housekeeping:
 - **Test database URL.** `TEST_DATABASE_ADMIN_URL` in `.env` is ignored by vitest. Document that, or load it.
 
 ### Phase 3
-- A strict decimal-string Zod schema for every money and grams input. Today `new Dec('0x10')` is 16.
+- A strict decimal-string Zod schema for every money and grams input. Today `new Dec('0x10')` is 16. Done in Phase 3: `src/core/fields.ts`.
 
 ### Phase 14 (going live)
 - The `start` script runs compiled JavaScript (`node dist/server.js`) instead of tsx.
@@ -54,3 +54,9 @@ Test housekeeping:
 - Graceful shutdown on SIGTERM.
 - A startup check that the schema is current.
 - Before applying migration 0001 to an existing database, check for duplicate `prev_hash` values. Make sure leftover enum types are gone after the Neon database is emptied.
+- Step 1 of the cutover runbook: stop the Python service on Neon before Node starts writing (Phase 4 owner decision 5), so two pollers and two writers never run at once.
+- The frontend middleware verifies session tokens itself: set the frontend's `JWT_SECRET` (or `JWT_PUBLIC_KEY` for RS256) to match Node's, or every page redirects to `/login` (found in the Phase 2 click-through).
+- `TRUST_PROXY`: check on staging what Render and Vercel put in `X-Forwarded-For` (two clients through Vercel, one hitting the onrender.com URL directly with a forged header), then set a hop count or the proxies' CIDRs. A bare `true` trusts a forgeable leftmost entry (Phase 2 security review M3).
+- Production cookies are `Secure`: browsers drop them on plain `http://localhost`, so local checks run with `ENVIRONMENT=development`; staging and production must be HTTPS.
+- Ship the staff unlock route (Phase 3) before cutover: anyone can re-lock a known staff email every 15 minutes (Phase 2 security review L5).
+- If `COOKIE_SAMESITE=none` is ever used, the body-less POSTs (logout, staff unlock, force-logout) become CSRF-able because they are CORS simple requests: keep `/api/*` same-site through the frontend proxy, or add an Origin check (Phase 3 final review).

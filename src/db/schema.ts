@@ -1,4 +1,4 @@
-import { pgTable, index, varchar, numeric, timestamp, boolean, unique, integer, foreignKey, json, serial, uniqueIndex, date, primaryKey, pgEnum } from "drizzle-orm/pg-core"
+import { pgTable, index, varchar, numeric, timestamp, boolean, unique, integer, foreignKey, json, serial, uniqueIndex, date, primaryKey, pgEnum, check } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const adjustmentreasonEnum = pgEnum("adjustmentreason_enum", ['LOSS', 'THEFT', 'GIFT', 'SAMPLE', 'CORRECTION'])
@@ -501,6 +501,7 @@ export const users = pgTable("users", {
 	tokenVersion: integer("token_version").default(0).notNull(),
 }, (table) => [
 	unique("users_email_key").on(table.email),
+	check("users_email_lower", sql`${table.email} = lower(btrim(${table.email}))`),
 ]);
 
 export const inventoryLedger = pgTable("inventory_ledger", {

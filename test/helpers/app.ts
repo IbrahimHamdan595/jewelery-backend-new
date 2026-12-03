@@ -1,11 +1,12 @@
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { buildApp } from '../../src/app.js';
 import { loadConfig, type Config } from '../../src/config.js';
 import { newId } from '../../src/core/ids.js';
 import { hashPassword } from '../../src/core/password.js';
 import type { Db } from '../../src/db/client.js';
-import { authAuditLog, users } from '../../src/db/schema.js';
+import { SYSTEM_ACCOUNT_KEYS } from '../../src/core/auto-post.js';
+import { authAuditLog, glAccounts, inventoryLedger, users } from '../../src/db/schema.js';
 import { seedDatabase } from '../../src/db/seed.js';
 import { createTestDatabase } from './db.js';
 
@@ -96,3 +97,32 @@ export function sessionOf(res: LightMyRequestResponse): string {
 
 /** The auth audit rows, oldest first (stamps strictly increase in chain order). */
 export const auditRows = (db: Db) => db.select().from(authAuditLog).orderBy(authAuditLog.occurredAt);
+
+/** One gl_accounts row per system key (minus `skip`), inactive for `inactive`. */
+export async function seedSystemAccounts(db: Db, opts: { skip?: string[]; inactive?: string[] } = {}): Promise<void> {
+  const rows = SYSTEM_ACCOUNT_KEYS.map((key, i) => ({ key, i })).filter(({ key }) => !opts.skip?.includes(key));
+  if (rows.length === 0) return;
+  await db.insert(glAccounts).values(
+    rows.map(({ key, i }) => ({
+      id: newId(),
+      code: String(900000 + i),
+      name: key,
+      systemKey: key,
+      type: 'ASSET' as const,
+      denomination: 'MONEY' as const,
+      normalBalance: 'DEBIT' as const,
+      isActive: !opts.inactive?.includes(key),
+    })),
+  );
+}
+
+/** The Cookie header of a fresh admin session. */
+export const adminCookie = async (app: FastifyInstance): Promise<string> => sessionOf(await login(app, ADMIN.email, ADMIN.password));
+
+/** The inventory ledger rows, oldest first (stamps strictly increase in chain order). */
+export const ledgerRows = (db: Db, eventType?: string) =>
+  db
+    .select()
+    .from(inventoryLedger)
+    .where(eventType ? eq(inventoryLedger.eventType, eventType) : undefined)
+    .orderBy(inventoryLedger.occurredAt);

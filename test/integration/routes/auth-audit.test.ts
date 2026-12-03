@@ -259,3 +259,11 @@ describe('a date-time without a zone is UTC, whatever zone the database session 
     }
   });
 });
+
+describe('a NUL in a text filter', () => {
+  it.each(['event_type', 'user_id', 'claimed_email', 'client_ip'])('%s with a NUL → 422 value_error at query.%s, never 500', async (name) => {
+    const res = await get(`/api/auth-audit?${name}=a%00b`, admin);
+    expect(res.statusCode).toBe(422);
+    expect(res.json().detail[0]).toMatchObject({ type: 'value_error', loc: ['query', name] });
+  });
+});

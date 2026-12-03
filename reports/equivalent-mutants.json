@@ -1,21 +1,39 @@
 [
   {
     "file": "src/app.ts",
-    "line": 63,
+    "line": 65,
     "mutator": "StringLiteral",
     "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
   },
   {
-    "file": "src/core/http-errors.ts",
-    "line": 174,
-    "mutator": "StringLiteral",
-    "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
+    "file": "src/core/client-ip.ts",
+    "line": 16,
+    "mutator": "ConditionalExpression",
+    "reason": "`isIP(v4) === 4` forced true: Node's isIP only accepts ::ffff:a.b.c.d as IPv6 when the dotted part is a valid IPv4 (::ffff:999.1.1.1 and ::ffff:1.2.3.04 are 0), and raw already passed isIP === 6, so a regex match is always a valid IPv4."
+  },
+  {
+    "file": "src/core/client-ip.ts",
+    "line": 16,
+    "mutator": "ConditionalExpression",
+    "reason": "isIP(v4) === 4 turned into true: the address already passed isIP(raw) === 6, and Node accepts an embedded dotted quad only when it is a valid IPv4, so every match of MAPPED_V4 here is an IPv4."
   },
   {
     "file": "src/core/http-errors.ts",
-    "line": 98,
+    "line": 105,
     "mutator": "StringLiteral",
     "reason": "the '' default for a non-string email turned into text with no '@': emailReason answers 'An email address must have an @-sign.' for both."
+  },
+  {
+    "file": "src/core/http-errors.ts",
+    "line": 120,
+    "mutator": "StringLiteral",
+    "reason": "the '' separator of q.join('') in the one-value branch: join only places a separator between elements, and there is at most one here."
+  },
+  {
+    "file": "src/core/http-errors.ts",
+    "line": 192,
+    "mutator": "StringLiteral",
+    "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
   },
   {
     "file": "src/core/jwt.ts",
@@ -42,16 +60,46 @@
     "reason": "catch without the throw: alg stays undefined, no key matches it, and the next line throws the same InvalidTokenError."
   },
   {
-    "file": "src/core/datetime-out.ts",
-    "line": 8,
+    "file": "src/core/log-serializers.ts",
+    "line": 13,
     "mutator": "StringLiteral",
-    "reason": "the '' default for a missing fraction turned into text with no digits 1-9: the fraction is dropped in both cases."
+    "reason": "the '' default for a missing err.stack turned into text: it is split into lines and only lines starting with whitespace and 'at ' are kept, so no line survives either way and the stack is just its first line."
   },
   {
-    "file": "src/plugins/auth.ts",
-    "line": 24,
-    "mutator": "UnaryOperator",
-    "reason": "-1 became +1 for a missing header: !header already returns null on the next line."
+    "file": "src/core/log-serializers.ts",
+    "line": 13,
+    "mutator": "StringLiteral",
+    "reason": "the '' default of a missing err.stack turned into text: the filter keeps only lines that start with whitespace and 'at ', and the text has none, so the stack is the same."
+  },
+  {
+    "file": "src/core/login-lockout.ts",
+    "line": 83,
+    "mutator": "ObjectLiteral",
+    "reason": "the select {id: users.id} turned into select {}: that query exists only for its FOR NO KEY UPDATE row lock; its columns are never read."
+  },
+  {
+    "file": "src/core/login-lockout.ts",
+    "line": 84,
+    "mutator": "ArithmeticOperator",
+    "reason": "the fetch limit MAX - 1 turned into MAX + 1: only prior.length + 1 >= MAX is read, which is the same truth value whether the query stops at MAX - 1 or fetches more."
+  },
+  {
+    "file": "src/routes/auth-audit/routes.ts",
+    "line": 45,
+    "mutator": "StringLiteral",
+    "reason": "the '' default for regex group 1: the group is not optional, so a match always has it."
+  },
+  {
+    "file": "src/routes/auth-audit/routes.ts",
+    "line": 46,
+    "mutator": "MethodExpression",
+    "reason": "toLowerCase instead of toUpperCase on the zone: JavaScript Date.parse and Postgres both read a lower-case z as the same instant."
+  },
+  {
+    "file": "src/routes/auth-audit/routes.ts",
+    "line": 127,
+    "mutator": "StringLiteral",
+    "reason": "the list route's path '' instead of '/': inside the /api/auth-audit prefix both register exactly /api/auth-audit, and prefixTrailingSlash 'no-slash' refuses the slash form either way."
   },
   {
     "file": "src/routes/auth/routes.ts",
@@ -60,39 +108,39 @@
     "reason": "the 'unknown' rate-limit key when clientIp is null: a connected socket always has an address, so it cannot be reached."
   },
   {
-    "file": "src/routes/auth-audit/routes.ts",
-    "line": 44,
+    "file": "src/routes/auth/routes.ts",
+    "line": 20,
     "mutator": "StringLiteral",
-    "reason": "the '' default for regex group 1: the group is not optional, so a match always has it."
+    "reason": "the 'unknown' fallback of the rate-limit key: clientIp(req) is null only when neither req.ip nor the socket peer is an address, and an accepted request always has a socket peer."
   },
   {
-    "file": "src/routes/auth-audit/routes.ts",
-    "line": 45,
-    "mutator": "MethodExpression",
-    "reason": "toLowerCase instead of toUpperCase on the zone: JavaScript Date.parse and Postgres both read a lower-case z as the same instant."
-  },
-  {
-    "file": "src/core/client-ip.ts",
-    "line": 16,
-    "mutator": "ConditionalExpression",
-    "reason": "`isIP(v4) === 4` forced true: Node's isIP only accepts ::ffff:a.b.c.d as IPv6 when the dotted part is a valid IPv4 (::ffff:999.1.1.1 and ::ffff:1.2.3.04 are 0), and raw already passed isIP === 6, so a regex match is always a valid IPv4."
-  },
-  {
-    "file": "src/routes/auth-audit/routes.ts",
-    "line": 126,
+    "file": "src/routes/settings/routes.ts",
+    "line": 105,
     "mutator": "StringLiteral",
-    "reason": "the list route's path '' instead of '/': inside the /api/auth-audit prefix both register exactly /api/auth-audit, and prefixTrailingSlash 'no-slash' refuses the slash form either way."
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' refuses the slash form either way."
   },
   {
-    "file": "src/core/canonical.ts",
-    "line": 41,
-    "mutator": "MethodExpression",
-    "reason": "frac.padEnd(3, '0') without .slice(0, 3): V8 reads an ISO string with more than 3 fraction digits as the same instant, so nothing observable changes."
-  },
-  {
-    "file": "src/core/log-serializers.ts",
-    "line": 13,
+    "file": "src/routes/settings/routes.ts",
+    "line": 106,
     "mutator": "StringLiteral",
-    "reason": "the '' default for a missing err.stack turned into text: it is split into lines and only lines starting with whitespace and 'at ' are kept, so no line survives either way and the stack is just its first line."
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' refuses the slash form either way."
+  },
+  {
+    "file": "src/routes/staff/routes.ts",
+    "line": 60,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' refuses the slash form either way."
+  },
+  {
+    "file": "src/routes/staff/routes.ts",
+    "line": 73,
+    "mutator": "ObjectLiteral",
+    "reason": "onConflictDoNothing({target: users.email}) turned into onConflictDoNothing({}): the id is a fresh random one, so email is the only unique key a new row can collide with, and DO NOTHING without a target skips it the same way."
+  },
+  {
+    "file": "src/routes/staff/routes.ts",
+    "line": 113,
+    "mutator": "ObjectLiteral",
+    "reason": "the select {id: users.id} turned into select {}: the row is only tested for existing, and its columns are never read."
   }
 ]

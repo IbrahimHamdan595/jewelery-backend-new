@@ -7,7 +7,7 @@ import { hashPassword } from '../../../src/core/password.js';
 import { users } from '../../../src/db/schema.js';
 import { seedDatabase } from '../../../src/db/seed.js';
 import { freshMinute, testConfig } from '../../helpers/app.js';
-import { replayRecording, type PlannedDifferences, type RecordedResponse, type Recording } from '../../helpers/contract.js';
+import { noContentType, nullInputs, replayRecording, type PlannedDifferences, type RecordedResponse, type Recording } from '../../helpers/contract.js';
 import { createTestDatabase } from '../../helpers/db.js';
 
 // The recording comes from tools/ref/run-ref.sh after `psql jewelry_ref -f tools/ref/reset-ref.sql` and a fresh start of
@@ -17,14 +17,16 @@ const PASSWORD = 'Reference-Pass-2026';
 
 const SESSION_COOKIE = { name: 'mz_token', value: '<masked>' as const, attributes: { httponly: true as const, 'max-age': '28800', path: '/', samesite: 'lax' } };
 
-// 422 redaction: FastAPI echoes a missing field's parent object, and any password; Node echoes neither
-const nullInputs = (r: RecordedResponse): RecordedResponse => {
-  const { detail } = r.body as { detail: Record<string, unknown>[] };
-  return { ...r, body: { detail: detail.map((d) => ({ ...d, input: null })) } };
-};
+const L3 = 'L3: a wrong current password is recorded (Python writes nothing)';
+type AuditItems = { items: Record<string, unknown>[]; total: number };
 
-// Starlette sends an empty 204 with a JSON content type; Node sends none, as HTTP says a 204 has no content
-const noContentType = (r: RecordedResponse): RecordedResponse => ({ ...r, contentType: '' });
+// exactly one item: the failed guess of step 29, newest-first right after the newest PASSWORD_CHANGED, with its claimed_email, client_ip and user_agent
+const withChangeFailure = (r: RecordedResponse): RecordedResponse => {
+  const body = r.body as AuditItems;
+  const at = body.items.findIndex((i) => i.event_type === 'PASSWORD_CHANGED');
+  const failed = { ...body.items[at], event_type: 'PASSWORD_CHANGE_FAILED', detail: 'wrong current password' };
+  return { ...r, body: { ...body, total: body.total + 1, items: [...body.items.slice(0, at + 1), failed, ...body.items.slice(at + 1)] } };
+};
 
 const planned: PlannedDifferences = {
   logout: { why: 'a 204 carries no Content-Type in Node (Starlette labels the empty body application/json)', expect: noContentType },
@@ -32,9 +34,18 @@ const planned: PlannedDifferences = {
   'login-empty-object': { why: '422 redaction: a missing field echoes its container in FastAPI, null in Node', expect: nullInputs },
   'login-password-not-a-string': { why: '422 redaction: a password is never echoed', expect: nullInputs },
   'change-password-too-short': { why: '422 redaction: a password is never echoed', expect: nullInputs },
-  'audit-list-after-logouts': {
-    why: 'A3: a logout without a live session writes no row; a live one records its user',
+  'audit-list': { why: L3, expect: withChangeFailure },
+  'audit-verify': {
+    why: L3,
     expect: (r) => {
+      const b = r.body as { total_rows: number; head_row_count: number };
+      return { ...r, body: { ...b, total_rows: b.total_rows + 1, head_row_count: b.head_row_count + 1 } };
+    },
+  },
+  'audit-list-after-logouts': {
+    why: `A3: a logout without a live session writes no row; a live one records its user. ${L3}`,
+    expect: (recorded) => {
+      const r = withChangeFailure(recorded);
       const body = r.body as { items: Record<string, unknown>[]; total: number };
       // newest first in the recording: LOGIN_SUCCESS, LOGOUT without a session, LOGOUT of the admin's own session, ...
       const [newest, , ownLogout, ...older] = body.items;
