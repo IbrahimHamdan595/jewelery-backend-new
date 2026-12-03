@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { decimalString, emailField, minChars, passwordField, textField } from '../../../src/core/fields.js';
+import { decimalString, emailField, maxChars, minChars, passwordField, textField } from '../../../src/core/fields.js';
 
 const vat = { precision: 5, scale: 2, ge: 0, le: 100 };
 const money = { precision: 10, scale: 2 };
@@ -133,5 +133,15 @@ describe('textField', () => {
   it('refuses a NUL with the value_error wording and accepts other text', () => {
     expect(textField.safeParse('Zahle jewelry').success).toBe(true);
     expect(issueOf(textField, 'a\0b')).toEqual({ message: 'Value error, text must not contain NUL characters', pydantic: { type: 'value_error' } });
+  });
+});
+
+describe('maxChars', () => {
+  it("counts code points: 500 '😀' pass, 501 'x' → string_too_long {max_length: 500}", () => {
+    expect(maxChars(500).safeParse('😀'.repeat(500)).success).toBe(true);
+    expect(issueOf(maxChars(500), 'x'.repeat(501))).toEqual({
+      message: 'String should have at most 500 characters',
+      pydantic: { type: 'string_too_long', ctx: { max_length: 500 } },
+    });
   });
 });

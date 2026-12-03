@@ -9,6 +9,12 @@ export const minChars = (n: number) =>
     params: pydanticParams('string_too_short', { min_length: n }),
   });
 
+export const maxChars = (n: number) =>
+  z.string().refine((s) => [...s].length <= n, {
+    message: `String should have at most ${n} characters`,
+    params: pydanticParams('string_too_long', { max_length: n }),
+  });
+
 // A1: trimmed and lower-cased before the lookup. Pydantic's EmailStr also refuses special-use domains (.test,
 // .local); that is not copied, so local accounts such as owner@example.test can sign in.
 // At most 254 characters (the RFC limit), refused as email-validator refuses a long address.
@@ -35,7 +41,7 @@ export const textField = z.string().refine((s) => !s.includes('\0'), {
 
 export type DecimalRule = { precision: number; scale: number; gt?: number; ge?: number; le?: number };
 
-const DECIMAL_TEXT = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/;
+export const DECIMAL_TEXT = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/;
 const NOT_DECIMAL: Wording = { type: 'decimal_parsing', msg: 'Input should be a valid decimal' };
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 

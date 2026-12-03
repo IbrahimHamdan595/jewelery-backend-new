@@ -2,24 +2,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../src/app.js';
-import { hashPassword } from '../../../src/core/password.js';
-import { users } from '../../../src/db/schema.js';
 import { seedDatabase } from '../../../src/db/seed.js';
 import { testConfig } from '../../helpers/app.js';
-import { noContentType, nullInputs, replayRecording, type PlannedDifferences, type RecordedResponse, type Recording } from '../../helpers/contract.js';
+import { node422, noContentType, nullInputs, replayRecording, seedReferenceUsers, type PlannedDifferences, type RecordedResponse, type Recording } from '../../helpers/contract.js';
 import { createTestDatabase } from '../../helpers/db.js';
 
 // The recording comes from tools/ref/run-ref.sh after `psql jewelry_ref -f tools/ref/reset-ref.sql` and a fresh start of
 // the reference. Node gets the reference's own three users (ids, created_at), so paths and "unlocked by admin ref_admin_…" match.
 const PASSWORD = 'Reference-Pass-2026';
 const rec = JSON.parse(readFileSync(new URL('./recording.json', import.meta.url), 'utf8')) as Recording;
-
-// Pydantic's 422 as Node words it
-const node422 = (field: string, type: string, msg: string, input: unknown, ctx?: Record<string, unknown>) => (): RecordedResponse => ({
-  status: 422,
-  contentType: 'application/json',
-  body: { detail: [{ type, loc: ['body', field], msg, input, ...(ctx ? { ctx } : {}) }] },
-});
 
 // settings the step leaves as they were: the recorded GET after the 409, which the steps in between never changed
 const stateAfter409 = rec.steps.find((s) => s.name === 'settings-get-after-409')!.response;
@@ -124,14 +115,7 @@ let app: FastifyInstance;
 let close: () => Promise<void>;
 beforeAll(async () => {
   const t = await createTestDatabase();
-  const passwordHash = await hashPassword(PASSWORD);
-  const user = (id: string, email: string, name: string, role: 'ADMIN' | 'CASHIER', isActive: boolean, second: string) =>
-    ({ id, email, name, role, isActive, passwordHash, tokenVersion: 0, createdAt: `2026-01-01 00:00:${second}+00` });
-  await t.db.insert(users).values([
-    user('ref_admin_0000000000000000000001', 'owner@example.com', 'Store Owner', 'ADMIN', true, '00'),
-    user('ref_cashier_000000000000000000001', 'cashier@example.com', 'Cashier', 'CASHIER', true, '01'),
-    user('ref_cashier_000000000000000000002', 'disabled@example.com', 'Disabled Cashier', 'CASHIER', false, '02'),
-  ]);
+  await seedReferenceUsers(t.db);
   await seedDatabase(t.db, { email: 'owner@example.com', password: PASSWORD }); // the admin exists: this adds the chain heads and settings
   app = await buildApp({
     config: testConfig({ DATABASE_URL: t.url, TRUST_PROXY: 'true', COOKIE_SECURE: 'false', COOKIE_SAMESITE: 'lax', JWT_EXPIRES_MINUTES: '480' }),

@@ -1,7 +1,7 @@
 [
   {
     "file": "src/app.ts",
-    "line": 65,
+    "line": 77,
     "mutator": "StringLiteral",
     "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
   },
@@ -142,5 +142,83 @@
     "line": 113,
     "mutator": "ObjectLiteral",
     "reason": "the select {id: users.id} turned into select {}: the row is only tested for existing, and its columns are never read."
+  },
+  {
+    "file": "src/routes/staff/routes.ts",
+    "line": 65,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash: 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/gold-price/routes.ts",
+    "line": 89,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash: 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/config.ts",
+    "line": 138,
+    "mutator": "Regex",
+    "reason": "the protocol test /^https?:/ without its $: URL.protocol is always the scheme plus one ':', so nothing can follow the colon (the ^ anchor is pinned by 'xhttp://x')."
+  },
+  {
+    "file": "src/core/daterange.ts",
+    "line": 39,
+    "mutator": "ConditionalExpression",
+    "reason": "off1 === off2 turned into false: the result is off2 either way, because off1 is off2 whenever the test is true."
+  },
+  {
+    "file": "src/core/daterange.ts",
+    "line": 72,
+    "mutator": "LogicalOperator",
+    "reason": "isCalendarDate's round-trip check turned looser: for a month in 1..12 an overflowing day also changes the month, and a month outside 1..12 changes the year, so no input has exactly one of the year, month or day test false; each test alone (or the first two joined by ||) refuses the same dates as all three."
+  },
+  {
+    "file": "src/core/daterange.ts",
+    "line": 72,
+    "mutator": "ConditionalExpression",
+    "reason": "isCalendarDate's round-trip check turned looser: for a month in 1..12 an overflowing day also changes the month, and a month outside 1..12 changes the year, so no input has exactly one of the year, month or day test false; each test alone (or the first two joined by ||) refuses the same dates as all three."
+  },
+  {
+    "file": "src/core/datetime-out.ts",
+    "line": 8,
+    "mutator": "StringLiteral",
+    "reason": "the '' default of a missing fraction in utc() turned into text: the fraction is only tested for a digit 1-9 and the text has none, so the fraction is dropped as before."
+  },
+  {
+    "file": "src/core/datetime-out.ts",
+    "line": 31,
+    "mutator": "StringLiteral",
+    "reason": "the '00' minutes default in epochMicros turned into '': Number('') is 0, the same as Number('00')."
+  },
+  {
+    "file": "src/core/gold-feed.ts",
+    "line": 91,
+    "mutator": "StringLiteral",
+    "reason": "the initial `cause = ''`: the loop always runs twice and sets cause from a retry result before the final throw (a final or ok result returns or throws earlier)."
+  },
+  {
+    "file": "src/core/gold-feed.ts",
+    "line": 114,
+    "mutator": "StringLiteral",
+    "reason": "the 'unexpected error' text for a non-Error in causeOf: fetchFeed only ever throws Error objects, so the fallback is an unreachable defensive branch."
+  },
+  {
+    "file": "src/core/gold-rate.ts",
+    "line": 121,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'gold rate not inserted' guard: an INSERT ... RETURNING of one row always returns it; the guard only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/core/notify.ts",
+    "line": 31,
+    "mutator": "ArrowFunction",
+    "reason": ".finally(() => inFlight.delete(p)) turned into a no-op: it only frees the set entry; a settled promise makes flush() resolve the same, and the notifier lives as long as the process."
+  },
+  {
+    "file": "src/core/gold-feed.ts",
+    "line": 29,
+    "mutator": "ConditionalExpression",
+    "reason": "typeof raw === 'number' turned into true: Number.isFinite does not coerce, so it is already false for every non-number and the next branch handles it."
   }
 ]

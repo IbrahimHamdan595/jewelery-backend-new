@@ -1,4 +1,4 @@
-import { pgTable, index, varchar, numeric, timestamp, boolean, unique, integer, foreignKey, json, serial, uniqueIndex, date, primaryKey, pgEnum, check } from "drizzle-orm/pg-core"
+import { pgTable, index, varchar, numeric, timestamp, boolean, unique, integer, foreignKey, json, serial, uniqueIndex, date, primaryKey, pgEnum, check, smallint } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const adjustmentreasonEnum = pgEnum("adjustmentreason_enum", ['LOSS', 'THEFT', 'GIFT', 'SAMPLE', 'CORRECTION'])
@@ -39,7 +39,7 @@ export const goldRateOverrides = pgTable("gold_rate_overrides", {
 	clearedAt: timestamp("cleared_at", { withTimezone: true, mode: 'string' }),
 	isActive: boolean("is_active").notNull(),
 }, (table) => [
-	index("ix_gold_override_active").using("btree", table.isActive.asc().nullsLast().op("bool_ops")),
+	uniqueIndex("uq_gold_rate_overrides_one_active").using("btree", table.isActive).where(sql`${table.isActive}`),
 ]);
 
 export const goldRateHistory = pgTable("gold_rate_history", {
@@ -1073,4 +1073,13 @@ export const supplierBalances = pgTable("supplier_balances", {
 			name: "supplier_balances_supplier_id_fkey"
 		}),
 	primaryKey({ columns: [table.supplierId, table.unit, table.karat], name: "supplier_balances_pkey"}),
+]);
+
+export const goldPollerState = pgTable("gold_poller_state", {
+	id: smallint().default(1).primaryKey().notNull(),
+	lastAttemptAt: timestamp("last_attempt_at", { withTimezone: true, mode: 'string' }),
+	consecutiveFailures: integer("consecutive_failures").default(0).notNull(),
+	alerted: boolean().default(false).notNull(),
+}, (table) => [
+	check("gold_poller_state_id_check", sql`${table.id} = 1`),
 ]);

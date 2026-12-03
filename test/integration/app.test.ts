@@ -14,6 +14,7 @@ beforeAll(async () => {
       ENVIRONMENT: 'test',
       CORS_ORIGINS: 'http://localhost:3000',
       JWT_SECRET,
+      GOLD_POLLER_ENABLED: 'false',
     }),
   });
 });
@@ -86,7 +87,7 @@ describe('app', () => {
   });
 
   it('response schemas use the Zod serializer', async () => {
-    const a = await buildApp({ config: loadConfig({ DATABASE_URL: 'postgres://x/y', ENVIRONMENT: 'test', JWT_SECRET }) });
+    const a = await buildApp({ config: loadConfig({ DATABASE_URL: 'postgres://x/y', ENVIRONMENT: 'test', JWT_SECRET, GOLD_POLLER_ENABLED: 'false' }) });
     a.get('/s', { schema: { response: { 200: z.object({ n: z.number() }) } } }, async () => ({ n: 1 }));
     try {
       const res = await a.inject({ method: 'GET', url: '/s' });
@@ -99,7 +100,7 @@ describe('app', () => {
   it('logger level comes from config, silent only under ENVIRONMENT=test', async () => {
     const level = async (environment: string, logLevel?: string): Promise<string> => {
       const a = await buildApp({
-        config: loadConfig({ DATABASE_URL: 'postgres://x/y', ENVIRONMENT: environment, JWT_SECRET, ...(logLevel ? { LOG_LEVEL: logLevel } : {}) }),
+        config: loadConfig({ DATABASE_URL: 'postgres://x/y', ENVIRONMENT: environment, JWT_SECRET, GOLD_POLLER_ENABLED: 'false', ...(logLevel ? { LOG_LEVEL: logLevel } : {}) }),
       });
       try {
         return a.log.level;
@@ -127,6 +128,6 @@ describe('app', () => {
   });
 
   it('refuses a TRUST_PROXY that is neither a boolean nor addresses', async () => {
-    await expect(buildApp({ config: loadConfig({ DATABASE_URL: 'postgres://x/y', ENVIRONMENT: 'test', JWT_SECRET, TRUST_PROXY: 'not-an-ip' }) })).rejects.toThrow();
+    await expect(buildApp({ config: loadConfig({ DATABASE_URL: 'postgres://x/y', ENVIRONMENT: 'test', JWT_SECRET, TRUST_PROXY: 'not-an-ip', GOLD_POLLER_ENABLED: 'false' }) })).rejects.toThrow();
   });
 });

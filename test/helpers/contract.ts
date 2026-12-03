@@ -1,12 +1,17 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { FastifyInstance } from 'fastify';
+import { hashPassword } from '../../src/core/password.js';
+import type { Db } from '../../src/db/client.js';
+import { users } from '../../src/db/schema.js';
 import {
   maskCookie,
   parseSetCookie,
   readBody,
   requestHeaders,
   updateJar,
+  type ContractRequest,
   type CookieJar,
+  type RecordedCookie,
   type RecordedResponse,
   type Recording,
 } from '../../tools/record/contract-types.js';
@@ -39,14 +44,28 @@ export type PlannedDifferences = Record<string, PlannedDifference>;
 
 const asList = (h: unknown): string[] => (Array.isArray(h) ? h.map(String) : h === undefined ? [] : [String(h)]);
 
+const comparable = (r: { contentType: string; body: unknown }, status: number, setCookies: RecordedCookie[]) => ({
+  status,
+  contentType: r.contentType,
+  body: maskVolatile(r.body),
+  setCookies,
+});
+
+const wantedFor = (p: PlannedDifference | undefined, recorded: RecordedResponse) => {
+  const want = p?.expect(recorded) ?? recorded;
+  return comparable(want, want.status, want.setCookies ?? []);
+};
+
 export async function replayRecording(
   app: FastifyInstance,
   rec: Recording,
   planned: PlannedDifferences = {},
+  hooks: { beforeStep?(r: ContractRequest): void | Promise<void> } = {},
 ): Promise<{ name: string; ok: boolean; diff?: string }[]> {
   const jar: CookieJar = new Map();
   const results: { name: string; ok: boolean; diff?: string }[] = [];
   for (const { name, request, response } of rec.steps) {
+    await hooks.beforeStep?.(request);
     const res = await app.inject({
       method: request.method,
       url: request.path,
@@ -55,10 +74,8 @@ export async function replayRecording(
     });
     const cookies = asList(res.headers['set-cookie']).map(parseSetCookie);
     updateJar(jar, cookies);
-    const got = readBody(String(res.headers['content-type'] ?? ''), res.body);
-    const actual = { status: res.statusCode, contentType: got.contentType, body: maskVolatile(got.body), setCookies: cookies.map(maskCookie) };
-    const want = planned[name]?.expect(response) ?? response;
-    const expected = { status: want.status, contentType: want.contentType, body: maskVolatile(want.body), setCookies: want.setCookies ?? [] };
+    const actual = comparable(readBody(String(res.headers['content-type'] ?? ''), res.body), res.statusCode, cookies.map(maskCookie));
+    const expected = wantedFor(planned[name], response);
     const same = isDeepStrictEqual(actual, expected);
     results.push(same ? { name, ok: true } : { name, ok: false, diff: `expected ${JSON.stringify(expected)}\nactual   ${JSON.stringify(actual)}` });
   }
@@ -73,3 +90,22 @@ export const nullInputs = (r: RecordedResponse): RecordedResponse => {
 
 // Starlette sends an empty 204 with a JSON content type; Node sends none, as HTTP says a 204 has no content
 export const noContentType = (r: RecordedResponse): RecordedResponse => ({ ...r, contentType: '' });
+
+// Pydantic's 422 as Node words it
+export const node422 = (field: string, type: string, msg: string, input: unknown, ctx?: Record<string, unknown>) => (): RecordedResponse => ({
+  status: 422,
+  contentType: 'application/json',
+  body: { detail: [{ type, loc: ['body', field], msg, input, ...(ctx ? { ctx } : {}) }] },
+});
+
+/** The reference's own three users (reset-ref.sql): ids, emails, names, roles, is_active and created_at, with the hash of Reference-Pass-2026. */
+export async function seedReferenceUsers(db: Db): Promise<void> {
+  const passwordHash = await hashPassword('Reference-Pass-2026');
+  const user = (id: string, email: string, name: string, role: 'ADMIN' | 'CASHIER', isActive: boolean, second: string) =>
+    ({ id, email, name, role, isActive, passwordHash, tokenVersion: 0, createdAt: `2026-01-01 00:00:${second}+00` });
+  await db.insert(users).values([
+    user('ref_admin_0000000000000000000001', 'owner@example.com', 'Store Owner', 'ADMIN', true, '00'),
+    user('ref_cashier_000000000000000000001', 'cashier@example.com', 'Cashier', 'CASHIER', true, '01'),
+    user('ref_cashier_000000000000000000002', 'disabled@example.com', 'Disabled Cashier', 'CASHIER', false, '02'),
+  ]);
+}

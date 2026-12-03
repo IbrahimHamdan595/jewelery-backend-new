@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isoformat, pydanticJson } from '../../../src/core/datetime-out.js';
+import { epochMicros, isoformat, pydanticJson } from '../../../src/core/datetime-out.js';
 
 describe('timestamptz text out, as FastAPI writes it', () => {
   it.each([
@@ -27,5 +27,25 @@ describe('timestamptz text out, as FastAPI writes it', () => {
   it.each(['yesterday', '2026-12-01', '2026-12-01 10:00:00.1234567+00', ''])('refuses %j', (text) => {
     expect(() => isoformat(text)).toThrow(RangeError);
     expect(() => pydanticJson(text)).toThrow(RangeError);
+  });
+});
+
+describe('epochMicros', () => {
+  it('reads Postgres text and ISO forms alike', () => {
+    const forms = ['2026-12-01 12:00:00.123456+02', '2026-12-01T10:00:00.123456Z', '2026-12-01T10:00:00.123456+00:00'];
+    const [a, b, c] = forms.map(epochMicros);
+    expect(a).toBe(b);
+    expect(b).toBe(c);
+    expect(a).toBe(Date.UTC(2026, 11, 1, 10) * 1000 + 123456);
+  });
+  it('applies a negative and a half-hour offset, and pads a short fraction', () => {
+    expect(epochMicros('2026-12-01 06:30:00.5-03:30')).toBe(Date.UTC(2026, 11, 1, 10) * 1000 + 500000);
+    expect(epochMicros('2026-12-01 15:45:00+05:45')).toBe(Date.UTC(2026, 11, 1, 10) * 1000);
+  });
+  it('says which text it could not read', () => {
+    expect(() => epochMicros('nonsense')).toThrow('not a timestamptz: nonsense');
+  });
+  it.each(['2026-12-01 10:00:00', '2026-12-01T10:00:00.1234567Z', 'nonsense'])('refuses %j (no zone, 7 digits, not a timestamp)', (text) => {
+    expect(() => epochMicros(text)).toThrow(RangeError);
   });
 });

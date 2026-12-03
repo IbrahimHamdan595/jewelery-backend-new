@@ -1,3 +1,5 @@
+import type { FeedMode } from '../ref/feed-stub.js';
+
 /** Shapes and helpers shared by the recorder (this folder) and the replay (test/helpers/contract.ts). */
 
 export type ContractRequest = {
@@ -11,6 +13,8 @@ export type ContractRequest = {
   cookies?: 'jar' | 'none';
   /** Recorder only: wait this long first, so the reference app's background audit writes land before this step. */
   pauseMs?: number;
+  /** Recorder and replay: switch the gold feed stub to this mode before the step. */
+  feed?: FeedMode;
 };
 
 /** A Set-Cookie as recorded: the value masked (only whether it is empty counts), attribute names lower-cased. */

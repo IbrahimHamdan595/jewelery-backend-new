@@ -5,17 +5,29 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { Writable } from 'node:stream';
 import { serializerCompiler } from 'fastify-type-provider-zod';
 import type { Config } from './config.js';
+import { createGoldFeed } from './core/gold-feed.js';
+import { createRateCache, lastLiveRate, readRateRow, type RateCache } from './core/gold-rate.js';
 import { registerErrorHandling, validatorCompiler } from './core/http-errors.js';
 import { createJwt } from './core/jwt.js';
 import { errSerializer } from './core/log-serializers.js';
+import { createNotifier } from './core/notify.js';
 import { pgRateLimitStore } from './core/rate-limit-store.js';
 import { createDb } from './db/client.js';
+import { goldPoller } from './jobs/gold-poller.js';
 import { authHooks } from './plugins/auth.js';
 import { authAuditRoutes } from './routes/auth-audit/routes.js';
 import { authRoutes } from './routes/auth/routes.js';
+import { goldPriceRoutes } from './routes/gold-price/routes.js';
 import { healthRoutes } from './routes/health.js';
 import { settingsRoutes } from './routes/settings/routes.js';
 import { staffRoutes } from './routes/staff/routes.js';
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** The 1 s rate read; tests that write rates straight to the database call goldRates.invalidate(). */
+    goldRates: RateCache;
+  }
+}
 
 // slowapi sends no rate-limit headers, so neither does Node
 const NO_LIMIT_HEADERS = { 'x-ratelimit-limit': false, 'x-ratelimit-remaining': false, 'x-ratelimit-reset': false } as const;
@@ -81,12 +93,27 @@ export async function buildApp(opts: { config: Config; logStream?: Writable }): 
     addHeadersOnExceeding: NO_LIMIT_HEADERS,
     addHeaders: { ...NO_LIMIT_HEADERS, 'retry-after': false },
   });
+  const rates = createRateCache(() => readRateRow(db)); // the one cache: routes, the poller and tests (goldRates) share it
+  app.decorate('goldRates', rates);
+  const notify = createNotifier(config.discord, app.log);
+  // the refresh route reuses this feed; ±20% against the last live rate (owner decision 3)
+  const feed = createGoldFeed(config.gold, { reference: () => lastLiveRate(db), log: app.log });
+  if (config.gold.pollerEnabled) {
+    const poller = goldPoller({ db, feed, notify, gold: config.gold, log: app.log, onNewRate: rates.invalidate });
+    app.addHook('onReady', async () => poller.start());
+    // preClose runs before the onClose that ends the pool, so a tick in flight never writes to an ended pool
+    app.addHook('preClose', async () => {
+      await poller.stop();
+      await notify.flush();
+    });
+  }
   await app.register(healthRoutes);
 
   const auth = authHooks(db, jwt);
   app.decorateRequest('user', null);
   await app.register(authRoutes, { prefix: '/api/auth', db, jwt, config, auth });
   await app.register(authAuditRoutes, { prefix: '/api/auth-audit', db, auth });
+  await app.register(goldPriceRoutes, { prefix: '/api/gold-price', db, auth, gold: config.gold, feed, rates });
   await app.register(settingsRoutes, { prefix: '/api/settings', db, auth });
   await app.register(staffRoutes, { prefix: '/api/staff', db, auth });
   return app;

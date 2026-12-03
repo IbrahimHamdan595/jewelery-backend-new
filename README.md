@@ -24,5 +24,15 @@ The npm scripts `dev`, `start`, `db:migrate` and `db:seed` load `.env` themselve
   - `true`: every hop is trusted, so the client is the leftmost `X-Forwarded-For` entry, which a client can forge unless your ingress overwrites the header.
   - an IP/CIDR list (`10.0.0.0/8, 192.0.2.1`): those proxies only.
 
+## Gold rate
+
+- Variables (all optional, see `.env.example`): `GOLD_API_URL`, `GOLD_API_KEY`, `GOLDPRICE_URL`, `GOLD_REFRESH_MINUTES` (15), `GOLD_ALERT_FAILURE_THRESHOLD` (3), `GOLD_POLLER_ENABLED` (true), `DISCORD_WEBHOOK_URL`, `DISCORD_ALERT_USER_ID`. Secrets (the key, the webhook URL) are never logged.
+- `GOLD_POLLER_ENABLED=false` turns the poller off, as the tests do.
+- On an "implausible" alert, the owner sets an override; the feed resumes once a fetched value is within 20% of the last live rate or that rate is 24 h old.
+- Local development without the real feeds: `npx tsx tools/ref/feed-stub.ts`, then point `GOLD_API_URL` and `GOLDPRICE_URL` at the URLs it prints.
+- One poll per interval across Node instances: a lease row in `gold_poller_state` (database clock, 30 s slack). Exactly one service polls a database. The lease only coordinates Node instances, so the Python service must be stopped before Node first runs against a database Python ever used (Phase 14: Neon). Locally, Python writes only to `jewelry_ref`, through the stub.
+- During a sustained database outage the poller cannot claim its lease, so no Discord alert is sent (Python alerted after N failures, quoting the database error).
+- After a restart inside the interval, the next poll can come up to one interval late; the rate may show `is_stale` meanwhile (`market_closed` is not reached).
+
 Tests need a
 Postgres server at `TEST_DATABASE_ADMIN_URL` (local host only); they create and drop throwaway databases.

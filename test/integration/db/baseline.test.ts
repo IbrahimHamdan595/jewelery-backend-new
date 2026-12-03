@@ -33,11 +33,11 @@ const AUDIT_TABLES = [
 ];
 
 describe('baseline', () => {
-  it('migrations create the 45 baseline tables plus rate_limit_hits', async () => {
+  it('migrations create the 45 baseline tables plus rate_limit_hits and gold_poller_state', async () => {
     const r = await t.db.execute<{ n: number }>(sql`
       select count(*)::int as n from information_schema.tables
       where table_schema='public' and table_type='BASE TABLE'`);
-    expect(r.rows[0]?.n).toBe(46);
+    expect(r.rows[0]?.n).toBe(47);
   });
 
   it('audit triggers block UPDATE and DELETE on inventory_ledger', async () => {

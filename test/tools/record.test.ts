@@ -2,7 +2,8 @@ import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import { startFeedStub } from '../../tools/ref/feed-stub.js';
 import { maskTokens, recordPhase } from '../../tools/record/record.js';
 
 const baseOf = (server: FastifyInstance) => `http://127.0.0.1:${(server.server.address() as { port: number }).port}`;
@@ -188,6 +189,38 @@ describe('recordPhase', () => {
       expect(performance.now() - t0).toBeGreaterThanOrEqual(190);
     } finally {
       await server.close();
+    }
+  });
+
+  it('a step with feed switches the stub before it is sent', async () => {
+    const stub = await startFeedStub();
+    vi.stubEnv('FEED_STUB_URL', stub.controlUrl);
+    const server = Fastify();
+    server.get('/g', async () => ({ goldapi: (await fetch(stub.goldapiUrl)).status }));
+    await server.listen({ port: 0, host: '127.0.0.1' });
+    const root = await phaseDir([
+      { name: 'up', method: 'GET', path: '/g', feed: 'up' },
+      { name: 'down', method: 'GET', path: '/g', feed: 'down' },
+    ]);
+    try {
+      const rec = await recordPhase('p', baseOf(server), root);
+      expect(rec.steps.map((s) => s.response.body)).toEqual([{ goldapi: 200 }, { goldapi: 503 }]);
+    } finally {
+      vi.unstubAllEnvs();
+      await server.close();
+      await stub.close();
+    }
+  });
+
+  it('an unreachable stub fails the recording with the start hint', async () => {
+    vi.stubEnv('FEED_STUB_URL', 'http://127.0.0.1:1');
+    const root = await phaseDir([{ name: 'up', method: 'GET', path: '/g', feed: 'up' }]);
+    try {
+      await expect(recordPhase('p', 'http://127.0.0.1:1', root)).rejects.toThrow(
+        'feed stub not reachable at http://127.0.0.1:1: start npx tsx tools/ref/feed-stub.ts',
+      );
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 });

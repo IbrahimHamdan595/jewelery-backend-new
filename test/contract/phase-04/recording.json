@@ -1,0 +1,1141 @@
+{
+  "phase": "phase-04",
+  "recordedAt": "2026-12-03T08:21:43.858Z",
+  "steps": [
+    {
+      "name": "rate-without-session",
+      "request": {
+        "name": "rate-without-session",
+        "method": "GET",
+        "path": "/api/gold-price",
+        "cookies": "none"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "rate_24k": "84.31",
+          "rate_22k": "77.31",
+          "rate_21k": "73.77",
+          "rate_18k": "63.23",
+          "source": "live",
+          "fetched_at": "2026-12-03T07:31:41.083469Z",
+          "is_stale": true,
+          "market_closed": true
+        }
+      }
+    },
+    {
+      "name": "history-without-session",
+      "request": {
+        "name": "history-without-session",
+        "method": "GET",
+        "path": "/api/gold-price/history"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "rate_24k": "85.18",
+            "rate_22k": "78.11",
+            "rate_21k": "74.53",
+            "rate_18k": "63.89",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T06:21:41.083469Z"
+          },
+          {
+            "rate_24k": "84.31",
+            "rate_22k": "77.31",
+            "rate_21k": "73.77",
+            "rate_18k": "63.23",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T07:31:41.083469Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "refresh-without-session",
+      "request": {
+        "name": "refresh-without-session",
+        "method": "POST",
+        "path": "/api/gold-price/refresh"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "override-without-session",
+      "request": {
+        "name": "override-without-session",
+        "method": "POST",
+        "path": "/api/gold-price/override",
+        "body": {
+          "rate_24k": "85.00",
+          "reason": "no session"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "clear-without-session",
+      "request": {
+        "name": "clear-without-session",
+        "method": "DELETE",
+        "path": "/api/gold-price/override"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "login-cashier",
+      "request": {
+        "name": "login-cashier",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.40"
+        },
+        "body": {
+          "email": "cashier@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_cashier_000000000000000000001",
+            "email": "cashier@example.com",
+            "name": "Cashier",
+            "role": "CASHIER",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "rate-as-cashier",
+      "request": {
+        "name": "rate-as-cashier",
+        "method": "GET",
+        "path": "/api/gold-price"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "rate_24k": "84.31",
+          "rate_22k": "77.31",
+          "rate_21k": "73.77",
+          "rate_18k": "63.23",
+          "source": "live",
+          "fetched_at": "2026-12-03T07:31:41.083469Z",
+          "is_stale": true,
+          "market_closed": true
+        }
+      }
+    },
+    {
+      "name": "history-default",
+      "request": {
+        "name": "history-default",
+        "method": "GET",
+        "path": "/api/gold-price/history"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "rate_24k": "85.18",
+            "rate_22k": "78.11",
+            "rate_21k": "74.53",
+            "rate_18k": "63.89",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T06:21:41.083469Z"
+          },
+          {
+            "rate_24k": "84.31",
+            "rate_22k": "77.31",
+            "rate_21k": "73.77",
+            "rate_18k": "63.23",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T07:31:41.083469Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "history-7d",
+      "request": {
+        "name": "history-7d",
+        "method": "GET",
+        "path": "/api/gold-price/history?range=7d"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "rate_24k": "80.10",
+            "rate_22k": "73.45",
+            "rate_21k": "70.09",
+            "rate_18k": "60.08",
+            "per_karat_backfilled": true,
+            "fetched_at": "2026-11-30T08:21:41.083469Z"
+          },
+          {
+            "rate_24k": "85.18",
+            "rate_22k": "78.11",
+            "rate_21k": "74.53",
+            "rate_18k": "63.89",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T06:21:41.083469Z"
+          },
+          {
+            "rate_24k": "84.31",
+            "rate_22k": "77.31",
+            "rate_21k": "73.77",
+            "rate_18k": "63.23",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T07:31:41.083469Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "history-30d",
+      "request": {
+        "name": "history-30d",
+        "method": "GET",
+        "path": "/api/gold-price/history?range=30d"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "rate_24k": "82.50",
+            "rate_22k": "75.65",
+            "rate_21k": "72.19",
+            "rate_18k": "61.88",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-11-23T08:21:41.083469Z"
+          },
+          {
+            "rate_24k": "80.10",
+            "rate_22k": "73.45",
+            "rate_21k": "70.09",
+            "rate_18k": "60.08",
+            "per_karat_backfilled": true,
+            "fetched_at": "2026-11-30T08:21:41.083469Z"
+          },
+          {
+            "rate_24k": "85.18",
+            "rate_22k": "78.11",
+            "rate_21k": "74.53",
+            "rate_18k": "63.89",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T06:21:41.083469Z"
+          },
+          {
+            "rate_24k": "84.31",
+            "rate_22k": "77.31",
+            "rate_21k": "73.77",
+            "rate_18k": "63.23",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T07:31:41.083469Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "history-unknown-range",
+      "request": {
+        "name": "history-unknown-range",
+        "method": "GET",
+        "path": "/api/gold-price/history?range=1y"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "rate_24k": "85.18",
+            "rate_22k": "78.11",
+            "rate_21k": "74.53",
+            "rate_18k": "63.89",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T06:21:41.083469Z"
+          },
+          {
+            "rate_24k": "84.31",
+            "rate_22k": "77.31",
+            "rate_21k": "73.77",
+            "rate_18k": "63.23",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T07:31:41.083469Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "history-granularity-without-date",
+      "request": {
+        "name": "history-granularity-without-date",
+        "method": "GET",
+        "path": "/api/gold-price/history?granularity=day"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "rate_24k": "85.18",
+            "rate_22k": "78.11",
+            "rate_21k": "74.53",
+            "rate_18k": "63.89",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T06:21:41.083469Z"
+          },
+          {
+            "rate_24k": "84.31",
+            "rate_22k": "77.31",
+            "rate_21k": "73.77",
+            "rate_18k": "63.23",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T07:31:41.083469Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "history-day-before-dst",
+      "request": {
+        "name": "history-day-before-dst",
+        "method": "GET",
+        "path": "/api/gold-price/history?granularity=day&date=2025-03-29"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "rate_24k": "72.00",
+            "rate_22k": "66.02",
+            "rate_21k": "63.00",
+            "rate_18k": "54.00",
+            "per_karat_backfilled": false,
+            "fetched_at": "2025-03-29T21:30:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "history-day-dst-start",
+      "request": {
+        "name": "history-day-dst-start",
+        "method": "GET",
+        "path": "/api/gold-price/history?granularity=day&date=2025-03-30"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "rate_24k": "72.40",
+            "rate_22k": "66.39",
+            "rate_21k": "63.35",
+            "rate_18k": "54.30",
+            "per_karat_backfilled": false,
+            "fetched_at": "2025-03-29T22:30:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "history-month",
+      "request": {
+        "name": "history-month",
+        "method": "GET",
+        "path": "/api/gold-price/history?granularity=month&date=2025-03-20"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "rate_24k": "71.00",
+            "rate_22k": "65.11",
+            "rate_21k": "62.12",
+            "rate_18k": "53.25",
+            "per_karat_backfilled": false,
+            "fetched_at": "2025-03-15T08:00:00Z"
+          },
+          {
+            "rate_24k": "71.50",
+            "rate_22k": "65.57",
+            "rate_21k": "62.56",
+            "rate_18k": "53.62",
+            "per_karat_backfilled": false,
+            "fetched_at": "2025-03-15T18:00:00Z"
+          },
+          {
+            "rate_24k": "72.00",
+            "rate_22k": "66.02",
+            "rate_21k": "63.00",
+            "rate_18k": "54.00",
+            "per_karat_backfilled": false,
+            "fetched_at": "2025-03-29T21:30:00Z"
+          },
+          {
+            "rate_24k": "72.40",
+            "rate_22k": "66.39",
+            "rate_21k": "63.35",
+            "rate_18k": "54.30",
+            "per_karat_backfilled": false,
+            "fetched_at": "2025-03-29T22:30:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "history-year",
+      "request": {
+        "name": "history-year",
+        "method": "GET",
+        "path": "/api/gold-price/history?granularity=year&date=2025-06-01"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "rate_24k": "70.00",
+            "rate_22k": "64.19",
+            "rate_21k": "61.25",
+            "rate_18k": "52.50",
+            "per_karat_backfilled": false,
+            "fetched_at": "2024-12-31T22:30:00Z"
+          },
+          {
+            "rate_24k": "71.00",
+            "rate_22k": "65.11",
+            "rate_21k": "62.12",
+            "rate_18k": "53.25",
+            "per_karat_backfilled": false,
+            "fetched_at": "2025-03-15T08:00:00Z"
+          },
+          {
+            "rate_24k": "71.50",
+            "rate_22k": "65.57",
+            "rate_21k": "62.56",
+            "rate_18k": "53.62",
+            "per_karat_backfilled": false,
+            "fetched_at": "2025-03-15T18:00:00Z"
+          },
+          {
+            "rate_24k": "72.00",
+            "rate_22k": "66.02",
+            "rate_21k": "63.00",
+            "rate_18k": "54.00",
+            "per_karat_backfilled": false,
+            "fetched_at": "2025-03-29T21:30:00Z"
+          },
+          {
+            "rate_24k": "72.40",
+            "rate_22k": "66.39",
+            "rate_21k": "63.35",
+            "rate_18k": "54.30",
+            "per_karat_backfilled": false,
+            "fetched_at": "2025-03-29T22:30:00Z"
+          },
+          {
+            "rate_24k": "73.00",
+            "rate_22k": "66.94",
+            "rate_21k": "63.88",
+            "rate_18k": "54.75",
+            "per_karat_backfilled": false,
+            "fetched_at": "2025-12-31T21:30:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "history-year-9999",
+      "request": {
+        "name": "history-year-9999",
+        "method": "GET",
+        "path": "/api/gold-price/history?granularity=year&date=9999-01-01"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "year 10000 is out of range"
+        }
+      }
+    },
+    {
+      "name": "history-unknown-granularity",
+      "request": {
+        "name": "history-unknown-granularity",
+        "method": "GET",
+        "path": "/api/gold-price/history?granularity=week&date=2025-03-01"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "unknown granularity 'week'; expected day|month|year"
+        }
+      }
+    },
+    {
+      "name": "history-impossible-date",
+      "request": {
+        "name": "history-impossible-date",
+        "method": "GET",
+        "path": "/api/gold-price/history?granularity=day&date=2025-02-30"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid date '2025-02-30'; expected YYYY-MM-DD"
+        }
+      }
+    },
+    {
+      "name": "refresh-as-cashier",
+      "request": {
+        "name": "refresh-as-cashier",
+        "method": "POST",
+        "path": "/api/gold-price/refresh"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "override-as-cashier",
+      "request": {
+        "name": "override-as-cashier",
+        "method": "POST",
+        "path": "/api/gold-price/override",
+        "body": {
+          "rate_24k": "85.00",
+          "reason": "cashier try"
+        }
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "clear-as-cashier",
+      "request": {
+        "name": "clear-as-cashier",
+        "method": "DELETE",
+        "path": "/api/gold-price/override"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "login-admin",
+      "request": {
+        "name": "login-admin",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.41"
+        },
+        "body": {
+          "email": "owner@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_admin_0000000000000000000001",
+            "email": "owner@example.com",
+            "name": "Store Owner",
+            "role": "ADMIN",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "refresh",
+      "request": {
+        "name": "refresh",
+        "method": "POST",
+        "path": "/api/gold-price/refresh",
+        "feed": "up"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "rate": "85.18",
+          "source": "goldapi"
+        }
+      }
+    },
+    {
+      "name": "rate-after-refresh",
+      "request": {
+        "name": "rate-after-refresh",
+        "method": "GET",
+        "path": "/api/gold-price"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "rate_24k": "85.18",
+          "rate_22k": "78.11",
+          "rate_21k": "74.53",
+          "rate_18k": "63.88",
+          "source": "live",
+          "fetched_at": "2026-12-03T08:21:43.163802Z",
+          "is_stale": false,
+          "market_closed": false
+        }
+      }
+    },
+    {
+      "name": "history-after-refresh",
+      "request": {
+        "name": "history-after-refresh",
+        "method": "GET",
+        "path": "/api/gold-price/history?range=24h"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "rate_24k": "85.18",
+            "rate_22k": "78.11",
+            "rate_21k": "74.53",
+            "rate_18k": "63.89",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T06:21:41.083469Z"
+          },
+          {
+            "rate_24k": "84.31",
+            "rate_22k": "77.31",
+            "rate_21k": "73.77",
+            "rate_18k": "63.23",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T07:31:41.083469Z"
+          },
+          {
+            "rate_24k": "85.18",
+            "rate_22k": "78.11",
+            "rate_21k": "74.53",
+            "rate_18k": "63.88",
+            "per_karat_backfilled": false,
+            "fetched_at": "2026-12-03T08:21:43.163802Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "override-set",
+      "request": {
+        "name": "override-set",
+        "method": "POST",
+        "path": "/api/gold-price/override",
+        "body": {
+          "rate_24k": 85.18,
+          "reason": "feed check"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "message": "Override set",
+          "rate_24k": "85.18"
+        }
+      }
+    },
+    {
+      "name": "rate-with-override",
+      "request": {
+        "name": "rate-with-override",
+        "method": "GET",
+        "path": "/api/gold-price"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "rate_24k": "85.18",
+          "rate_22k": "78.11",
+          "rate_21k": "74.53",
+          "rate_18k": "63.89",
+          "source": "override",
+          "fetched_at": "2026-12-03T08:21:43.264553Z",
+          "is_stale": false,
+          "market_closed": false
+        }
+      }
+    },
+    {
+      "name": "override-replace",
+      "request": {
+        "name": "override-replace",
+        "method": "POST",
+        "path": "/api/gold-price/override",
+        "body": {
+          "rate_24k": "90",
+          "reason": "second check — تحقق"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "message": "Override set",
+          "rate_24k": "90.00"
+        }
+      }
+    },
+    {
+      "name": "rate-with-second-override",
+      "request": {
+        "name": "rate-with-second-override",
+        "method": "GET",
+        "path": "/api/gold-price"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "rate_24k": "90.00",
+          "rate_22k": "82.53",
+          "rate_21k": "78.75",
+          "rate_18k": "67.50",
+          "source": "override",
+          "fetched_at": "2026-12-03T08:21:43.340519Z",
+          "is_stale": false,
+          "market_closed": false
+        }
+      }
+    },
+    {
+      "name": "clear",
+      "request": {
+        "name": "clear",
+        "method": "DELETE",
+        "path": "/api/gold-price/override"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "message": "Override cleared"
+        }
+      }
+    },
+    {
+      "name": "clear-again",
+      "request": {
+        "name": "clear-again",
+        "method": "DELETE",
+        "path": "/api/gold-price/override"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "message": "Override cleared"
+        }
+      }
+    },
+    {
+      "name": "rate-after-clear",
+      "request": {
+        "name": "rate-after-clear",
+        "method": "GET",
+        "path": "/api/gold-price"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "rate_24k": "85.18",
+          "rate_22k": "78.11",
+          "rate_21k": "74.53",
+          "rate_18k": "63.88",
+          "source": "live",
+          "fetched_at": "2026-12-03T08:21:43.163802Z",
+          "is_stale": false,
+          "market_closed": false
+        }
+      }
+    },
+    {
+      "name": "override-missing-fields",
+      "request": {
+        "name": "override-missing-fields",
+        "method": "POST",
+        "path": "/api/gold-price/override",
+        "body": {}
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "rate_24k"
+              ],
+              "msg": "Field required",
+              "input": {}
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "reason"
+              ],
+              "msg": "Field required",
+              "input": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "override-zero",
+      "request": {
+        "name": "override-zero",
+        "method": "POST",
+        "path": "/api/gold-price/override",
+        "body": {
+          "rate_24k": "0",
+          "reason": "zero"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "greater_than",
+              "loc": [
+                "body",
+                "rate_24k"
+              ],
+              "msg": "Input should be greater than 0",
+              "input": "0",
+              "ctx": {
+                "gt": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "override-negative-number",
+      "request": {
+        "name": "override-negative-number",
+        "method": "POST",
+        "path": "/api/gold-price/override",
+        "body": {
+          "rate_24k": -5,
+          "reason": "negative"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "greater_than",
+              "loc": [
+                "body",
+                "rate_24k"
+              ],
+              "msg": "Input should be greater than 0",
+              "input": -5,
+              "ctx": {
+                "gt": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "override-not-a-number",
+      "request": {
+        "name": "override-not-a-number",
+        "method": "POST",
+        "path": "/api/gold-price/override",
+        "body": {
+          "rate_24k": "abc",
+          "reason": "letters"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "decimal_parsing",
+              "loc": [
+                "body",
+                "rate_24k"
+              ],
+              "msg": "Input should be a valid decimal",
+              "input": "abc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "override-reason-too-short",
+      "request": {
+        "name": "override-reason-too-short",
+        "method": "POST",
+        "path": "/api/gold-price/override",
+        "body": {
+          "rate_24k": "85",
+          "reason": "ab"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "string_too_short",
+              "loc": [
+                "body",
+                "reason"
+              ],
+              "msg": "String should have at least 3 characters",
+              "input": "ab",
+              "ctx": {
+                "min_length": 3
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "override-reason-too-long",
+      "request": {
+        "name": "override-reason-too-long",
+        "method": "POST",
+        "path": "/api/gold-price/override",
+        "body": {
+          "rate_24k": "85",
+          "reason": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "string_too_long",
+              "loc": [
+                "body",
+                "reason"
+              ],
+              "msg": "String should have at most 500 characters",
+              "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "ctx": {
+                "max_length": 500
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "override-reason-not-a-string",
+      "request": {
+        "name": "override-reason-not-a-string",
+        "method": "POST",
+        "path": "/api/gold-price/override",
+        "body": {
+          "rate_24k": "85",
+          "reason": 5
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "string_type",
+              "loc": [
+                "body",
+                "reason"
+              ],
+              "msg": "Input should be a valid string",
+              "input": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "rate-after-refusals",
+      "request": {
+        "name": "rate-after-refusals",
+        "method": "GET",
+        "path": "/api/gold-price"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "rate_24k": "85.18",
+          "rate_22k": "78.11",
+          "rate_21k": "74.53",
+          "rate_18k": "63.88",
+          "source": "live",
+          "fetched_at": "2026-12-03T08:21:43.163802Z",
+          "is_stale": false,
+          "market_closed": false
+        }
+      }
+    },
+    {
+      "name": "refresh-feeds-down",
+      "request": {
+        "name": "refresh-feeds-down",
+        "method": "POST",
+        "path": "/api/gold-price/refresh",
+        "feed": "down"
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "override-three-places",
+      "request": {
+        "name": "override-three-places",
+        "method": "POST",
+        "path": "/api/gold-price/override",
+        "body": {
+          "rate_24k": "4500.125",
+          "reason": "A7 places"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "message": "Override set",
+          "rate_24k": "4500.13"
+        }
+      }
+    },
+    {
+      "name": "override-ten-digits",
+      "request": {
+        "name": "override-ten-digits",
+        "method": "POST",
+        "path": "/api/gold-price/override",
+        "body": {
+          "rate_24k": "1000000000",
+          "reason": "A7 digits"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    }
+  ]
+}

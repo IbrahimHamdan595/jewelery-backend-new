@@ -209,3 +209,68 @@ describe('loadConfig', () => {
     });
   });
 });
+
+describe('gold config', () => {
+  it('has the documented defaults', () => {
+    expect(loadConfig(base).gold).toEqual({
+      apiUrl: 'https://www.goldapi.io/api/XAU/USD',
+      apiKey: '',
+      goldpriceUrl: 'https://data-asg.goldprice.org/dbXRates/USD',
+      refreshMinutes: 15,
+      alertFailureThreshold: 3,
+      pollerEnabled: true,
+    });
+  });
+  it('reads every variable, and empty means unset', () => {
+    const g = loadConfig({
+      ...base,
+      GOLD_API_URL: 'http://a.test/x',
+      GOLD_API_KEY: 'k',
+      GOLDPRICE_URL: 'https://b.test/y',
+      GOLD_REFRESH_MINUTES: ' 5 ',
+      GOLD_ALERT_FAILURE_THRESHOLD: '2',
+      GOLD_POLLER_ENABLED: 'off',
+    }).gold;
+    expect(g).toEqual({ apiUrl: 'http://a.test/x', apiKey: 'k', goldpriceUrl: 'https://b.test/y', refreshMinutes: 5, alertFailureThreshold: 2, pollerEnabled: false });
+    expect(loadConfig({ ...base, GOLD_REFRESH_MINUTES: '', GOLD_API_URL: '' }).gold).toMatchObject({ refreshMinutes: 15, apiUrl: 'https://www.goldapi.io/api/XAU/USD' });
+  });
+  it('1 is the smallest interval and threshold', () => {
+    expect(loadConfig({ ...base, GOLD_REFRESH_MINUTES: '1', GOLD_ALERT_FAILURE_THRESHOLD: '1' }).gold).toMatchObject({ refreshMinutes: 1, alertFailureThreshold: 1 });
+  });
+  it('a refresh interval of a whole day is the largest allowed', () => {
+    expect(loadConfig({ ...base, GOLD_REFRESH_MINUTES: '1440' }).gold.refreshMinutes).toBe(1440);
+  });
+  it.each([
+    ['GOLD_REFRESH_MINUTES', '0'],
+    ['GOLD_REFRESH_MINUTES', '1441'],
+    ['GOLD_REFRESH_MINUTES', '1.5'],
+    ['GOLD_REFRESH_MINUTES', 'x'],
+    ['GOLD_REFRESH_MINUTES', '+5'],
+    ['GOLD_REFRESH_MINUTES', '1e3'],
+    ['GOLD_REFRESH_MINUTES', '0x10'],
+    ['GOLD_ALERT_FAILURE_THRESHOLD', '2x'],
+    ['GOLD_ALERT_FAILURE_THRESHOLD', '0'],
+    ['GOLD_ALERT_FAILURE_THRESHOLD', '-2'],
+    ['GOLD_API_URL', 'ftp://x'],
+    ['GOLD_API_URL', 'xhttp://x'],
+    ['GOLD_API_URL', 'not a url'],
+    ['GOLDPRICE_URL', 'file:///x'],
+    ['GOLD_POLLER_ENABLED', 'maybe'],
+  ])('%s=%j throws, naming the variable', (name, value) => {
+    expect(() => loadConfig({ ...base, [name]: value })).toThrow(new RegExp(name));
+  });
+});
+
+describe('discord config', () => {
+  it('defaults both variables to empty, and reads them when set', () => {
+    expect(loadConfig(base).discord).toEqual({ webhookUrl: '', alertUserId: '' });
+    expect(loadConfig({ ...base, DISCORD_WEBHOOK_URL: ' https://discord.test/hook ', DISCORD_ALERT_USER_ID: ' 123 ' }).discord).toEqual({
+      webhookUrl: 'https://discord.test/hook',
+      alertUserId: '123',
+    });
+  });
+
+  it('refuses a webhook that is not an http(s) URL, naming the variable', () => {
+    expect(() => loadConfig({ ...base, DISCORD_WEBHOOK_URL: 'ftp://x' })).toThrow(/DISCORD_WEBHOOK_URL/);
+  });
+});

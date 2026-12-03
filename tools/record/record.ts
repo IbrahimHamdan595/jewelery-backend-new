@@ -26,9 +26,16 @@ export function maskTokens(v: unknown, key = ''): unknown {
   return typeof v === 'string' && v !== '' && (secretKey || JWT_SHAPE.test(v)) ? '<masked>' : v;
 }
 
+async function switchFeed(mode: string): Promise<void> {
+  const base = process.env.FEED_STUB_URL ?? 'http://127.0.0.1:8099';
+  const res = await fetch(`${base}/__mode/${mode}`, { method: 'PUT' }).catch(() => undefined);
+  if (res?.status !== 204) throw new Error(`feed stub not reachable at ${base}: start npx tsx tools/ref/feed-stub.ts`);
+}
+
 async function recordStep(baseUrl: string, request: ContractRequest, jar: CookieJar): Promise<RecordedStep> {
   if (!request.path.startsWith('/')) throw new Error(`request "${request.name}": path must start with "/"`);
   if (request.pauseMs) await sleep(request.pauseMs);
+  if (request.feed) await switchFeed(request.feed);
   const res = await fetch(baseUrl + request.path, {
     method: request.method,
     redirect: 'manual',

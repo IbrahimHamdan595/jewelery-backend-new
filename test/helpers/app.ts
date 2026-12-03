@@ -2,11 +2,13 @@ import { eq, sql } from 'drizzle-orm';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { buildApp } from '../../src/app.js';
 import { loadConfig, type Config } from '../../src/config.js';
+import { deriveStoredKarats } from '../../src/core/gold-rate.js';
+import { Dec } from '../../src/core/money.js';
 import { newId } from '../../src/core/ids.js';
 import { hashPassword } from '../../src/core/password.js';
 import type { Db } from '../../src/db/client.js';
 import { SYSTEM_ACCOUNT_KEYS } from '../../src/core/auto-post.js';
-import { authAuditLog, glAccounts, inventoryLedger, users } from '../../src/db/schema.js';
+import { authAuditLog, glAccounts, goldRateHistory, inventoryLedger, users } from '../../src/db/schema.js';
 import { seedDatabase } from '../../src/db/seed.js';
 import { createTestDatabase } from './db.js';
 
@@ -20,6 +22,10 @@ export const testConfig = (env: NodeJS.ProcessEnv = {}): Config =>
     ENVIRONMENT: 'test',
     CORS_ORIGINS: 'http://localhost:3000',
     JWT_SECRET: TEST_JWT_SECRET,
+    // port 9 is closed: no test can reach a real feed
+    GOLD_POLLER_ENABLED: 'false',
+    GOLD_API_URL: 'http://127.0.0.1:9/goldapi',
+    GOLDPRICE_URL: 'http://127.0.0.1:9/goldprice',
     ...env,
   });
 
@@ -126,3 +132,34 @@ export const ledgerRows = (db: Db, eventType?: string) =>
     .from(inventoryLedger)
     .where(eventType ? eq(inventoryLedger.eventType, eventType) : undefined)
     .orderBy(inventoryLedger.occurredAt);
+
+/**
+ * A live gold_rate_history row; returns its id. Karats default to the polled derivation, `null` leaves them unset (a pre-backfill row).
+ * The age is on the database clock, the one that `historySince` and the stamps use; `fetchedAt` wins when given.
+ */
+export async function seedRate(
+  db: Db,
+  r: { rate24k: string; ageMinutes?: number; fetchedAt?: string; karats?: [string, string, string] | null; backfilled?: boolean },
+): Promise<string> {
+  const k = r.karats === undefined ? deriveStoredKarats(new Dec(r.rate24k)) : null;
+  const [r22, r21, r18] = r.karats ?? (k ? [k.rate22k, k.rate21k, k.rate18k] : [null, null, null]);
+  const id = newId();
+  await db.insert(goldRateHistory).values({
+    id,
+    rate24K: r.rate24k,
+    rate22K: r22,
+    rate21K: r21,
+    rate18K: r18,
+    perKaratBackfilled: r.backfilled ?? false,
+    source: 'goldapi',
+    fetchedAt: r.fetchedAt ?? sql`now() - ${r.ageMinutes ?? 0}::float8 * interval '1 minute'`,
+  });
+  return id;
+}
+
+/** The Cookie header of a fresh cashier session (bcrypt: call once per file, in beforeAll). */
+export async function cashierCookie(app: FastifyInstance, db: Db): Promise<string> {
+  const email = `cashier-${newId()}@example.test`;
+  await addUser(db, { email, password: 'Cashier-Pass-1' });
+  return sessionOf(await login(app, email, 'Cashier-Pass-1'));
+}

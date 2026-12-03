@@ -16,8 +16,12 @@ export CORS_ORIGINS=http://localhost:3000
 export COOKIE_SECURE=false
 export COOKIE_SAMESITE=lax
 export AUTH_AUDIT_RETENTION_DAYS=540
-export GOLD_API_KEY=
-export GOLD_API_URL=https://www.goldapi.io/api/XAU/USD
+export GOLD_API_KEY=reference-stub-key
+export GOLD_API_URL=http://127.0.0.1:8099/goldapi/XAU/USD   # tools/ref/feed-stub.ts
+# goldprice.org is hard-coded in Python: route https through a closed port, so the fallback always fails
+export HTTPS_PROXY=http://127.0.0.1:9 https_proxy=http://127.0.0.1:9
+unset HTTP_PROXY http_proxy ALL_PROXY all_proxy
+export NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
 export GOLD_REFRESH_MINUTES=15
 export GOLD_ALERT_FAILURE_THRESHOLD=3
 export SEED_ADMIN_EMAIL=owner@example.test

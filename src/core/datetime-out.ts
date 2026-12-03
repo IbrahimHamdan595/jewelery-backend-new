@@ -23,3 +23,16 @@ export function pydanticJson(pgText: string): string {
   const { seconds, fraction } = utc(pgText);
   return `${seconds}${fraction}Z`;
 }
+
+/** Microseconds since the epoch of a Postgres or ISO timestamptz text (up to 6 fraction digits). A zone-less or 7-digit text throws. */
+export function epochMicros(text: string): number {
+  const m = PG_TIMESTAMPTZ.exec(text);
+  if (!m) throw new RangeError(`not a timestamptz: ${text}`);
+  const [, date, time, frac = '', hours, minutes = '00'] = m;
+  const [y, mo, d] = (date as string).split('-').map(Number) as [number, number, number];
+  const [h, mi, s] = (time as string).split(':').map(Number) as [number, number, number];
+  const sign = hours?.startsWith('-') ? -1 : 1;
+  const offsetSeconds = hours ? sign * (Math.abs(Number(hours)) * 3600 + Number(minutes) * 60) : 0;
+  const seconds = Date.UTC(y, mo - 1, d, h, mi, s) / 1000 - offsetSeconds;
+  return seconds * 1e6 + Number(frac.padEnd(6, '0'));
+}

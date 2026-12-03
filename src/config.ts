@@ -11,6 +11,15 @@ export type JwtConfig = {
   acceptHs256: boolean;
 };
 
+export type GoldConfig = {
+  apiUrl: string;
+  apiKey: string;
+  goldpriceUrl: string;
+  refreshMinutes: number;
+  alertFailureThreshold: number;
+  pollerEnabled: boolean;
+};
+
 export type Config = {
   port: number;
   host: string;
@@ -23,6 +32,9 @@ export type Config = {
   logLevel: string;
   seedAdmin: { email: string; password: string } | null;
   jwt: JwtConfig;
+  gold: GoldConfig;
+  /** Alerts for the gold feed; an empty webhook turns them off. */
+  discord: { webhookUrl: string; alertUserId: string };
   /** false, true (every hop), a hop count (the n nearest proxies), or the proxies' IP/CIDR list; app.ts turns a count into Fastify's function form. */
   trustProxy: boolean | number | string;
 };
@@ -104,6 +116,40 @@ function parseTrustProxy(raw: string | undefined): boolean | number | string {
   return v === '' || FALSE.has(v.toLowerCase()) ? false : v;
 }
 
+// empty means unset, as everywhere else
+function wholeAtLeast1(name: string, raw: string | undefined, fallback: number): number {
+  const v = (raw ?? '').trim();
+  if (v === '') return fallback;
+  const n = /^\d+$/.test(v) ? Number(v) : NaN;
+  if (!Number.isSafeInteger(n) || n < 1) throw new Error(`${name} must be a whole number, at least 1`);
+  return n;
+}
+
+// a day at most: setInterval above 2^31-1 ms fires every 1 ms
+function refreshMinutes(raw: string | undefined): number {
+  const n = wholeAtLeast1('GOLD_REFRESH_MINUTES', raw, 15);
+  if (n > 1440) throw new Error('GOLD_REFRESH_MINUTES must be at most 1440 (one day)');
+  return n;
+}
+
+function httpUrl(name: string, raw: string | undefined, fallback: string): string {
+  const v = (raw ?? '').trim();
+  if (v === '') return fallback;
+  if (!URL.canParse(v) || !/^https?:$/.test(new URL(v).protocol)) throw new Error(`${name} must be an http(s) URL`);
+  return v;
+}
+
+function parseGold(env: NodeJS.ProcessEnv): GoldConfig {
+  return {
+    apiUrl: httpUrl('GOLD_API_URL', env.GOLD_API_URL, 'https://www.goldapi.io/api/XAU/USD'),
+    apiKey: env.GOLD_API_KEY ?? '',
+    goldpriceUrl: httpUrl('GOLDPRICE_URL', env.GOLDPRICE_URL, 'https://data-asg.goldprice.org/dbXRates/USD'),
+    refreshMinutes: refreshMinutes(env.GOLD_REFRESH_MINUTES),
+    alertFailureThreshold: wholeAtLeast1('GOLD_ALERT_FAILURE_THRESHOLD', env.GOLD_ALERT_FAILURE_THRESHOLD, 3),
+    pollerEnabled: parseBool('GOLD_POLLER_ENABLED', env.GOLD_POLLER_ENABLED, true),
+  };
+}
+
 const NON_PRODUCTION = new Set(['development', 'dev', 'local', 'test']);
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -130,6 +176,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     logLevel: env.LOG_LEVEL || 'info',
     seedAdmin: email && password ? { email, password } : null,
     jwt: parseJwt(env, isProduction),
+    gold: parseGold(env),
+    discord: { webhookUrl: httpUrl('DISCORD_WEBHOOK_URL', env.DISCORD_WEBHOOK_URL, ''), alertUserId: (env.DISCORD_ALERT_USER_ID ?? '').trim() },
     trustProxy: parseTrustProxy(env.TRUST_PROXY),
   };
 }

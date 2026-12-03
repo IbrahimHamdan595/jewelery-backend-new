@@ -47,6 +47,9 @@ Test housekeeping:
 ### Phase 3
 - A strict decimal-string Zod schema for every money and grams input. Today `new Dec('0x10')` is 16. Done in Phase 3: `src/core/fields.ts`.
 
+### Phase 8
+- Ack timestamps for stale-rate sales: add a round-trip check (calendar-invalid dates such as 2025-02-30 and years 0–99 must be refused, not rolled over by `Date.UTC`) and record the 422 step against Python (carried from Phase 4's final review).
+
 ### Phase 14 (going live)
 - The `start` script runs compiled JavaScript (`node dist/server.js`) instead of tsx.
 - A low-privilege runtime database role.
@@ -60,3 +63,4 @@ Test housekeeping:
 - Production cookies are `Secure`: browsers drop them on plain `http://localhost`, so local checks run with `ENVIRONMENT=development`; staging and production must be HTTPS.
 - Ship the staff unlock route (Phase 3) before cutover: anyone can re-lock a known staff email every 15 minutes (Phase 2 security review L5).
 - If `COOKIE_SAMESITE=none` is ever used, the body-less POSTs (logout, staff unlock, force-logout) become CSRF-able because they are CORS simple requests: keep `/api/*` same-site through the frontend proxy, or add an Origin check (Phase 3 final review).
+- After migration 0005, check which gold-rate override is active: the dedupe keeps the newest active override, while Python served an arbitrary one, so the shop's price can change at cutover.

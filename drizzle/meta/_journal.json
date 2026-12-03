@@ -36,6 +36,20 @@
       "when": 1796229244435,
       "tag": "0004_users_email_lower",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796238116414,
+      "tag": "0005_gold_override_one_active",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796284776469,
+      "tag": "0006_gold_poller_state",
+      "breakpoints": true
     }
   ]
 }

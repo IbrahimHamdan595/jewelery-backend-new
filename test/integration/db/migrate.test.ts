@@ -14,7 +14,7 @@ it('migrateDatabase builds the schema on an empty database and is safe to repeat
     await c.connect();
     try {
       const r = await c.query("select count(*)::int n from information_schema.tables where table_schema='public' and table_type='BASE TABLE'");
-      expect(r.rows[0].n).toBe(46);
+      expect(r.rows[0].n).toBe(47);
     } finally {
       await c.end();
     }
