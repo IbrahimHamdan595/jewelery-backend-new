@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { escapeLike, pageOffset, queryBool, queryInt } from '../../../src/routes/query.js';
+import { z } from 'zod';
+import { dateField } from '../../../src/core/fields.js';
+import { escapeLike, pageOffset, queryBool, queryInt, requiredQueryInt } from '../../../src/routes/query.js';
 
 describe('queryBool', () => {
   it.each(['1', 'true', 'TRUE', 't', 'yes', 'Y', 'on'])('%j is true', (raw) => {
@@ -44,4 +46,48 @@ describe('escapeLike', () => {
     expect(escapeLike('50%_off\\x')).toBe('50\\%\\_off\\\\x');
     expect(escapeLike('plain')).toBe('plain');
   });
+});
+
+const issue = (schema: z.ZodType, input: unknown) => {
+  const r = schema.safeParse(input);
+  if (r.success) throw new Error(`expected a refusal, got ${JSON.stringify(r.data)}`);
+  const i = r.error.issues[0] as { message: string; path: PropertyKey[]; params?: { pydantic?: unknown } };
+  return { message: i.message, path: i.path, pydantic: i.params?.pydantic };
+};
+
+describe('requiredQueryInt', () => {
+  const month = z.object({ month: requiredQueryInt(1, 12) });
+  it('absent is missing, Field required', () => {
+    expect(issue(month, {})).toEqual({ message: 'Field required', path: ['month'], pydantic: { type: 'missing' } });
+  });
+  it('parses and bounds like queryInt', () => {
+    expect(month.parse({ month: '6' })).toEqual({ month: 6 });
+    expect(issue(month, { month: '13' })).toMatchObject({ pydantic: { type: 'less_than_equal', ctx: { le: 12 } } });
+    expect(issue(month, { month: '0' })).toMatchObject({ pydantic: { type: 'greater_than_equal', ctx: { ge: 1 } } });
+    expect(issue(month, { month: 'x' })).toMatchObject({ pydantic: { type: 'int_parsing' } });
+  });
+  it('queryInt keeps its fallback for an absent value', () => {
+    expect(z.object({ page: queryInt(1, 1) }).parse({})).toEqual({ page: 1 });
+  });
+});
+
+describe('dateField as a query parameter', () => {
+  const q = z.object({ as_of: dateField });
+  it('absent is missing, Field required', () => {
+    expect(issue(q, {})).toEqual({ message: 'Field required', path: ['as_of'], pydantic: { type: 'missing' } });
+  });
+  it('a bad month reads Pydantic\'s month text', () => {
+    expect(issue(q, { as_of: '2026-13-01' })).toMatchObject({
+      message: 'Input should be a valid date or datetime, month value is outside expected range of 1-12',
+      pydantic: { type: 'date_from_datetime_parsing' },
+    });
+  });
+  it('year 0 reads the year-0 message, not a Postgres 500', () => {
+    expect(issue(q, { as_of: '0000-01-01' })).toEqual({
+      message: 'Input should be a valid date in the format YYYY-MM-DD, year 0 is out of range',
+      path: ['as_of'],
+      pydantic: { type: 'date_parsing', ctx: { error: 'year 0 is out of range' } },
+    });
+  });
+  it('a good date passes through', () => expect(q.parse({ as_of: '2026-11-15' })).toEqual({ as_of: '2026-11-15' }));
 });

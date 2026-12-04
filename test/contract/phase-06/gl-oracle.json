@@ -1,0 +1,1603 @@
+{
+  "recordedAt": "2026-12-04T12:28:52.304483+00:00",
+  "costs": {
+    "I1": "525.00",
+    "I2": "360.00",
+    "I3": "1941.99",
+    "I4": "262.50",
+    "I5": "135.00",
+    "I7": "440.16",
+    "I6": "157.66"
+  },
+  "steps": [
+    {
+      "name": "sale-cash",
+      "entry": {
+        "id": "6bddb88fb6014d54acf853eb7ac1881a",
+        "entry_no": "JE-20261110-001",
+        "entry_date": "2026-11-10",
+        "memo": "Sale ORD-20261110-001",
+        "source_type": "ORDER",
+        "source_id": "O1",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "CASH",
+            "money_debit": "1054.50",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "1054.50",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "sale cash"
+          },
+          {
+            "system_key": "SALES_REVENUE",
+            "money_debit": "0.00",
+            "money_credit": "975.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "975.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "sale revenue"
+          },
+          {
+            "system_key": "MAKING_CHARGE_REVENUE",
+            "money_debit": "0.00",
+            "money_credit": "25.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "25.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "making charge"
+          },
+          {
+            "system_key": "VAT_PAYABLE",
+            "money_debit": "0.00",
+            "money_credit": "104.50",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "104.50",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "output VAT"
+          },
+          {
+            "system_key": "SALES_DISCOUNTS",
+            "money_debit": "50.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "50.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "discount allowed"
+          },
+          {
+            "system_key": "METAL_COGS",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "525.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "10.000",
+            "metal_credit_grams": "0.000",
+            "karat": "K21",
+            "memo": "metal COGS"
+          },
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "525.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "10.000",
+            "karat": "K21",
+            "memo": "metal out"
+          },
+          {
+            "system_key": "METAL_COGS",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "360.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "8.000",
+            "metal_credit_grams": "0.000",
+            "karat": "K18",
+            "memo": "metal COGS"
+          },
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "360.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "8.000",
+            "karat": "K18",
+            "memo": "metal out"
+          },
+          {
+            "system_key": "STONE_COGS",
+            "money_debit": "50.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "50.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "stone COGS"
+          },
+          {
+            "system_key": "STONE_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "50.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "50.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "stone out"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sale-card",
+      "entry": {
+        "id": "b9b62f670b12414abe3a24551ec72811",
+        "entry_no": "JE-20261111-001",
+        "entry_date": "2026-11-11",
+        "memo": "Sale ORD-20261111-001",
+        "source_type": "ORDER",
+        "source_id": "O2",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "CREDIT_CARD_CLEARING",
+            "money_debit": "2331.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "2331.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "sale cash"
+          },
+          {
+            "system_key": "SALES_REVENUE",
+            "money_debit": "0.00",
+            "money_credit": "2100.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "2100.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "sale revenue"
+          },
+          {
+            "system_key": "VAT_PAYABLE",
+            "money_debit": "0.00",
+            "money_credit": "231.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "231.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "output VAT"
+          },
+          {
+            "system_key": "METAL_COGS",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "1941.99",
+            "base_credit": "0.00",
+            "metal_debit_grams": "31.103",
+            "metal_credit_grams": "0.000",
+            "karat": "K24",
+            "memo": "metal COGS"
+          },
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "1941.99",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "31.103",
+            "karat": "K24",
+            "memo": "metal out"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sale-credit",
+      "entry": {
+        "id": "8af587c60bd747328067810dd6af9bcb",
+        "entry_no": "JE-20261112-001",
+        "entry_date": "2026-11-12",
+        "memo": "Sale ORD-20261112-001",
+        "source_type": "ORDER",
+        "source_id": "O3",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "AR",
+            "money_debit": "444.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "444.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "sale cash"
+          },
+          {
+            "system_key": "SALES_REVENUE",
+            "money_debit": "0.00",
+            "money_credit": "400.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "400.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "sale revenue"
+          },
+          {
+            "system_key": "VAT_PAYABLE",
+            "money_debit": "0.00",
+            "money_credit": "44.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "44.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "output VAT"
+          },
+          {
+            "system_key": "METAL_COGS",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "262.50",
+            "base_credit": "0.00",
+            "metal_debit_grams": "5.000",
+            "metal_credit_grams": "0.000",
+            "karat": "K21",
+            "memo": "metal COGS"
+          },
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "262.50",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "5.000",
+            "karat": "K21",
+            "memo": "metal out"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sale-mixed",
+      "entry": {
+        "id": "908de5f29e2046d98182ebf5c221324a",
+        "entry_no": "JE-20261112-002",
+        "entry_date": "2026-11-12",
+        "memo": "Sale ORD-20261112-002",
+        "source_type": "ORDER",
+        "source_id": "O4",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "CASH",
+            "money_debit": "333.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "333.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "sale cash"
+          },
+          {
+            "system_key": "SALES_REVENUE",
+            "money_debit": "0.00",
+            "money_credit": "298.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "298.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "sale revenue"
+          },
+          {
+            "system_key": "MAKING_CHARGE_REVENUE",
+            "money_debit": "0.00",
+            "money_credit": "2.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "2.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "making charge"
+          },
+          {
+            "system_key": "VAT_PAYABLE",
+            "money_debit": "0.00",
+            "money_credit": "33.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "33.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "output VAT"
+          },
+          {
+            "system_key": "METAL_COGS",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "135.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "3.000",
+            "metal_credit_grams": "0.000",
+            "karat": "K18",
+            "memo": "metal COGS"
+          },
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "135.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "3.000",
+            "karat": "K18",
+            "memo": "metal out"
+          }
+        ]
+      }
+    },
+    {
+      "name": "void-card",
+      "entry": {
+        "id": "3695e1ba4f484b12a0984d494e88cce5",
+        "entry_no": "JE-20261113-001",
+        "entry_date": "2026-11-13",
+        "memo": "Void ORD-20261111-001",
+        "source_type": "REVERSAL",
+        "source_id": "b9b62f670b12414abe3a24551ec72811",
+        "reverses_source_id": "ORDER:O2",
+        "lines": [
+          {
+            "system_key": "CREDIT_CARD_CLEARING",
+            "money_debit": "0.00",
+            "money_credit": "2331.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "2331.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "reversal of sale cash"
+          },
+          {
+            "system_key": "SALES_REVENUE",
+            "money_debit": "2100.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "2100.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "reversal of sale revenue"
+          },
+          {
+            "system_key": "VAT_PAYABLE",
+            "money_debit": "231.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "231.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "reversal of output VAT"
+          },
+          {
+            "system_key": "METAL_COGS",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "1941.99",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "31.103",
+            "karat": "K24",
+            "memo": "reversal of metal COGS"
+          },
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "1941.99",
+            "base_credit": "0.00",
+            "metal_debit_grams": "31.103",
+            "metal_credit_grams": "0.000",
+            "karat": "K24",
+            "memo": "reversal of metal out"
+          }
+        ]
+      }
+    },
+    {
+      "name": "buyback",
+      "entry": {
+        "id": "b1b19b68a75840f19faa941a7d51599b",
+        "entry_no": "JE-20261114-001",
+        "entry_date": "2026-11-14",
+        "memo": "Walk-in buyback",
+        "source_type": "BUYBACK",
+        "source_id": "B1",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "1000.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "20.000",
+            "metal_credit_grams": "0.000",
+            "karat": "K21",
+            "memo": "buyback in"
+          },
+          {
+            "system_key": "CASH",
+            "money_debit": "0.00",
+            "money_credit": "1000.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "1000.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "buyback cash out"
+          },
+          {
+            "system_key": "METAL_CLEARING",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "20.000",
+            "karat": "K21",
+            "memo": "metal acquired (clearing)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "buyback-late",
+      "entry": {
+        "id": "93a6b44846c24678bd9ed13ca09108b1",
+        "entry_no": "JE-20261114-002",
+        "entry_date": "2026-11-14",
+        "memo": "Walk-in buyback",
+        "source_type": "BUYBACK",
+        "source_id": "B2",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "600.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "10.000",
+            "metal_credit_grams": "0.000",
+            "karat": "K24",
+            "memo": "buyback in"
+          },
+          {
+            "system_key": "CASH",
+            "money_debit": "0.00",
+            "money_credit": "600.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "600.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "buyback cash out"
+          },
+          {
+            "system_key": "METAL_CLEARING",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "10.000",
+            "karat": "K24",
+            "memo": "metal acquired (clearing)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "buyback-no-karat",
+      "entry": null
+    },
+    {
+      "name": "melt",
+      "entry": {
+        "id": "c21ab1d81c614d08a638af1551469e1d",
+        "entry_no": "JE-20261116-001",
+        "entry_date": "2026-11-16",
+        "memo": "Melt / refining",
+        "source_type": "MELT",
+        "source_id": "M1",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "1000.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "20.000",
+            "karat": "K21",
+            "memo": "melt consume"
+          },
+          {
+            "system_key": "METAL_CLEARING",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "20.000",
+            "metal_credit_grams": "0.000",
+            "karat": "K21",
+            "memo": "melt clearing A"
+          },
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "1000.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "17.000",
+            "metal_credit_grams": "0.000",
+            "karat": "K24",
+            "memo": "melt result"
+          },
+          {
+            "system_key": "METAL_CLEARING",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "17.000",
+            "karat": "K24",
+            "memo": "melt clearing B"
+          }
+        ]
+      }
+    },
+    {
+      "name": "melt-noop",
+      "entry": null
+    },
+    {
+      "name": "adjustment",
+      "entry": {
+        "id": "db5c8dc1681d4d5e8bcd352d82575c0e",
+        "entry_no": "JE-20261117-001",
+        "entry_date": "2026-11-17",
+        "memo": "Inventory adjustment",
+        "source_type": "ADJUSTMENT",
+        "source_id": "A1",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "ADJUSTMENT_EXPENSE",
+            "money_debit": "60.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "60.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "inventory loss"
+          },
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "60.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "1.000",
+            "karat": "K24",
+            "memo": "metal written off"
+          },
+          {
+            "system_key": "METAL_CLEARING",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "1.000",
+            "metal_credit_grams": "0.000",
+            "karat": "K24",
+            "memo": "metal loss (clearing)"
+          }
+        ]
+      }
+    },
+    {
+      "name": "payment-cash",
+      "entry": {
+        "id": "dce10e80816e4681bc10b65c718c5b88",
+        "entry_no": "JE-20261118-001",
+        "entry_date": "2026-11-18",
+        "memo": "Supplier payment",
+        "source_type": "SUPPLIER_PAYMENT",
+        "source_id": "P1",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "AP",
+            "money_debit": "2000.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "2000.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "pay AP"
+          },
+          {
+            "system_key": "CASH",
+            "money_debit": "0.00",
+            "money_credit": "2000.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "2000.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "cash out"
+          }
+        ]
+      }
+    },
+    {
+      "name": "payment-gold",
+      "entry": {
+        "id": "a7355df0bf114912a427070adbb0f264",
+        "entry_no": "JE-20261118-002",
+        "entry_date": "2026-11-18",
+        "memo": "Supplier payment",
+        "source_type": "SUPPLIER_PAYMENT",
+        "source_id": "P2",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "METAL_AP",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "30.000",
+            "metal_credit_grams": "0.000",
+            "karat": "K21",
+            "memo": "pay metal AP"
+          },
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "30.000",
+            "karat": "K21",
+            "memo": "metal out"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sale-late",
+      "entry": {
+        "id": "e266ac8e13504e0fa64277518db457e0",
+        "entry_no": "JE-20261118-003",
+        "entry_date": "2026-11-18",
+        "memo": "Sale ORD-20261119-001",
+        "source_type": "ORDER",
+        "source_id": "O6",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "CASH",
+            "money_debit": "555.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "555.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "sale cash"
+          },
+          {
+            "system_key": "SALES_REVENUE",
+            "money_debit": "0.00",
+            "money_credit": "500.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "500.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "sale revenue"
+          },
+          {
+            "system_key": "VAT_PAYABLE",
+            "money_debit": "0.00",
+            "money_credit": "55.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "55.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "output VAT"
+          },
+          {
+            "system_key": "METAL_COGS",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "440.16",
+            "base_credit": "0.00",
+            "metal_debit_grams": "8.000",
+            "metal_credit_grams": "0.000",
+            "karat": "K22",
+            "memo": "metal COGS"
+          },
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "440.16",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "8.000",
+            "karat": "K22",
+            "memo": "metal out"
+          }
+        ]
+      }
+    },
+    {
+      "name": "item-refund",
+      "entry": {
+        "id": "f329b0b980aa43938a269f9171640ff9",
+        "entry_no": "JE-20261120-001",
+        "entry_date": "2026-11-20",
+        "memo": "Refund ORD-20261110-001 line",
+        "source_type": "ORDER_REFUND",
+        "source_id": "I2:1",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "SALES_REVENUE",
+            "money_debit": "290.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "290.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "refund revenue"
+          },
+          {
+            "system_key": "VAT_PAYABLE",
+            "money_debit": "33.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "33.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "refund VAT"
+          },
+          {
+            "system_key": "MAKING_CHARGE_REVENUE",
+            "money_debit": "10.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "10.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "refund making"
+          },
+          {
+            "system_key": "CASH",
+            "money_debit": "0.00",
+            "money_credit": "318.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "318.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "refund cash out"
+          },
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "180.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "4.000",
+            "metal_credit_grams": "0.000",
+            "karat": "K18",
+            "memo": "metal back"
+          },
+          {
+            "system_key": "METAL_COGS",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "180.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "4.000",
+            "karat": "K18",
+            "memo": "reverse COGS"
+          },
+          {
+            "system_key": "SALES_DISCOUNTS",
+            "money_debit": "0.00",
+            "money_credit": "15.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "15.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "reverse discount"
+          },
+          {
+            "system_key": "STONE_INVENTORY",
+            "money_debit": "25.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "25.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "stone back"
+          },
+          {
+            "system_key": "STONE_COGS",
+            "money_debit": "0.00",
+            "money_credit": "25.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "25.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "reverse stone COGS"
+          }
+        ]
+      }
+    },
+    {
+      "name": "sale-card-3",
+      "entry": {
+        "id": "741730f9e7e044d496bdb422b6a34927",
+        "entry_no": "JE-20261121-001",
+        "entry_date": "2026-11-21",
+        "memo": "Sale ORD-20261121-001",
+        "source_type": "ORDER",
+        "source_id": "O5",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "CREDIT_CARD_CLEARING",
+            "money_debit": "233.10",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "233.10",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "sale cash"
+          },
+          {
+            "system_key": "SALES_REVENUE",
+            "money_debit": "0.00",
+            "money_credit": "210.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "210.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "sale revenue"
+          },
+          {
+            "system_key": "VAT_PAYABLE",
+            "money_debit": "0.00",
+            "money_credit": "23.10",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "23.10",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "output VAT"
+          },
+          {
+            "system_key": "METAL_COGS",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "157.66",
+            "base_credit": "0.00",
+            "metal_debit_grams": "3.003",
+            "metal_credit_grams": "0.000",
+            "karat": "K21",
+            "memo": "metal COGS"
+          },
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "157.66",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "3.003",
+            "karat": "K21",
+            "memo": "metal out"
+          }
+        ]
+      }
+    },
+    {
+      "name": "refund-card-1",
+      "entry": {
+        "id": "b88448e7bf61477f8e4a16fcc6f3b374",
+        "entry_no": "JE-20261122-001",
+        "entry_date": "2026-11-22",
+        "memo": "Refund ORD-20261121-001 line",
+        "source_type": "ORDER_REFUND",
+        "source_id": "I6:1",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "SALES_REVENUE",
+            "money_debit": "70.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "70.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "refund revenue"
+          },
+          {
+            "system_key": "VAT_PAYABLE",
+            "money_debit": "7.70",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "7.70",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "refund VAT"
+          },
+          {
+            "system_key": "CASH",
+            "money_debit": "0.00",
+            "money_credit": "77.70",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "77.70",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "refund cash out"
+          },
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "52.55",
+            "base_credit": "0.00",
+            "metal_debit_grams": "1.001",
+            "metal_credit_grams": "0.000",
+            "karat": "K21",
+            "memo": "metal back"
+          },
+          {
+            "system_key": "METAL_COGS",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "52.55",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "1.001",
+            "karat": "K21",
+            "memo": "reverse COGS"
+          }
+        ]
+      }
+    },
+    {
+      "name": "refund-card-2",
+      "entry": {
+        "id": "463311551f844aa6b7e5ac866f6d36c2",
+        "entry_no": "JE-20261122-002",
+        "entry_date": "2026-11-22",
+        "memo": "Refund ORD-20261121-001 line",
+        "source_type": "ORDER_REFUND",
+        "source_id": "I6:2",
+        "reverses_source_id": null,
+        "lines": [
+          {
+            "system_key": "SALES_REVENUE",
+            "money_debit": "70.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "70.00",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "refund revenue"
+          },
+          {
+            "system_key": "VAT_PAYABLE",
+            "money_debit": "7.70",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "7.70",
+            "base_credit": "0.00",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "refund VAT"
+          },
+          {
+            "system_key": "CASH",
+            "money_debit": "0.00",
+            "money_credit": "77.70",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "77.70",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "0.000",
+            "karat": null,
+            "memo": "refund cash out"
+          },
+          {
+            "system_key": "METAL_INVENTORY",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "52.55",
+            "base_credit": "0.00",
+            "metal_debit_grams": "1.001",
+            "metal_credit_grams": "0.000",
+            "karat": "K21",
+            "memo": "metal back"
+          },
+          {
+            "system_key": "METAL_COGS",
+            "money_debit": "0.00",
+            "money_credit": "0.00",
+            "currency": "USD",
+            "fx_rate": "1.000000",
+            "base_debit": "0.00",
+            "base_credit": "52.55",
+            "metal_debit_grams": "0.000",
+            "metal_credit_grams": "1.001",
+            "karat": "K21",
+            "memo": "reverse COGS"
+          }
+        ]
+      }
+    }
+  ],
+  "trial_balances": {
+    "2026-11-19": {
+      "as_of": "2026-11-19",
+      "accounts": [
+        {
+          "account_id": "METAL_INVENTORY",
+          "code": "370011",
+          "name": "Metal Inventory",
+          "type": "ASSET",
+          "system_key": "METAL_INVENTORY",
+          "base_debit": "4541.99",
+          "base_credit": "4724.65",
+          "money_by_currency": {
+            "USD": {
+              "debit": "0.00",
+              "credit": "0.00"
+            }
+          },
+          "metal_by_karat": {
+            "K21": {
+              "debit_grams": "20.000",
+              "credit_grams": "65.000",
+              "net_grams": "-45.000"
+            },
+            "K18": {
+              "debit_grams": "0.000",
+              "credit_grams": "11.000",
+              "net_grams": "-11.000"
+            },
+            "K24": {
+              "debit_grams": "58.103",
+              "credit_grams": "32.103",
+              "net_grams": "26.000"
+            },
+            "K22": {
+              "debit_grams": "0.000",
+              "credit_grams": "8.000",
+              "net_grams": "-8.000"
+            }
+          },
+          "net_base": "-182.66"
+        },
+        {
+          "account_id": "STONE_INVENTORY",
+          "code": "370013",
+          "name": "Stone Inventory",
+          "type": "ASSET",
+          "system_key": "STONE_INVENTORY",
+          "base_debit": "0.00",
+          "base_credit": "50.00",
+          "money_by_currency": {
+            "USD": {
+              "debit": "0.00",
+              "credit": "50.00"
+            }
+          },
+          "metal_by_karat": {},
+          "net_base": "-50.00"
+        },
+        {
+          "account_id": "METAL_CLEARING",
+          "code": "370019",
+          "name": "Metal Clearing",
+          "type": "ASSET",
+          "system_key": "METAL_CLEARING",
+          "base_debit": "0.00",
+          "base_credit": "0.00",
+          "money_by_currency": {
+            "USD": {
+              "debit": "0.00",
+              "credit": "0.00"
+            }
+          },
+          "metal_by_karat": {
+            "K21": {
+              "debit_grams": "20.000",
+              "credit_grams": "20.000",
+              "net_grams": "0.000"
+            },
+            "K24": {
+              "debit_grams": "1.000",
+              "credit_grams": "27.000",
+              "net_grams": "-26.000"
+            }
+          },
+          "net_base": "0.00"
+        },
+        {
+          "account_id": "AP",
+          "code": "401101",
+          "name": "Accounts Payable",
+          "type": "LIABILITY",
+          "system_key": "AP",
+          "base_debit": "2000.00",
+          "base_credit": "0.00",
+          "money_by_currency": {
+            "USD": {
+              "debit": "2000.00",
+              "credit": "0.00"
+            }
+          },
+          "metal_by_karat": {},
+          "net_base": "2000.00"
+        },
+        {
+          "account_id": "METAL_AP",
+          "code": "401102",
+          "name": "Metal AP",
+          "type": "LIABILITY",
+          "system_key": "METAL_AP",
+          "base_debit": "0.00",
+          "base_credit": "0.00",
+          "money_by_currency": {
+            "USD": {
+              "debit": "0.00",
+              "credit": "0.00"
+            }
+          },
+          "metal_by_karat": {
+            "K21": {
+              "debit_grams": "30.000",
+              "credit_grams": "0.000",
+              "net_grams": "30.000"
+            }
+          },
+          "net_base": "0.00"
+        },
+        {
+          "account_id": "AR",
+          "code": "411111",
+          "name": "Accounts Receivable",
+          "type": "ASSET",
+          "system_key": "AR",
+          "base_debit": "444.00",
+          "base_credit": "0.00",
+          "money_by_currency": {
+            "USD": {
+              "debit": "444.00",
+              "credit": "0.00"
+            }
+          },
+          "metal_by_karat": {},
+          "net_base": "444.00"
+        },
+        {
+          "account_id": "VAT_PAYABLE",
+          "code": "442701",
+          "name": "VAT Payable (output)",
+          "type": "LIABILITY",
+          "system_key": "VAT_PAYABLE",
+          "base_debit": "231.00",
+          "base_credit": "467.50",
+          "money_by_currency": {
+            "USD": {
+              "debit": "231.00",
+              "credit": "467.50"
+            }
+          },
+          "metal_by_karat": {},
+          "net_base": "-236.50"
+        },
+        {
+          "account_id": "CASH",
+          "code": "530001",
+          "name": "Cash (USD)",
+          "type": "ASSET",
+          "system_key": "CASH",
+          "base_debit": "1942.50",
+          "base_credit": "3600.00",
+          "money_by_currency": {
+            "USD": {
+              "debit": "1942.50",
+              "credit": "3600.00"
+            }
+          },
+          "metal_by_karat": {},
+          "net_base": "-1657.50"
+        },
+        {
+          "account_id": "CREDIT_CARD_CLEARING",
+          "code": "540005",
+          "name": "Credit Cards (clearing)",
+          "type": "ASSET",
+          "system_key": "CREDIT_CARD_CLEARING",
+          "base_debit": "2331.00",
+          "base_credit": "2331.00",
+          "money_by_currency": {
+            "USD": {
+              "debit": "2331.00",
+              "credit": "2331.00"
+            }
+          },
+          "metal_by_karat": {},
+          "net_base": "0.00"
+        },
+        {
+          "account_id": "METAL_COGS",
+          "code": "611701",
+          "name": "Metal COGS",
+          "type": "EXPENSE",
+          "system_key": "METAL_COGS",
+          "base_debit": "3664.65",
+          "base_credit": "1941.99",
+          "money_by_currency": {
+            "USD": {
+              "debit": "0.00",
+              "credit": "0.00"
+            }
+          },
+          "metal_by_karat": {
+            "K21": {
+              "debit_grams": "15.000",
+              "credit_grams": "0.000",
+              "net_grams": "15.000"
+            },
+            "K18": {
+              "debit_grams": "11.000",
+              "credit_grams": "0.000",
+              "net_grams": "11.000"
+            },
+            "K24": {
+              "debit_grams": "31.103",
+              "credit_grams": "31.103",
+              "net_grams": "0.000"
+            },
+            "K22": {
+              "debit_grams": "8.000",
+              "credit_grams": "0.000",
+              "net_grams": "8.000"
+            }
+          },
+          "net_base": "1722.66"
+        },
+        {
+          "account_id": "STONE_COGS",
+          "code": "611703",
+          "name": "Stone COGS",
+          "type": "EXPENSE",
+          "system_key": "STONE_COGS",
+          "base_debit": "50.00",
+          "base_credit": "0.00",
+          "money_by_currency": {
+            "USD": {
+              "debit": "50.00",
+              "credit": "0.00"
+            }
+          },
+          "metal_by_karat": {},
+          "net_base": "50.00"
+        },
+        {
+          "account_id": "ADJUSTMENT_EXPENSE",
+          "code": "655300",
+          "name": "Inventory Adjustment Expense",
+          "type": "EXPENSE",
+          "system_key": "ADJUSTMENT_EXPENSE",
+          "base_debit": "60.00",
+          "base_credit": "0.00",
+          "money_by_currency": {
+            "USD": {
+              "debit": "60.00",
+              "credit": "0.00"
+            }
+          },
+          "metal_by_karat": {},
+          "net_base": "60.00"
+        },
+        {
+          "account_id": "SALES_REVENUE",
+          "code": "701000",
+          "name": "Sales Revenue",
+          "type": "INCOME",
+          "system_key": "SALES_REVENUE",
+          "base_debit": "2100.00",
+          "base_credit": "4273.00",
+          "money_by_currency": {
+            "USD": {
+              "debit": "2100.00",
+              "credit": "4273.00"
+            }
+          },
+          "metal_by_karat": {},
+          "net_base": "-2173.00"
+        },
+        {
+          "account_id": "SALES_DISCOUNTS",
+          "code": "709000",
+          "name": "Discounts Allowed",
+          "type": "INCOME",
+          "system_key": "SALES_DISCOUNTS",
+          "base_debit": "50.00",
+          "base_credit": "0.00",
+          "money_by_currency": {
+            "USD": {
+              "debit": "50.00",
+              "credit": "0.00"
+            }
+          },
+          "metal_by_karat": {},
+          "net_base": "50.00"
+        },
+        {
+          "account_id": "MAKING_CHARGE_REVENUE",
+          "code": "713000",
+          "name": "Making-Charge Revenue",
+          "type": "INCOME",
+          "system_key": "MAKING_CHARGE_REVENUE",
+          "base_debit": "0.00",
+          "base_credit": "27.00",
+          "money_by_currency": {
+            "USD": {
+              "debit": "0.00",
+              "credit": "27.00"
+            }
+          },
+          "metal_by_karat": {},
+          "net_base": "-27.00"
+        }
+      ],
+      "total_base_debit": "17415.14",
+      "total_base_credit": "17415.14",
+      "balanced": true,
+      "metal_by_karat": {
+        "K18": {
+          "debit_grams": "11.000",
+          "credit_grams": "11.000"
+        },
+        "K21": {
+          "debit_grams": "85.000",
+          "credit_grams": "85.000"
+        },
+        "K22": {
+          "debit_grams": "8.000",
+          "credit_grams": "8.000"
+        },
+        "K24": {
+          "debit_grams": "90.206",
+          "credit_grams": "90.206"
+        }
+      },
+      "metal_balanced": true
+    }
+  }
+}

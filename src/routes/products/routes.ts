@@ -9,10 +9,10 @@ import { INVENTORY_EVENT, appendInventoryEvent } from '../../core/inventory-ledg
 import { nextItemCode } from '../../core/item-code.js';
 import { parseKarat } from '../../core/karat.js';
 import { pgError } from '../../core/pg-error.js';
-import type { Db, Tx } from '../../db/client.js';
+import { readSnapshot, type Db, type Tx } from '../../db/client.js';
 import { products } from '../../db/schema.js';
 import { signedIn, type AuthHooks } from '../../plugins/auth.js';
-import { escapeLike, pageOffset, queryBool, queryInt, readSnapshot } from '../query.js';
+import { escapeLike, pageOffset, queryBool, queryInt } from '../query.js';
 import { PRODUCT_DECIMALS, productCreateBody, productOut, productParams, productUpdateBody, type ProductCreate, type ProductUpdate } from './schemas.js';
 
 const NOT_FOUND = 'Product not found';

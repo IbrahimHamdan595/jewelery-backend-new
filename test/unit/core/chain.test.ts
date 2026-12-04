@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { entryHash, GENESIS, type CanonicalValue } from '../../../src/core/canonical.js';
-import { chainEnd, rehash, stampOrRaw, verifyByLinks, type ChainRow } from '../../../src/core/chain.js';
+import { chainEnd, chainReport, rehash, stampOrRaw, verifyByLinks, type ChainRow } from '../../../src/core/chain.js';
 
 function build(n: number): ChainRow[] {
   const rows: ChainRow[] = [];
@@ -85,6 +85,13 @@ describe('verifyByLinks', () => {
     expect(verifyByLinks([...rows, c, d], { latestEntryHash: 'x', rowCount: 4 })).toEqual({ ok: false, reason: 'broken_link', rowId: 'c' });
   });
 
+  it('a cycle after a good prefix: the walked rows are reached, so the first row of the cycle is named, not a good row', () => {
+    const [r0, r1] = build(2) as [ChainRow, ChainRow];
+    const c1: ChainRow = { id: 'c1', prevHash: 'hc2', entryHash: 'hc1', fields: {} };
+    const c2: ChainRow = { id: 'c2', prevHash: 'hc1', entryHash: 'hc2', fields: {} };
+    expect(verifyByLinks([r1, r0, c1, c2], { latestEntryHash: 'x', rowCount: 4 })).toEqual({ ok: false, reason: 'broken_link', rowId: 'c1' });
+  });
+
   it('fields that cannot be hashed give hash_mismatch instead of throwing', () => {
     const rows = build(2);
     rows[1] = { ...rows[1]!, fields: { n: 1.5 } };
@@ -144,5 +151,78 @@ describe('chainEnd', () => {
 
   it('a loop back to GENESIS does not hang', () => {
     expect(chainEnd([{ id: 'a', prevHash: GENESIS, entryHash: GENESIS, fields: {} }])).toBe(GENESIS);
+  });
+});
+
+describe('chainReport', () => {
+  const hashOf = (r: ChainRow) => r.entryHash;
+  it('empty', () => {
+    expect(chainReport([], { latestEntryHash: GENESIS, rowCount: 0 })).toEqual({
+      status: 'empty',
+      total_rows: 0,
+      first_break: null,
+      head_row_count: 0,
+      head_latest_hash: GENESIS,
+      computed_latest_hash: GENESIS,
+      head_matches: true,
+    });
+  });
+
+  it('intact', () => {
+    const rows = build(3);
+    expect(chainReport(rows, headOf(rows))).toEqual({
+      status: 'intact',
+      total_rows: 3,
+      first_break: null,
+      head_row_count: 3,
+      head_latest_hash: hashOf(rows[2]!),
+      computed_latest_hash: hashOf(rows[2]!),
+      head_matches: true,
+    });
+  });
+
+  it('broken link: expected_prev_hash is the chain end the walk reached', () => {
+    const rows = build(4);
+    const cut = [rows[0]!, rows[1]!, rows[3]!];
+    const r = chainReport(cut, headOf(rows));
+    expect(r.status).toBe('broken');
+    expect(r.first_break).toEqual({
+      id: 'r3',
+      expected_prev_hash: rows[1]!.entryHash,
+      actual_prev_hash: rows[2]!.entryHash,
+      expected_entry_hash: rehash(rows[3]!),
+      actual_entry_hash: rows[3]!.entryHash,
+    });
+    expect(r.computed_latest_hash).toBe(rows[1]!.entryHash);
+    expect(r.head_matches).toBe(false);
+  });
+
+  it('tampered row: expected_entry_hash is the rehash, not the stored hash', () => {
+    const rows = build(3);
+    const bad = rows.map((r) => (r.id === 'r1' ? { ...r, fields: { n: 99 } } : r));
+    const r = chainReport(bad, headOf(rows));
+    expect(r.status).toBe('broken');
+    expect(r.first_break).toEqual({
+      id: 'r1',
+      expected_prev_hash: rows[1]!.prevHash,
+      actual_prev_hash: rows[1]!.prevHash,
+      expected_entry_hash: rehash(bad[1]!),
+      actual_entry_hash: rows[1]!.entryHash,
+    });
+    expect(r.first_break?.expected_entry_hash).not.toBe(rows[1]!.entryHash);
+  });
+
+  it('a head that disagrees leaves the status intact and head_matches false', () => {
+    const rows = build(3);
+    const r = chainReport(rows, { latestEntryHash: rows[1]!.entryHash, rowCount: 2 });
+    expect(r.status).toBe('intact');
+    expect(r.first_break).toBeNull();
+    expect(r.head_matches).toBe(false);
+    expect(r.head_row_count).toBe(2);
+  });
+
+  it('a head with the right hash and a wrong count also mismatches', () => {
+    const rows = build(3);
+    expect(chainReport(rows, { latestEntryHash: rows[2]!.entryHash, rowCount: 7 }).head_matches).toBe(false);
   });
 });

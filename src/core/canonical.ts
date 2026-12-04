@@ -5,7 +5,7 @@ export type CanonicalValue = null | boolean | string | number | CanonicalValue[]
 export const GENESIS = 'GENESIS';
 
 // Unicode code point order (UTF-16 default order differs outside the BMP)
-function compareCodePoints(a: string, b: string): number {
+export function compareCodePoints(a: string, b: string): number {
   const x = [...a];
   const y = [...b];
   for (let i = 0; i < Math.min(x.length, y.length); i++) {

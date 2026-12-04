@@ -141,4 +141,16 @@ describe('toPydantic: boolean and enum', () => {
     });
     expect(toPydantic({ code: 'invalid_value', values: ['A'] }, fallback, 'x').msg).toBe("Input should be 'A'");
   });
+
+  it('a missing required enum field reads missing, not enum', () => {
+    expect(toPydantic({ code: 'invalid_value', values: ['A', 'B'] }, fallback, undefined).type).toBe('missing');
+  });
+});
+
+describe('toPydantic: list', () => {
+  it('a non-array where a list is expected reads list_type', () => {
+    const fallback = { type: 'zod_code', msg: 'Zod message' };
+    expect(toPydantic({ code: 'invalid_type', expected: 'array' }, fallback, 'x')).toEqual({ type: 'list_type', msg: 'Input should be a valid list' });
+    expect(toPydantic({ code: 'invalid_type', expected: 'array' }, fallback, undefined).type).toBe('missing');
+  });
 });

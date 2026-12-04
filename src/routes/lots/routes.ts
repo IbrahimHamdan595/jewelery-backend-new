@@ -7,10 +7,10 @@ import { newId } from '../../core/ids.js';
 import { INVENTORY_EVENT, appendInventoryEvent } from '../../core/inventory-ledger.js';
 import { parseKarat } from '../../core/karat.js';
 import { Dec, roundHalfEven } from '../../core/money.js';
-import type { Db } from '../../db/client.js';
+import { readSnapshot, type Db } from '../../db/client.js';
 import { goldLots } from '../../db/schema.js';
 import { signedIn, type AuthHooks } from '../../plugins/auth.js';
-import { pageOffset, queryBool, queryInt, readSnapshot } from '../query.js';
+import { pageOffset, queryBool, queryInt } from '../query.js';
 import { API_LOT_SOURCES, lotCreateBody, lotOut, lotParams, lotUpdateBody, parseLotSource } from './schemas.js';
 
 const NOT_FOUND = 'Lot not found';

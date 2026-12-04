@@ -42,5 +42,12 @@ To try it without a bucket, run `npx tsx tools/ref/s3-stub.ts` (port 8098, bucke
 - During a sustained database outage the poller cannot claim its lease, so no Discord alert is sent (Python alerted after N failures, quoting the database error).
 - After a restart inside the interval, the next poll can come up to one interval late; the rate may show `is_stale` meanwhile (`market_closed` is not reached).
 
+## Opening balances
+
+- `POST /api/accounting/opening-balances` (admin) posts one OPENING entry from what is on hand: lots at the cost of the grams left, products at their tracked cost, and coins, ounces and untracked products at `gold_rate_24k` (required in the body when any are on hand). A second one answers 409 until the first is reversed.
+- A supplier credit (a negative supplier balance) is booked on the debit side of AP or Metal AP.
+- Cash lines refuse negative amounts, so an overdrawn bank at opening is posted as a manual entry after the OPENING.
+- To correct an opening, reverse it (dated today) and post a new one; a re-opening dated before the reversal counts both openings for the days in between.
+
 Tests need a
 Postgres server at `TEST_DATABASE_ADMIN_URL` (local host only); they create and drop throwaway databases.

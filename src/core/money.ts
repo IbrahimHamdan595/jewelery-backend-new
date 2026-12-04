@@ -32,3 +32,6 @@ export function money(x: DecInput): string {
   const r = roundHalfUp(x, 2);
   return r.isZero() ? '0.00' : r.toFixed(2);
 }
+
+/** A half-even quantize printed at `scale` (a GL amount; decimal.js never prints -0.00). */
+export const fixedHalfEven = (x: DecInput, scale: number): string => roundHalfEven(x, scale).toFixed(scale);

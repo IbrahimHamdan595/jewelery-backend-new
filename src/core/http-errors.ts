@@ -95,6 +95,7 @@ export type Wording = { type: string; msg: string; ctx?: Record<string, unknown>
 export const MISSING: Wording = { type: 'missing', msg: 'Field required' };
 const BY_EXPECTED = new Map<string | undefined, Wording>([
   ['boolean', { type: 'bool_type', msg: 'Input should be a valid boolean' }],
+  ['array', { type: 'list_type', msg: 'Input should be a valid list' }],
   ['string', { type: 'string_type', msg: 'Input should be a valid string' }],
   // only a whole body gets here in Phase 2 (FastAPI's words for it); a nested model would be Pydantic's model_type
   ['object', { type: 'model_attributes_type', msg: 'Input should be a valid dictionary or object to extract fields from' }],
@@ -125,7 +126,7 @@ function enumWording(values: readonly unknown[]): Wording {
 export function toPydantic(issue: IssueInfo | undefined, fallback: Wording, raw: unknown): Wording {
   if (!issue) return fallback;
   if (issue.code === 'invalid_type') return typeWording(issue, fallback, raw);
-  if (issue.code === 'invalid_value' && issue.values) return enumWording(issue.values);
+  if (issue.code === 'invalid_value' && issue.values) return raw === undefined ? MISSING : enumWording(issue.values);
   if (issue.code === 'invalid_format' && issue.format === 'email') {
     const reason = emailReason(raw);
     return { type: 'value_error', msg: `value is not a valid email address: ${reason}`, ctx: { reason } };

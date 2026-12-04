@@ -4,10 +4,10 @@ import { z } from 'zod';
 import { verifyAuthAuditChain } from '../../core/auth-audit.js';
 import { isoformat } from '../../core/datetime-out.js';
 import { textField } from '../../core/fields.js';
-import type { Db } from '../../db/client.js';
+import { readSnapshot, type Db } from '../../db/client.js';
 import { authAuditLog } from '../../db/schema.js';
 import type { AuthHooks } from '../../plugins/auth.js';
-import { pageOffset, queryDatetime, queryInt, readSnapshot } from '../query.js';
+import { pageOffset, queryDatetime, queryInt } from '../query.js';
 
 /** Python's list_auth_audit parameters, in its order (which is the order of the 422 items). */
 const listQuery = z.object({

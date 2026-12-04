@@ -64,6 +64,13 @@
       "when": 1796286833195,
       "tag": "0008_catalog_scale",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796318913596,
+      "tag": "0009_gl_entries_occurred_at",
+      "breakpoints": true
     }
   ]
 }

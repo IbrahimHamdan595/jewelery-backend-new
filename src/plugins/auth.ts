@@ -32,6 +32,8 @@ export type AuthHooks = {
   requireUser(req: FastifyRequest): Promise<void>;
   /** preValidation hook: requireUser, then 403 unless the user is an ADMIN. */
   requireAdmin(req: FastifyRequest): Promise<void>;
+  /** preValidation hook: requireUser, then 403 unless the user is an ADMIN or an ACCOUNTANT. */
+  requireAccounting(req: FastifyRequest): Promise<void>;
   /** The session's user, or null when there is no live session. Never answers 401. */
   sessionUser(req: FastifyRequest): Promise<User | null>;
 };
@@ -58,6 +60,10 @@ export function authHooks(db: Db, jwt: Jwt): AuthHooks {
     async requireAdmin(req) {
       req.user = await currentUser(req);
       if (req.user.role !== 'ADMIN') throw new HttpError(403, 'Admin access required');
+    },
+    async requireAccounting(req) {
+      req.user = await currentUser(req);
+      if (req.user.role !== 'ADMIN' && req.user.role !== 'ACCOUNTANT') throw new HttpError(403, 'Accounting access required');
     },
     sessionUser: (req) =>
       currentUser(req).catch((e: unknown) => {

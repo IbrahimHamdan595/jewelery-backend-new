@@ -1,7 +1,9 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import type { FastifyInstance } from 'fastify';
 import pg from 'pg';
+import { expect } from 'vitest';
 import { hashPassword } from '../../src/core/password.js';
 import type { Db } from '../../src/db/client.js';
 import { users } from '../../src/db/schema.js';
@@ -94,12 +96,13 @@ export const nullInputs = (r: RecordedResponse): RecordedResponse => {
 // Starlette sends an empty 204 with a JSON content type; Node sends none, as HTTP says a 204 has no content
 export const noContentType = (r: RecordedResponse): RecordedResponse => ({ ...r, contentType: '' });
 
-// Pydantic's 422 as Node words it
-export const node422 = (field: string, type: string, msg: string, input: unknown, ctx?: Record<string, unknown>) => (): RecordedResponse => ({
-  status: 422,
-  contentType: 'application/json',
-  body: { detail: [{ type, loc: ['body', field], msg, input, ...(ctx ? { ctx } : {}) }] },
-});
+// Pydantic's 422 as Node words it; a string is a body field, an array the whole loc (['body', 'lines', 0, 'money_debit'])
+export const node422 =
+  (field: string | (string | number)[], type: string, msg: string, input: unknown, ctx?: Record<string, unknown>) => (): RecordedResponse => ({
+    status: 422,
+    contentType: 'application/json',
+    body: { detail: [{ type, loc: typeof field === 'string' ? ['body', field] : field, msg, input, ...(ctx ? { ctx } : {}) }] },
+  });
 
 /** The reference's own three users (reset-ref.sql): ids, emails, names, roles, is_active and created_at, with the hash of Reference-Pass-2026. */
 export async function seedReferenceUsers(db: Db): Promise<void> {
@@ -121,5 +124,19 @@ export async function runSqlFile(url: string, path: string): Promise<void> {
     await client.query(await readFile(path, 'utf8'));
   } finally {
     await client.end();
+  }
+}
+
+// A register row must point at a real test line (it/test/describe, an it.each call, or a case row), not a comment and not skipped
+const PINNING_LINE = /\b(it|test|describe)(\.each\(.*\))?\(|^\s*\[/;
+const SKIPPED = /\.(skip\w*|todo|fails|runIf)/;
+
+/** Asserts every register entry is pinned by a file that exists, holding each named test on a live (not skipped) line. */
+export function expectPinned(register: { why: string; pinnedBy: string; tests: string[] }[]): void {
+  for (const d of register) {
+    expect(existsSync(d.pinnedBy), d.pinnedBy).toBe(true);
+    expect(d.tests.length, d.why).toBeGreaterThan(0);
+    const lines = readFileSync(d.pinnedBy, 'utf8').split('\n');
+    for (const t of d.tests) expect(lines.some((l) => l.includes(t) && PINNING_LINE.test(l) && !SKIPPED.test(l)), `${d.pinnedBy}: ${t}`).toBe(true);
   }
 }

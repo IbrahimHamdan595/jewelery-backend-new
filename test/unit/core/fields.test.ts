@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { decimalString, emailField, httpUrlField, instantField, INT4_MAX, intField, maxChars, minChars, parseInstant, passwordField, textField } from '../../../src/core/fields.js';
+import { dateField, decimalString, emailField, httpUrlField, instantField, INT4_MAX, intField, maxChars, minChars, parseInstant, passwordField, textField } from '../../../src/core/fields.js';
 
 const vat = { precision: 5, scale: 2, ge: 0, le: 100 };
 const money = { precision: 10, scale: 2 };
@@ -229,5 +229,69 @@ describe('httpUrlField', () => {
 
   it('a non-string is refused', () => {
     expect(httpUrlField.safeParse(5).success).toBe(false);
+  });
+});
+
+describe('dateField', () => {
+  it.each(['2026-11-15', '2024-02-29', '0004-02-29', '0001-01-01', '9999-12-31'])('accepts %s', (v) => {
+    expect(dateField.parse(v)).toBe(v);
+  });
+  const date = (error: string) => ({ type: 'date_from_datetime_parsing', ctx: { error } });
+  it.each([
+    ['abc', date('input is too short')],
+    ['2026-11-1', date('input is too short')],
+    ['2026-13-01', date('month value is outside expected range of 1-12')],
+    ['2026-00-10', date('month value is outside expected range of 1-12')],
+    ['2026-02-29', date('day value is outside expected range')],
+    ['2026-04-31', date('day value is outside expected range')],
+    ['2026-04-00', date('day value is outside expected range')],
+    ['0100-02-29', date('day value is outside expected range')],
+    ['2026/11/15', date('invalid date format')],
+    // Pydantic accepts a midnight datetime for a date field; Node refuses it (a planned difference, R5)
+    ['2026-11-15T00:00:00', date('invalid date format')],
+    ['2026-11-15\n', date('invalid date format')],
+    ['ééééé', date('invalid date format')], // 5 characters, 10 UTF-8 bytes: Pydantic counts bytes, so not too short
+    ['1699920000', date('invalid date format')], // numeric strings are timestamps in Pydantic (R5)
+    ['0000-13-01', date('month value is outside expected range of 1-12')],
+    ['0000-00-00', date('month value is outside expected range of 1-12')],
+    ['0000-02-30', date('day value is outside expected range')],
+  ])('refuses %j', (input, pydantic) => {
+    const got = issueOf(dateField, input);
+    expect(got.pydantic).toEqual(pydantic);
+    expect(got.message).toBe(`Input should be a valid date or datetime, ${pydantic.ctx.error}`);
+  });
+  it('year 0 is date_parsing, not a Postgres 500 (R4)', () => {
+    expect(issueOf(dateField, '0000-01-01')).toEqual({
+      message: 'Input should be a valid date in the format YYYY-MM-DD, year 0 is out of range',
+      pydantic: { type: 'date_parsing', ctx: { error: 'year 0 is out of range' } },
+    });
+  });
+  it('year 0 with a real calendar day is the year-0 body, leap day included', () => {
+    for (const v of ['0000-01-01', '0000-02-29']) expect(issueOf(dateField, v).pydantic).toEqual({ type: 'date_parsing', ctx: { error: 'year 0 is out of range' } });
+  });
+  it.each([5, 1_700_000_000, 86400.5, true, null, {}])('a non-string %j is date_type (integer timestamps refused, R5)', (v) => {
+    expect(issueOf(dateField, v)).toEqual({ message: 'Input should be a valid date', pydantic: { type: 'date_type' } });
+  });
+  it('undefined is missing', () => {
+    expect(issueOf(dateField, undefined)).toEqual({ message: 'Field required', pydantic: { type: 'missing' } });
+  });
+});
+
+describe('decimalString minusZero refuse', () => {
+  const rule = { precision: 18, scale: 2, ge: 0, minusZero: 'refuse' as const };
+  it.each(['-0', '-0.00', '-.0', -0, '-0.004', -0.004])('refuses %j', (v) => {
+    expect(issueOf(decimalString(rule), v)).toEqual({
+      message: 'Input should be greater than or equal to 0',
+      pydantic: { type: 'greater_than_equal', ctx: { ge: 0 } },
+    });
+  });
+  it('still takes a plain zero, and refuses -0.01 on the bound', () => {
+    expect(decimalString(rule).parse('0')).toBe('0.00');
+    expect(decimalString(rule).parse(0)).toBe('0.00');
+    expect(issueOf(decimalString(rule), '-0.01').pydantic).toEqual({ type: 'greater_than_equal', ctx: { ge: 0 } });
+  });
+  it('without the flag "-0" is still "0.00"', () => {
+    expect(decimalString({ precision: 18, scale: 2, ge: 0 }).parse('-0')).toBe('0.00');
+    expect(decimalString({ precision: 18, scale: 2 }).parse(-0)).toBe('0.00');
   });
 });

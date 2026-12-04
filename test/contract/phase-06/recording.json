@@ -1,0 +1,4472 @@
+{
+  "phase": "phase-06",
+  "recordedAt": "2026-12-04T12:35:06.045Z",
+  "steps": [
+    {
+      "name": "tb-without-session",
+      "request": {
+        "name": "tb-without-session",
+        "method": "GET",
+        "path": "/api/accounting/trial-balance?as_of=2026-11-30",
+        "cookies": "none"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "login-cashier",
+      "request": {
+        "name": "login-cashier",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.30"
+        },
+        "body": {
+          "email": "cashier@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_cashier_000000000000000000001",
+            "email": "cashier@example.com",
+            "name": "Cashier",
+            "role": "CASHIER",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "accounts-as-cashier",
+      "request": {
+        "name": "accounts-as-cashier",
+        "method": "GET",
+        "path": "/api/accounting/accounts"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Accounting access required"
+        }
+      }
+    },
+    {
+      "name": "seed-coa-as-cashier",
+      "request": {
+        "name": "seed-coa-as-cashier",
+        "method": "POST",
+        "path": "/api/accounting/seed-coa"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "login-accountant",
+      "request": {
+        "name": "login-accountant",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.31"
+        },
+        "body": {
+          "email": "accountant@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_accountant_00000000000000001",
+            "email": "accountant@example.com",
+            "name": "Accountant",
+            "role": "ACCOUNTANT",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "accounts-as-accountant",
+      "request": {
+        "name": "accounts-as-accountant",
+        "method": "GET",
+        "path": "/api/accounting/accounts"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_acct_till",
+              "code": "900001",
+              "name": "Contract Till",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_sales",
+              "code": "900002",
+              "name": "Contract Sales",
+              "type": "INCOME",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_rent",
+              "code": "900003",
+              "name": "Contract Rent",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_gold",
+              "code": "900004",
+              "name": "Contract Gold",
+              "type": "ASSET",
+              "denomination": "DUAL",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_gold_eq",
+              "code": "900005",
+              "name": "Contract Gold Equity",
+              "type": "EQUITY",
+              "denomination": "DUAL",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_bar",
+              "code": "900006",
+              "name": "Contract Bars",
+              "type": "ASSET",
+              "denomination": "METAL",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": null,
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_old",
+              "code": "900007",
+              "name": "Contract Closed Account",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "seed-coa-as-accountant",
+      "request": {
+        "name": "seed-coa-as-accountant",
+        "method": "POST",
+        "path": "/api/accounting/seed-coa"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "period-open-as-accountant",
+      "request": {
+        "name": "period-open-as-accountant",
+        "method": "POST",
+        "path": "/api/accounting/periods",
+        "body": {
+          "year": 2026,
+          "period_no": 10
+        }
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "period-close-as-accountant",
+      "request": {
+        "name": "period-close-as-accountant",
+        "method": "POST",
+        "path": "/api/accounting/periods/ref_period_202611/close"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "close-year-as-accountant",
+      "request": {
+        "name": "close-year-as-accountant",
+        "method": "POST",
+        "path": "/api/accounting/periods/close-year",
+        "body": {
+          "year": 2025
+        }
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "opening-as-accountant",
+      "request": {
+        "name": "opening-as-accountant",
+        "method": "POST",
+        "path": "/api/accounting/opening-balances",
+        "body": {
+          "as_of": "2026-11-01",
+          "cash_lines": []
+        }
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "tax-seed-as-accountant",
+      "request": {
+        "name": "tax-seed-as-accountant",
+        "method": "POST",
+        "path": "/api/accounting/tax/seed-codes"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "created": 3
+        }
+      }
+    },
+    {
+      "name": "login-admin",
+      "request": {
+        "name": "login-admin",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.32"
+        },
+        "body": {
+          "email": "owner@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_admin_0000000000000000000001",
+            "email": "owner@example.com",
+            "name": "Store Owner",
+            "role": "ADMIN",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seed-coa",
+      "request": {
+        "name": "seed-coa",
+        "method": "POST",
+        "path": "/api/accounting/seed-coa"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "created": 67
+        }
+      }
+    },
+    {
+      "name": "seed-coa-again",
+      "request": {
+        "name": "seed-coa-again",
+        "method": "POST",
+        "path": "/api/accounting/seed-coa"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "created": 0
+        }
+      }
+    },
+    {
+      "name": "accounts-list",
+      "request": {
+        "name": "accounts-list",
+        "method": "GET",
+        "path": "/api/accounting/accounts"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "67c72e4ae1a74d908fc48a75ba8cad0f",
+              "code": "101301",
+              "name": "Subscribed Capital",
+              "type": "EQUITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "CAPITAL",
+              "is_active": true
+            },
+            {
+              "id": "55cae0b5f05a4019a90e05199be1dffe",
+              "code": "101401",
+              "name": "Retained Earnings",
+              "type": "EQUITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "RETAINED_EARNINGS",
+              "is_active": true
+            },
+            {
+              "id": "0d83a0c1815a4233a9ed26d92b03953c",
+              "code": "101901",
+              "name": "Opening Balance Equity",
+              "type": "EQUITY",
+              "denomination": "DUAL",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "OPENING_BALANCE_EQUITY",
+              "is_active": true
+            },
+            {
+              "id": "bd09937724aa4584af8ea5fc18fe7b71",
+              "code": "111001",
+              "name": "Legal Reserve",
+              "type": "EQUITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "LEGAL_RESERVE",
+              "is_active": true
+            },
+            {
+              "id": "0181da33daf247d88ba8176ad854e428",
+              "code": "121001",
+              "name": "Profit Brought Forward",
+              "type": "EQUITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "PROFIT_BROUGHT_FORWARD",
+              "is_active": true
+            },
+            {
+              "id": "cbd0b2501d4b4dafa5a21ee710d09e19",
+              "code": "125001",
+              "name": "Losses Brought Forward",
+              "type": "EQUITY",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "LOSS_BROUGHT_FORWARD",
+              "is_active": true
+            },
+            {
+              "id": "0aef408995ef4a7899091449674b1c3a",
+              "code": "225101",
+              "name": "Transportation Equipment",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_VEHICLES",
+              "is_active": true
+            },
+            {
+              "id": "4d0eccbffd214f2a930bbd4639d9c8b3",
+              "code": "226101",
+              "name": "General Installations",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_INSTALLATIONS",
+              "is_active": true
+            },
+            {
+              "id": "c14f79a9d55c442a9313594c2f382da4",
+              "code": "226211",
+              "name": "Office & Computer Equipment",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_OFFICE_EQUIPMENT",
+              "is_active": true
+            },
+            {
+              "id": "c3956c615bdb40d1a381c107e72d3243",
+              "code": "226221",
+              "name": "Computer Equipment & Programs",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_COMPUTER",
+              "is_active": true
+            },
+            {
+              "id": "80fa58c0c7004f0b873fcd53bc9fd54d",
+              "code": "226311",
+              "name": "Furniture & Fixtures",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_FURNITURE",
+              "is_active": true
+            },
+            {
+              "id": "428be56d15c349c5843087c2e656adb2",
+              "code": "259001",
+              "name": "Deposits Paid",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "DEPOSITS_PAID",
+              "is_active": true
+            },
+            {
+              "id": "9d3123564b9f49faaf75ae4b72e256a5",
+              "code": "282521",
+              "name": "Accum. Dep - Vehicles",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_ACCUM_DEP_VEHICLES",
+              "is_active": true
+            },
+            {
+              "id": "81168a7678a34f249e32d9c1a755fce6",
+              "code": "282611",
+              "name": "Accum. Dep - Installations",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_ACCUM_DEP_INSTALLATIONS",
+              "is_active": true
+            },
+            {
+              "id": "76b13c261b69403daf45841d17a4e8d3",
+              "code": "282621",
+              "name": "Accum. Dep - Office Equipment",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_ACCUM_DEP_OFFICE",
+              "is_active": true
+            },
+            {
+              "id": "83d4bfe739e54d29be3d07fd9ceb1ba7",
+              "code": "282622",
+              "name": "Accum. Dep - Computer",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_ACCUM_DEP_COMPUTER",
+              "is_active": true
+            },
+            {
+              "id": "d873378399fd454ebfc5851fb6cf2cb4",
+              "code": "282631",
+              "name": "Accum. Dep - Furniture",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_ACCUM_DEP_FURNITURE",
+              "is_active": true
+            },
+            {
+              "id": "5cb559365bf2460faf725655e6938da4",
+              "code": "370011",
+              "name": "Metal Inventory",
+              "type": "ASSET",
+              "denomination": "DUAL",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "METAL_INVENTORY",
+              "is_active": true
+            },
+            {
+              "id": "b9b7d1e8d325422fb249033561d5115c",
+              "code": "370012",
+              "name": "Product Inventory",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "PRODUCT_INVENTORY",
+              "is_active": true
+            },
+            {
+              "id": "598c01dc2e814ee3903124bf73a6ed88",
+              "code": "370013",
+              "name": "Stone Inventory",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "STONE_INVENTORY",
+              "is_active": true
+            },
+            {
+              "id": "0bfd0d945485459ab79cfe288d9870f3",
+              "code": "370019",
+              "name": "Metal Clearing",
+              "type": "ASSET",
+              "denomination": "DUAL",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "METAL_CLEARING",
+              "is_active": true
+            },
+            {
+              "id": "4d9dcf3f91e7400dba69d1337e406c76",
+              "code": "401101",
+              "name": "Accounts Payable",
+              "type": "LIABILITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "AP",
+              "is_active": true
+            },
+            {
+              "id": "c306d1bfc8a943ada6105bb485521402",
+              "code": "401102",
+              "name": "Metal AP",
+              "type": "LIABILITY",
+              "denomination": "DUAL",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "METAL_AP",
+              "is_active": true
+            },
+            {
+              "id": "d6219b31cc0f408c93eaeef00555a67f",
+              "code": "411111",
+              "name": "Accounts Receivable",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "AR",
+              "is_active": true
+            },
+            {
+              "id": "321a220731914b39b0c4b316e294a0ea",
+              "code": "419101",
+              "name": "Customer Deposits",
+              "type": "LIABILITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "CUSTOMER_DEPOSITS",
+              "is_active": true
+            },
+            {
+              "id": "aa38e55bca1241c48a8dc0888c3c141c",
+              "code": "442611",
+              "name": "VAT Receivable (input)",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "VAT_RECEIVABLE",
+              "is_active": true
+            },
+            {
+              "id": "02e15bc28fa64145a5c129db5ba395f2",
+              "code": "442701",
+              "name": "VAT Payable (output)",
+              "type": "LIABILITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "VAT_PAYABLE",
+              "is_active": true
+            },
+            {
+              "id": "c8d70b3f1982489b8c14cff337fb8650",
+              "code": "461901",
+              "name": "Vendor Payables",
+              "type": "LIABILITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "VENDOR_AP",
+              "is_active": true
+            },
+            {
+              "id": "07e3ae1ecd7f49d9b8d11dc6dd5388fd",
+              "code": "512201",
+              "name": "Bank",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "BANK",
+              "is_active": true
+            },
+            {
+              "id": "9bb2baf8689a4d13a839960f9a697fec",
+              "code": "530001",
+              "name": "Cash (USD)",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "CASH",
+              "is_active": true
+            },
+            {
+              "id": "6711f4f8e76a48a88513942d7cae9bc6",
+              "code": "530002",
+              "name": "Petty Cash",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "CASH_PETTY",
+              "is_active": true
+            },
+            {
+              "id": "08ad247d31174b3d8b2cc29035eee880",
+              "code": "530011",
+              "name": "Cash (LBP)",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "LBP",
+              "system_key": "CASH_LBP",
+              "is_active": true
+            },
+            {
+              "id": "29dd05c79dd34c5d9ffb7d01545a7047",
+              "code": "540005",
+              "name": "Credit Cards (clearing)",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "CREDIT_CARD_CLEARING",
+              "is_active": true
+            },
+            {
+              "id": "269292ab10404a23b5218f2f101ca624",
+              "code": "611701",
+              "name": "Metal COGS",
+              "type": "EXPENSE",
+              "denomination": "DUAL",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "METAL_COGS",
+              "is_active": true
+            },
+            {
+              "id": "c25e204449db4739afd5a60b167ce310",
+              "code": "611702",
+              "name": "Making COGS",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "MAKING_COGS",
+              "is_active": true
+            },
+            {
+              "id": "283bbc092fce42279e1795d624b748e8",
+              "code": "611703",
+              "name": "Stone COGS",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "STONE_COGS",
+              "is_active": true
+            },
+            {
+              "id": "100925bb699e4214b05ab25bf56dfa49",
+              "code": "626111",
+              "name": "Delivery/Transport on Sales",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FREIGHT_OUT_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "15778e21e26a4eef9f0f6266fa729334",
+              "code": "626151",
+              "name": "Telephone & Telecom",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "TELECOM_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "27b8d846b04f470d9fad299b9ebe9a9d",
+              "code": "626310",
+              "name": "Rent Expense",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "RENT_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "ed727c46fbb44db09f6c6d745e4838a3",
+              "code": "626330",
+              "name": "Water",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "WATER_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "de45097bc8f843b1a9f1c3f78dcb41b9",
+              "code": "626340",
+              "name": "Utilities Expense",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "UTILITIES_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "28c4d76d2cc74197a4c55e5f7314b6ae",
+              "code": "626530",
+              "name": "Professional Fees",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "PROFESSIONAL_FEES_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "16128add0ea14bc6bd0b43a6bd703f52",
+              "code": "626800",
+              "name": "Insurance",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "INSURANCE_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "363ccf690dcb49f1b61bc0ae1ab3c844",
+              "code": "626910",
+              "name": "Medical Care",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "MEDICAL_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "2a1d032b19784cec9b383261a0571fea",
+              "code": "626930",
+              "name": "Marketing Expense",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "MARKETING_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "de59d84180c7474c9db3e7207e3fb789",
+              "code": "626940",
+              "name": "Office Supplies",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "OFFICE_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "f4651ae54f2b40c381c6de901852c371",
+              "code": "626991",
+              "name": "Miscellaneous Expense",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "MISC_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "ad7a842155be4f6ea3b17e7b33cfbf84",
+              "code": "631100",
+              "name": "Salaries Expense",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "SALARIES_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "7d910999a5ad40bfa17e414d194adc93",
+              "code": "642000",
+              "name": "Municipality Taxes",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "MUNICIPALITY_TAX_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "85fc3424b44542b89f19e9180229b14e",
+              "code": "643000",
+              "name": "VAT Non-Recoverable",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "VAT_NONRECOVERABLE_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "614b53e94b624a43af0a53eccb319cef",
+              "code": "644000",
+              "name": "Registration Fees",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "REGISTRATION_FEES_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "693cc86dd37a4e37bca0cdc16e337503",
+              "code": "645801",
+              "name": "Tax Penalties & Interest",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "TAX_PENALTIES_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "7da573f181564326bf6c5bf424cef2f2",
+              "code": "651251",
+              "name": "Depreciation - Vehicles",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "DEP_EXPENSE_VEHICLES",
+              "is_active": true
+            },
+            {
+              "id": "fd509dfa9f6a4471a4004fd389ce90e5",
+              "code": "651261",
+              "name": "Depreciation - Installations",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "DEP_EXPENSE_INSTALLATIONS",
+              "is_active": true
+            },
+            {
+              "id": "81165a756c2f4c7f9d52ecf9c325cb48",
+              "code": "651262",
+              "name": "Depreciation - Office&Computer",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "DEP_EXPENSE_OFFICE",
+              "is_active": true
+            },
+            {
+              "id": "080d61233bb742abb72156690a41a56d",
+              "code": "651263",
+              "name": "Depreciation - Furniture",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "DEP_EXPENSE_FURNITURE",
+              "is_active": true
+            },
+            {
+              "id": "40d1dcae1b1c4137bd1b93fa70c74117",
+              "code": "655300",
+              "name": "Inventory Adjustment Expense",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "ADJUSTMENT_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "43615062391143dca75ccdd9d7761f5a",
+              "code": "673100",
+              "name": "Interest on Loans",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "INTEREST_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "bb7e4f85e00c49868727fd3a22941c5c",
+              "code": "673900",
+              "name": "Bank Charges",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "BANK_CHARGES_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "14b2ff34f02b4f1992f3be7c5adde07e",
+              "code": "675100",
+              "name": "FX Loss",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FX_LOSS",
+              "is_active": true
+            },
+            {
+              "id": "36c77ca210db4e1d8330bc34da89fa94",
+              "code": "681200",
+              "name": "Net Book Value of Disposed Assets",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_DISPOSAL_NBV",
+              "is_active": true
+            },
+            {
+              "id": "09b198dd4169455a84d059a58374513e",
+              "code": "685110",
+              "name": "Donations",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "DONATIONS_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "64bcd0eb0472452cad7f6da1adffc4b1",
+              "code": "701000",
+              "name": "Sales Revenue",
+              "type": "INCOME",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "SALES_REVENUE",
+              "is_active": true
+            },
+            {
+              "id": "a5733abdfd364aa0a0220d1137b5b8c0",
+              "code": "709000",
+              "name": "Discounts Allowed",
+              "type": "INCOME",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "SALES_DISCOUNTS",
+              "is_active": true
+            },
+            {
+              "id": "dff7527890e14c0895aae670e0aacc5e",
+              "code": "713000",
+              "name": "Making-Charge Revenue",
+              "type": "INCOME",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "MAKING_CHARGE_REVENUE",
+              "is_active": true
+            },
+            {
+              "id": "ea453475105c40febb2c766b9a49de6e",
+              "code": "775100",
+              "name": "FX Gain",
+              "type": "INCOME",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FX_GAIN",
+              "is_active": true
+            },
+            {
+              "id": "9805213206cf49aa84d699c505a2a2d2",
+              "code": "781200",
+              "name": "Gain on Asset Disposal",
+              "type": "INCOME",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_DISPOSAL_GAIN",
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_till",
+              "code": "900001",
+              "name": "Contract Till",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_sales",
+              "code": "900002",
+              "name": "Contract Sales",
+              "type": "INCOME",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_rent",
+              "code": "900003",
+              "name": "Contract Rent",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_gold",
+              "code": "900004",
+              "name": "Contract Gold",
+              "type": "ASSET",
+              "denomination": "DUAL",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_gold_eq",
+              "code": "900005",
+              "name": "Contract Gold Equity",
+              "type": "EQUITY",
+              "denomination": "DUAL",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_bar",
+              "code": "900006",
+              "name": "Contract Bars",
+              "type": "ASSET",
+              "denomination": "METAL",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": null,
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_old",
+              "code": "900007",
+              "name": "Contract Closed Account",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "account-create",
+      "request": {
+        "name": "account-create",
+        "method": "POST",
+        "path": "/api/accounting/accounts",
+        "body": {
+          "code": "900010",
+          "name": "Contract Petty",
+          "type": "ASSET",
+          "normal_balance": "DEBIT"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "0d674c47da8040ca997790d76acc1c19",
+          "code": "900010",
+          "name": "Contract Petty",
+          "type": "ASSET",
+          "denomination": "MONEY",
+          "normal_balance": "DEBIT",
+          "parent_id": null,
+          "currency": "USD",
+          "system_key": null,
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "account-create-duplicate-code",
+      "request": {
+        "name": "account-create-duplicate-code",
+        "method": "POST",
+        "path": "/api/accounting/accounts",
+        "body": {
+          "code": "900010",
+          "name": "Again",
+          "type": "ASSET",
+          "normal_balance": "DEBIT"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "account-create-bad-type",
+      "request": {
+        "name": "account-create-bad-type",
+        "method": "POST",
+        "path": "/api/accounting/accounts",
+        "body": {
+          "code": "900011",
+          "name": "X",
+          "type": "ASSETS",
+          "normal_balance": "DEBIT"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "account-rename",
+      "request": {
+        "name": "account-rename",
+        "method": "PATCH",
+        "path": "/api/accounting/accounts/ref_acct_till",
+        "body": {
+          "name": "Contract Drawer"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_acct_till",
+          "code": "900001",
+          "name": "Contract Drawer",
+          "type": "ASSET",
+          "denomination": "MONEY",
+          "normal_balance": "DEBIT",
+          "parent_id": null,
+          "currency": "USD",
+          "system_key": null,
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "account-parent",
+      "request": {
+        "name": "account-parent",
+        "method": "PATCH",
+        "path": "/api/accounting/accounts/ref_acct_bar",
+        "body": {
+          "parent_id": "ref_acct_gold"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_acct_bar",
+          "code": "900006",
+          "name": "Contract Bars",
+          "type": "ASSET",
+          "denomination": "METAL",
+          "normal_balance": "DEBIT",
+          "parent_id": "ref_acct_gold",
+          "currency": null,
+          "system_key": null,
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "account-deactivate",
+      "request": {
+        "name": "account-deactivate",
+        "method": "PATCH",
+        "path": "/api/accounting/accounts/ref_acct_rent",
+        "body": {
+          "is_active": false
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_acct_rent",
+          "code": "900003",
+          "name": "Contract Rent",
+          "type": "EXPENSE",
+          "denomination": "MONEY",
+          "normal_balance": "DEBIT",
+          "parent_id": null,
+          "currency": "USD",
+          "system_key": null,
+          "is_active": false
+        }
+      }
+    },
+    {
+      "name": "account-reactivate",
+      "request": {
+        "name": "account-reactivate",
+        "method": "PATCH",
+        "path": "/api/accounting/accounts/ref_acct_rent",
+        "body": {
+          "is_active": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_acct_rent",
+          "code": "900003",
+          "name": "Contract Rent",
+          "type": "EXPENSE",
+          "denomination": "MONEY",
+          "normal_balance": "DEBIT",
+          "parent_id": null,
+          "currency": "USD",
+          "system_key": null,
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "account-update-unknown",
+      "request": {
+        "name": "account-update-unknown",
+        "method": "PATCH",
+        "path": "/api/accounting/accounts/no-such-account",
+        "body": {
+          "name": "X"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Account not found"
+        }
+      }
+    },
+    {
+      "name": "periods-list",
+      "request": {
+        "name": "periods-list",
+        "method": "GET",
+        "path": "/api/accounting/periods"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_period_202512",
+              "year": 2025,
+              "period_no": 12,
+              "status": "OPEN",
+              "closed_at": null
+            },
+            {
+              "id": "ref_period_202611",
+              "year": 2026,
+              "period_no": 11,
+              "status": "OPEN",
+              "closed_at": null
+            },
+            {
+              "id": "ref_period_202612",
+              "year": 2026,
+              "period_no": 12,
+              "status": "OPEN",
+              "closed_at": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "period-open",
+      "request": {
+        "name": "period-open",
+        "method": "POST",
+        "path": "/api/accounting/periods",
+        "body": {
+          "year": 2026,
+          "period_no": 10
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "3c32dd9437fc418fb11d29b4b819420a",
+          "year": 2026,
+          "period_no": 10,
+          "status": "OPEN",
+          "closed_at": null
+        }
+      }
+    },
+    {
+      "name": "period-open-again",
+      "request": {
+        "name": "period-open-again",
+        "method": "POST",
+        "path": "/api/accounting/periods",
+        "body": {
+          "year": 2026,
+          "period_no": 10
+        }
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Period already exists"
+        }
+      }
+    },
+    {
+      "name": "period-open-month-13",
+      "request": {
+        "name": "period-open-month-13",
+        "method": "POST",
+        "path": "/api/accounting/periods",
+        "body": {
+          "year": 2026,
+          "period_no": 13
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "less_than_equal",
+              "loc": [
+                "body",
+                "period_no"
+              ],
+              "msg": "Input should be less than or equal to 12",
+              "input": 13,
+              "ctx": {
+                "le": 12
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "close-readiness",
+      "request": {
+        "name": "close-readiness",
+        "method": "GET",
+        "path": "/api/accounting/periods/close-readiness?year=2026&period_no=11"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "year": 2026,
+          "period_no": 11,
+          "can_close": false,
+          "hard": [
+            {
+              "key": "prior_periods_closed",
+              "ok": false,
+              "detail": "earlier period(s) still open: 2025-12, 2026-10"
+            },
+            {
+              "key": "chain_intact",
+              "ok": true,
+              "detail": "ledger hash chain intact"
+            }
+          ],
+          "soft": [
+            {
+              "key": "unreconciled_bank_lines",
+              "count": 0,
+              "detail": "0 unreconciled bank statement line(s) this month"
+            },
+            {
+              "key": "open_vendor_bills",
+              "count": 0,
+              "detail": "0 open vendor bill(s) dated this month"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "close-readiness-missing",
+      "request": {
+        "name": "close-readiness-missing",
+        "method": "GET",
+        "path": "/api/accounting/periods/close-readiness?year=2026"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "query",
+                "period_no"
+              ],
+              "msg": "Field required",
+              "input": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "close-readiness-month-13",
+      "request": {
+        "name": "close-readiness-month-13",
+        "method": "GET",
+        "path": "/api/accounting/periods/close-readiness?year=2026&period_no=13"
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "period-close-blocked",
+      "request": {
+        "name": "period-close-blocked",
+        "method": "POST",
+        "path": "/api/accounting/periods/ref_period_202611/close"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Cannot close: earlier period(s) still open: 2025-12, 2026-10"
+        }
+      }
+    },
+    {
+      "name": "period-close-unknown",
+      "request": {
+        "name": "period-close-unknown",
+        "method": "POST",
+        "path": "/api/accounting/periods/no-such-period/close"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Period not found"
+        }
+      }
+    },
+    {
+      "name": "period-reopen-unknown",
+      "request": {
+        "name": "period-reopen-unknown",
+        "method": "POST",
+        "path": "/api/accounting/periods/no-such-period/reopen"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Period not found"
+        }
+      }
+    },
+    {
+      "name": "je-list-empty",
+      "request": {
+        "name": "je-list-empty",
+        "method": "GET",
+        "path": "/api/accounting/journal-entries"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [],
+          "total": 0,
+          "page": 1,
+          "page_size": 50
+        }
+      }
+    },
+    {
+      "name": "je-sale-2025",
+      "request": {
+        "name": "je-sale-2025",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2025-12-15",
+          "memo": "Contract sale",
+          "source_type": "MANUAL",
+          "lines": [
+            {
+              "account_id": "ref_acct_till",
+              "money_debit": "1000",
+              "base_debit": "1000"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "money_credit": "1000",
+              "base_credit": "1000"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ef3d96a325284fa49c666edea612e8d6",
+          "entry_no": "JE-20251215-001",
+          "entry_date": "2025-12-15",
+          "period_id": "ref_period_202512",
+          "memo": "Contract sale",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-04T12:35:05.652625Z",
+          "prev_hash": "GENESIS",
+          "entry_hash": "f7158b3ac7c80f2e30143138f1d76127ff8165e4bac54e99c9d752da204b6bd5",
+          "lines": [
+            {
+              "id": "738ab14592f4483bb0265bdea48dd996",
+              "line_no": 0,
+              "account_id": "ref_acct_till",
+              "money_debit": "1000.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "1000.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "67e4bebe1a1a4b61b1306b733de967f5",
+              "line_no": 1,
+              "account_id": "ref_acct_sales",
+              "money_debit": "0.00",
+              "money_credit": "1000.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "1000.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-rent-2025",
+      "request": {
+        "name": "je-rent-2025",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2025-12-20",
+          "memo": "Contract rent",
+          "lines": [
+            {
+              "account_id": "ref_acct_rent",
+              "money_debit": "300",
+              "base_debit": "300"
+            },
+            {
+              "account_id": "ref_acct_till",
+              "money_credit": "300",
+              "base_credit": "300"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "902fd500bdaf47ccb983efb894f37441",
+          "entry_no": "JE-20251220-001",
+          "entry_date": "2025-12-20",
+          "period_id": "ref_period_202512",
+          "memo": "Contract rent",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-04T12:35:05.671298Z",
+          "prev_hash": "f7158b3ac7c80f2e30143138f1d76127ff8165e4bac54e99c9d752da204b6bd5",
+          "entry_hash": "a9eb5d03777aeebaefe235103e2074b1035955ffff0d896f203842f7e032971e",
+          "lines": [
+            {
+              "id": "c7d08bf930d44542948a024ec229b5a0",
+              "line_no": 0,
+              "account_id": "ref_acct_rent",
+              "money_debit": "300.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "300.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "7ea946bb669b4fe2b1c638286df5b109",
+              "line_no": 1,
+              "account_id": "ref_acct_till",
+              "money_debit": "0.00",
+              "money_credit": "300.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "300.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-gold-2026",
+      "request": {
+        "name": "je-gold-2026",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-15",
+          "memo": "Contract gold",
+          "lines": [
+            {
+              "account_id": "ref_acct_gold",
+              "money_debit": "4000",
+              "base_debit": "4000",
+              "metal_debit_grams": "100",
+              "karat": "K21"
+            },
+            {
+              "account_id": "ref_acct_gold_eq",
+              "money_credit": "4000",
+              "base_credit": "4000",
+              "metal_credit_grams": "100",
+              "karat": "K21"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "cb516b3e230d4770b84abdbe175abdcd",
+          "entry_no": "JE-20261115-001",
+          "entry_date": "2026-11-15",
+          "period_id": "ref_period_202611",
+          "memo": "Contract gold",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-04T12:35:05.682217Z",
+          "prev_hash": "a9eb5d03777aeebaefe235103e2074b1035955ffff0d896f203842f7e032971e",
+          "entry_hash": "2483447dd75b99373f988df541be355ffaf3ea81e7b29f42fef2e768593727a3",
+          "lines": [
+            {
+              "id": "5a17566137514635b6926ed7d8e0ffde",
+              "line_no": 0,
+              "account_id": "ref_acct_gold",
+              "money_debit": "4000.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "4000.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "100.000",
+              "metal_credit_grams": "0.000",
+              "karat": "K21",
+              "memo": ""
+            },
+            {
+              "id": "e8004ace64a24083bd7e254b3ee39513",
+              "line_no": 1,
+              "account_id": "ref_acct_gold_eq",
+              "money_debit": "0.00",
+              "money_credit": "4000.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "4000.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "100.000",
+              "karat": "K21",
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-lbp-2026",
+      "request": {
+        "name": "je-lbp-2026",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-16",
+          "memo": "Contract LBP",
+          "lines": [
+            {
+              "account_id": "ref_acct_till",
+              "currency": "LBP",
+              "fx_rate": "89500",
+              "money_debit": "895000",
+              "base_debit": "10.00",
+              "money_credit": "0",
+              "base_credit": "0",
+              "metal_debit_grams": "0",
+              "metal_credit_grams": "0",
+              "karat": null
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "money_credit": "10",
+              "base_credit": "10"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "b46bfdee42d4493db1537ca8b0becf84",
+          "entry_no": "JE-20261116-001",
+          "entry_date": "2026-11-16",
+          "period_id": "ref_period_202611",
+          "memo": "Contract LBP",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-04T12:35:05.692886Z",
+          "prev_hash": "2483447dd75b99373f988df541be355ffaf3ea81e7b29f42fef2e768593727a3",
+          "entry_hash": "0d0a3e6864bb47b07b7e220a750fc97eb804be95c05bdc4694dbf5b048c72eb3",
+          "lines": [
+            {
+              "id": "f29e231790cf4be3b0b3d76d9965a995",
+              "line_no": 0,
+              "account_id": "ref_acct_till",
+              "money_debit": "895000.00",
+              "money_credit": "0.00",
+              "currency": "LBP",
+              "fx_rate": "89500.000000",
+              "base_debit": "10.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "aec5446add044e27a84f5a05ed8e7b61",
+              "line_no": 1,
+              "account_id": "ref_acct_sales",
+              "money_debit": "0.00",
+              "money_credit": "10.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "10.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-unbalanced",
+      "request": {
+        "name": "je-unbalanced",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-17",
+          "lines": [
+            {
+              "account_id": "ref_acct_till",
+              "money_debit": "100",
+              "base_debit": "100"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "money_credit": "90",
+              "base_credit": "90"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "money dimension unbalanced: base debits 100.00 != base credits 90.00"
+        }
+      }
+    },
+    {
+      "name": "je-metal-unbalanced",
+      "request": {
+        "name": "je-metal-unbalanced",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-17",
+          "lines": [
+            {
+              "account_id": "ref_acct_gold",
+              "metal_debit_grams": "10",
+              "karat": "K21"
+            },
+            {
+              "account_id": "ref_acct_gold_eq",
+              "metal_credit_grams": "9",
+              "karat": "K21"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "metal dimension unbalanced for K21: debit grams 10.000 != credit grams 9.000"
+        }
+      }
+    },
+    {
+      "name": "je-wrong-denominations",
+      "request": {
+        "name": "je-wrong-denominations",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-17",
+          "lines": [
+            {
+              "account_id": "ref_acct_bar",
+              "money_debit": "50",
+              "base_debit": "50"
+            },
+            {
+              "account_id": "ref_acct_till",
+              "money_credit": "50",
+              "base_credit": "50",
+              "metal_credit_grams": "1",
+              "karat": "K24"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "metal dimension unbalanced for K24: debit grams 0.000 != credit grams 1.000; METAL account ref_acct_bar cannot carry a money component; MONEY account ref_acct_till cannot carry a metal component"
+        }
+      }
+    },
+    {
+      "name": "je-metal-no-karat",
+      "request": {
+        "name": "je-metal-no-karat",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-17",
+          "lines": [
+            {
+              "account_id": "ref_acct_gold",
+              "metal_debit_grams": "2"
+            },
+            {
+              "account_id": "ref_acct_gold_eq",
+              "metal_credit_grams": "2"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "metal line on ref_acct_gold requires a karat; metal line on ref_acct_gold_eq requires a karat"
+        }
+      }
+    },
+    {
+      "name": "je-unknown-account",
+      "request": {
+        "name": "je-unknown-account",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-17",
+          "lines": [
+            {
+              "account_id": "no-such-account",
+              "money_debit": "1",
+              "base_debit": "1"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "money_credit": "1",
+              "base_credit": "1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Unknown GL account no-such-account"
+        }
+      }
+    },
+    {
+      "name": "je-inactive-account",
+      "request": {
+        "name": "je-inactive-account",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-17",
+          "lines": [
+            {
+              "account_id": "ref_acct_old",
+              "money_debit": "1",
+              "base_debit": "1"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "money_credit": "1",
+              "base_credit": "1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "GL account 900007 is inactive"
+        }
+      }
+    },
+    {
+      "name": "je-no-period",
+      "request": {
+        "name": "je-no-period",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-09-10",
+          "lines": [
+            {
+              "account_id": "ref_acct_till",
+              "money_debit": "1",
+              "base_debit": "1"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "money_credit": "1",
+              "base_credit": "1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "No accounting period for 2026-09. Open it first."
+        }
+      }
+    },
+    {
+      "name": "je-reserved",
+      "request": {
+        "name": "je-reserved",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-17",
+          "source_type": "ORDER",
+          "lines": [
+            {
+              "account_id": "ref_acct_till",
+              "money_debit": "1",
+              "base_debit": "1"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "money_credit": "1",
+              "base_credit": "1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "source_type 'ORDER' is reserved for entries the system posts itself. Post manual entries as MANUAL."
+        }
+      }
+    },
+    {
+      "name": "je-reserved-spaced",
+      "request": {
+        "name": "je-reserved-spaced",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-17",
+          "source_type": " order ",
+          "lines": [
+            {
+              "account_id": "ref_acct_till",
+              "money_debit": "1",
+              "base_debit": "1"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "money_credit": "1",
+              "base_credit": "1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "source_type 'order' is reserved for entries the system posts itself. Post manual entries as MANUAL."
+        }
+      }
+    },
+    {
+      "name": "je-empty-lines",
+      "request": {
+        "name": "je-empty-lines",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-17",
+          "lines": []
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "too_short",
+              "loc": [
+                "body",
+                "lines"
+              ],
+              "msg": "List should have at least 1 item after validation, not 0",
+              "input": [],
+              "ctx": {
+                "field_type": "List",
+                "min_length": 1,
+                "actual_length": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-missing-date",
+      "request": {
+        "name": "je-missing-date",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "lines": [
+            {
+              "account_id": "ref_acct_till"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "entry_date"
+              ],
+              "msg": "Field required",
+              "input": {
+                "lines": [
+                  {
+                    "account_id": "ref_acct_till"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-get-unknown",
+      "request": {
+        "name": "je-get-unknown",
+        "method": "GET",
+        "path": "/api/accounting/journal-entries/no-such-entry"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Entry not found"
+        }
+      }
+    },
+    {
+      "name": "je-reverse-unknown",
+      "request": {
+        "name": "je-reverse-unknown",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries/no-such-entry/reverse"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Entry to reverse not found"
+        }
+      }
+    },
+    {
+      "name": "je-list",
+      "request": {
+        "name": "je-list",
+        "method": "GET",
+        "path": "/api/accounting/journal-entries"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "b46bfdee42d4493db1537ca8b0becf84",
+              "entry_no": "JE-20261116-001",
+              "entry_date": "2026-11-16",
+              "period_id": "ref_period_202611",
+              "memo": "Contract LBP",
+              "source_type": "MANUAL",
+              "source_id": null,
+              "reverses_entry_id": null,
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:35:05.692886Z",
+              "prev_hash": "2483447dd75b99373f988df541be355ffaf3ea81e7b29f42fef2e768593727a3",
+              "entry_hash": "0d0a3e6864bb47b07b7e220a750fc97eb804be95c05bdc4694dbf5b048c72eb3",
+              "lines": [
+                {
+                  "id": "f29e231790cf4be3b0b3d76d9965a995",
+                  "line_no": 0,
+                  "account_id": "ref_acct_till",
+                  "money_debit": "895000.00",
+                  "money_credit": "0.00",
+                  "currency": "LBP",
+                  "fx_rate": "89500.000000",
+                  "base_debit": "10.00",
+                  "base_credit": "0.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": ""
+                },
+                {
+                  "id": "aec5446add044e27a84f5a05ed8e7b61",
+                  "line_no": 1,
+                  "account_id": "ref_acct_sales",
+                  "money_debit": "0.00",
+                  "money_credit": "10.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "10.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": ""
+                }
+              ]
+            },
+            {
+              "id": "cb516b3e230d4770b84abdbe175abdcd",
+              "entry_no": "JE-20261115-001",
+              "entry_date": "2026-11-15",
+              "period_id": "ref_period_202611",
+              "memo": "Contract gold",
+              "source_type": "MANUAL",
+              "source_id": null,
+              "reverses_entry_id": null,
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:35:05.682217Z",
+              "prev_hash": "a9eb5d03777aeebaefe235103e2074b1035955ffff0d896f203842f7e032971e",
+              "entry_hash": "2483447dd75b99373f988df541be355ffaf3ea81e7b29f42fef2e768593727a3",
+              "lines": [
+                {
+                  "id": "5a17566137514635b6926ed7d8e0ffde",
+                  "line_no": 0,
+                  "account_id": "ref_acct_gold",
+                  "money_debit": "4000.00",
+                  "money_credit": "0.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "4000.00",
+                  "base_credit": "0.00",
+                  "metal_debit_grams": "100.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": "K21",
+                  "memo": ""
+                },
+                {
+                  "id": "e8004ace64a24083bd7e254b3ee39513",
+                  "line_no": 1,
+                  "account_id": "ref_acct_gold_eq",
+                  "money_debit": "0.00",
+                  "money_credit": "4000.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "4000.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "100.000",
+                  "karat": "K21",
+                  "memo": ""
+                }
+              ]
+            },
+            {
+              "id": "902fd500bdaf47ccb983efb894f37441",
+              "entry_no": "JE-20251220-001",
+              "entry_date": "2025-12-20",
+              "period_id": "ref_period_202512",
+              "memo": "Contract rent",
+              "source_type": "MANUAL",
+              "source_id": null,
+              "reverses_entry_id": null,
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:35:05.671298Z",
+              "prev_hash": "f7158b3ac7c80f2e30143138f1d76127ff8165e4bac54e99c9d752da204b6bd5",
+              "entry_hash": "a9eb5d03777aeebaefe235103e2074b1035955ffff0d896f203842f7e032971e",
+              "lines": [
+                {
+                  "id": "c7d08bf930d44542948a024ec229b5a0",
+                  "line_no": 0,
+                  "account_id": "ref_acct_rent",
+                  "money_debit": "300.00",
+                  "money_credit": "0.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "300.00",
+                  "base_credit": "0.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": ""
+                },
+                {
+                  "id": "7ea946bb669b4fe2b1c638286df5b109",
+                  "line_no": 1,
+                  "account_id": "ref_acct_till",
+                  "money_debit": "0.00",
+                  "money_credit": "300.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "300.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": ""
+                }
+              ]
+            },
+            {
+              "id": "ef3d96a325284fa49c666edea612e8d6",
+              "entry_no": "JE-20251215-001",
+              "entry_date": "2025-12-15",
+              "period_id": "ref_period_202512",
+              "memo": "Contract sale",
+              "source_type": "MANUAL",
+              "source_id": null,
+              "reverses_entry_id": null,
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:35:05.652625Z",
+              "prev_hash": "GENESIS",
+              "entry_hash": "f7158b3ac7c80f2e30143138f1d76127ff8165e4bac54e99c9d752da204b6bd5",
+              "lines": [
+                {
+                  "id": "738ab14592f4483bb0265bdea48dd996",
+                  "line_no": 0,
+                  "account_id": "ref_acct_till",
+                  "money_debit": "1000.00",
+                  "money_credit": "0.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "1000.00",
+                  "base_credit": "0.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": ""
+                },
+                {
+                  "id": "67e4bebe1a1a4b61b1306b733de967f5",
+                  "line_no": 1,
+                  "account_id": "ref_acct_sales",
+                  "money_debit": "0.00",
+                  "money_credit": "1000.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "1000.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": ""
+                }
+              ]
+            }
+          ],
+          "total": 4,
+          "page": 1,
+          "page_size": 50
+        }
+      }
+    },
+    {
+      "name": "je-list-page-2",
+      "request": {
+        "name": "je-list-page-2",
+        "method": "GET",
+        "path": "/api/accounting/journal-entries?page=2&page_size=3"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ef3d96a325284fa49c666edea612e8d6",
+              "entry_no": "JE-20251215-001",
+              "entry_date": "2025-12-15",
+              "period_id": "ref_period_202512",
+              "memo": "Contract sale",
+              "source_type": "MANUAL",
+              "source_id": null,
+              "reverses_entry_id": null,
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:35:05.652625Z",
+              "prev_hash": "GENESIS",
+              "entry_hash": "f7158b3ac7c80f2e30143138f1d76127ff8165e4bac54e99c9d752da204b6bd5",
+              "lines": [
+                {
+                  "id": "738ab14592f4483bb0265bdea48dd996",
+                  "line_no": 0,
+                  "account_id": "ref_acct_till",
+                  "money_debit": "1000.00",
+                  "money_credit": "0.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "1000.00",
+                  "base_credit": "0.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": ""
+                },
+                {
+                  "id": "67e4bebe1a1a4b61b1306b733de967f5",
+                  "line_no": 1,
+                  "account_id": "ref_acct_sales",
+                  "money_debit": "0.00",
+                  "money_credit": "1000.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "1000.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": ""
+                }
+              ]
+            }
+          ],
+          "total": 4,
+          "page": 2,
+          "page_size": 3
+        }
+      }
+    },
+    {
+      "name": "je-list-page-size-too-big",
+      "request": {
+        "name": "je-list-page-size-too-big",
+        "method": "GET",
+        "path": "/api/accounting/journal-entries?page_size=500"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "less_than_equal",
+              "loc": [
+                "query",
+                "page_size"
+              ],
+              "msg": "Input should be less than or equal to 200",
+              "input": "500",
+              "ctx": {
+                "le": 200
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tb-2025",
+      "request": {
+        "name": "tb-2025",
+        "method": "GET",
+        "path": "/api/accounting/trial-balance?as_of=2025-12-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "as_of": "2025-12-31",
+          "accounts": [
+            {
+              "account_id": "ref_acct_till",
+              "code": "900001",
+              "name": "Contract Drawer",
+              "type": "ASSET",
+              "system_key": null,
+              "base_debit": "1000.00",
+              "base_credit": "300.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "1000.00",
+                  "credit": "300.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "700.00"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "code": "900002",
+              "name": "Contract Sales",
+              "type": "INCOME",
+              "system_key": null,
+              "base_debit": "0.00",
+              "base_credit": "1000.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "0.00",
+                  "credit": "1000.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "-1000.00"
+            },
+            {
+              "account_id": "ref_acct_rent",
+              "code": "900003",
+              "name": "Contract Rent",
+              "type": "EXPENSE",
+              "system_key": null,
+              "base_debit": "300.00",
+              "base_credit": "0.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "300.00",
+                  "credit": "0.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "300.00"
+            }
+          ],
+          "total_base_debit": "1300.00",
+          "total_base_credit": "1300.00",
+          "balanced": true,
+          "metal_by_karat": {},
+          "metal_balanced": true
+        }
+      }
+    },
+    {
+      "name": "tb-2026",
+      "request": {
+        "name": "tb-2026",
+        "method": "GET",
+        "path": "/api/accounting/trial-balance?as_of=2026-11-30"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "as_of": "2026-11-30",
+          "accounts": [
+            {
+              "account_id": "ref_acct_till",
+              "code": "900001",
+              "name": "Contract Drawer",
+              "type": "ASSET",
+              "system_key": null,
+              "base_debit": "1010.00",
+              "base_credit": "300.00",
+              "money_by_currency": {
+                "LBP": {
+                  "debit": "895000.00",
+                  "credit": "0.00"
+                },
+                "USD": {
+                  "debit": "1000.00",
+                  "credit": "300.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "710.00"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "code": "900002",
+              "name": "Contract Sales",
+              "type": "INCOME",
+              "system_key": null,
+              "base_debit": "0.00",
+              "base_credit": "1010.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "0.00",
+                  "credit": "1010.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "-1010.00"
+            },
+            {
+              "account_id": "ref_acct_rent",
+              "code": "900003",
+              "name": "Contract Rent",
+              "type": "EXPENSE",
+              "system_key": null,
+              "base_debit": "300.00",
+              "base_credit": "0.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "300.00",
+                  "credit": "0.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "300.00"
+            },
+            {
+              "account_id": "ref_acct_gold",
+              "code": "900004",
+              "name": "Contract Gold",
+              "type": "ASSET",
+              "system_key": null,
+              "base_debit": "4000.00",
+              "base_credit": "0.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "4000.00",
+                  "credit": "0.00"
+                }
+              },
+              "metal_by_karat": {
+                "K21": {
+                  "debit_grams": "100.000",
+                  "credit_grams": "0.000",
+                  "net_grams": "100.000"
+                }
+              },
+              "net_base": "4000.00"
+            },
+            {
+              "account_id": "ref_acct_gold_eq",
+              "code": "900005",
+              "name": "Contract Gold Equity",
+              "type": "EQUITY",
+              "system_key": null,
+              "base_debit": "0.00",
+              "base_credit": "4000.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "0.00",
+                  "credit": "4000.00"
+                }
+              },
+              "metal_by_karat": {
+                "K21": {
+                  "debit_grams": "0.000",
+                  "credit_grams": "100.000",
+                  "net_grams": "-100.000"
+                }
+              },
+              "net_base": "-4000.00"
+            }
+          ],
+          "total_base_debit": "5310.00",
+          "total_base_credit": "5310.00",
+          "balanced": true,
+          "metal_by_karat": {
+            "K21": {
+              "debit_grams": "100.000",
+              "credit_grams": "100.000"
+            }
+          },
+          "metal_balanced": true
+        }
+      }
+    },
+    {
+      "name": "tb-missing-as-of",
+      "request": {
+        "name": "tb-missing-as-of",
+        "method": "GET",
+        "path": "/api/accounting/trial-balance"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "query",
+                "as_of"
+              ],
+              "msg": "Field required",
+              "input": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tb-bad-month",
+      "request": {
+        "name": "tb-bad-month",
+        "method": "GET",
+        "path": "/api/accounting/trial-balance?as_of=2026-13-01"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "date_from_datetime_parsing",
+              "loc": [
+                "query",
+                "as_of"
+              ],
+              "msg": "Input should be a valid date or datetime, month value is outside expected range of 1-12",
+              "input": "2026-13-01",
+              "ctx": {
+                "error": "month value is outside expected range of 1-12"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tb-too-short",
+      "request": {
+        "name": "tb-too-short",
+        "method": "GET",
+        "path": "/api/accounting/trial-balance?as_of=abc"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "date_from_datetime_parsing",
+              "loc": [
+                "query",
+                "as_of"
+              ],
+              "msg": "Input should be a valid date or datetime, input is too short",
+              "input": "abc",
+              "ctx": {
+                "error": "input is too short"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "gl-drawer",
+      "request": {
+        "name": "gl-drawer",
+        "method": "GET",
+        "path": "/api/accounting/general-ledger?account_id=ref_acct_till&start=2025-12-01&end=2026-11-30"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "account_id": "ref_acct_till",
+          "code": "900001",
+          "name": "Contract Drawer",
+          "type": "ASSET",
+          "system_key": null,
+          "start": "2025-12-01",
+          "end": "2026-11-30",
+          "opening_balance": "0.00",
+          "closing_balance": "710.00",
+          "opening_grams": "0.000",
+          "closing_grams": "0.000",
+          "rows": [
+            {
+              "entry_id": "ef3d96a325284fa49c666edea612e8d6",
+              "entry_no": "JE-20251215-001",
+              "date": "2025-12-15",
+              "memo": "Contract sale",
+              "debit": "1000.00",
+              "credit": "0.00",
+              "running_balance": "1000.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "running_grams": "0.000"
+            },
+            {
+              "entry_id": "902fd500bdaf47ccb983efb894f37441",
+              "entry_no": "JE-20251220-001",
+              "date": "2025-12-20",
+              "memo": "Contract rent",
+              "debit": "0.00",
+              "credit": "300.00",
+              "running_balance": "700.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "running_grams": "0.000"
+            },
+            {
+              "entry_id": "b46bfdee42d4493db1537ca8b0becf84",
+              "entry_no": "JE-20261116-001",
+              "date": "2026-11-16",
+              "memo": "Contract LBP",
+              "debit": "10.00",
+              "credit": "0.00",
+              "running_balance": "710.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "running_grams": "0.000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "gl-gold",
+      "request": {
+        "name": "gl-gold",
+        "method": "GET",
+        "path": "/api/accounting/general-ledger?account_id=ref_acct_gold&start=2026-11-01&end=2026-11-30"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "account_id": "ref_acct_gold",
+          "code": "900004",
+          "name": "Contract Gold",
+          "type": "ASSET",
+          "system_key": null,
+          "start": "2026-11-01",
+          "end": "2026-11-30",
+          "opening_balance": "0.00",
+          "closing_balance": "4000.00",
+          "opening_grams": "0.000",
+          "closing_grams": "100.000",
+          "rows": [
+            {
+              "entry_id": "cb516b3e230d4770b84abdbe175abdcd",
+              "entry_no": "JE-20261115-001",
+              "date": "2026-11-15",
+              "memo": "Contract gold",
+              "debit": "4000.00",
+              "credit": "0.00",
+              "running_balance": "4000.00",
+              "metal_debit_grams": "100.000",
+              "metal_credit_grams": "0.000",
+              "running_grams": "100.000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "gl-unknown-account",
+      "request": {
+        "name": "gl-unknown-account",
+        "method": "GET",
+        "path": "/api/accounting/general-ledger?account_id=no-such-account&start=2026-11-01&end=2026-11-30"
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "ledger-verify",
+      "request": {
+        "name": "ledger-verify",
+        "method": "GET",
+        "path": "/api/accounting/ledger/verify"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "status": "intact",
+          "total_rows": 4,
+          "first_break": null,
+          "head_row_count": 4,
+          "head_latest_hash": "0d0a3e6864bb47b07b7e220a750fc97eb804be95c05bdc4694dbf5b048c72eb3",
+          "computed_latest_hash": "0d0a3e6864bb47b07b7e220a750fc97eb804be95c05bdc4694dbf5b048c72eb3",
+          "head_matches": true
+        }
+      }
+    },
+    {
+      "name": "period-close-2025-12",
+      "request": {
+        "name": "period-close-2025-12",
+        "method": "POST",
+        "path": "/api/accounting/periods/ref_period_202512/close"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_period_202512",
+          "year": 2025,
+          "period_no": 12,
+          "status": "CLOSED",
+          "closed_at": "2026-12-04T12:35:05.791454Z"
+        }
+      }
+    },
+    {
+      "name": "year-close-preview-2025",
+      "request": {
+        "name": "year-close-preview-2025",
+        "method": "GET",
+        "path": "/api/accounting/periods/year-close-preview?year=2025"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "year": 2025,
+          "lines": [
+            {
+              "account_id": "ref_acct_sales",
+              "code": "900002",
+              "name": "Contract Sales",
+              "system_key": null,
+              "debit": "1000.00",
+              "credit": "0"
+            },
+            {
+              "account_id": "ref_acct_rent",
+              "code": "900003",
+              "name": "Contract Rent",
+              "system_key": null,
+              "debit": "0",
+              "credit": "300.00"
+            },
+            {
+              "account_id": "55cae0b5f05a4019a90e05199be1dffe",
+              "code": "101401",
+              "name": "Retained Earnings",
+              "system_key": "RETAINED_EARNINGS",
+              "debit": "0",
+              "credit": "700.00"
+            }
+          ],
+          "net_income": "700.00",
+          "retained_earnings_delta": "700.00",
+          "already_closed": false
+        }
+      }
+    },
+    {
+      "name": "close-year-missing-year",
+      "request": {
+        "name": "close-year-missing-year",
+        "method": "POST",
+        "path": "/api/accounting/periods/close-year",
+        "body": {}
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "close-year-2024",
+      "request": {
+        "name": "close-year-2024",
+        "method": "POST",
+        "path": "/api/accounting/periods/close-year",
+        "body": {
+          "year": 2024
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "No periods exist for 2024."
+        }
+      }
+    },
+    {
+      "name": "close-year-2025",
+      "request": {
+        "name": "close-year-2025",
+        "method": "POST",
+        "path": "/api/accounting/periods/close-year",
+        "body": {
+          "year": 2025
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "entry_id": "5087d0f3231b4c7588dd69f40d677ea8",
+          "entry_no": "JE-20251231-001",
+          "opened_periods": [
+            "2026-01",
+            "2026-02",
+            "2026-03",
+            "2026-04",
+            "2026-05",
+            "2026-06",
+            "2026-07",
+            "2026-08",
+            "2026-09",
+            "2026-10",
+            "2026-11",
+            "2026-12"
+          ]
+        }
+      }
+    },
+    {
+      "name": "close-year-2025-again",
+      "request": {
+        "name": "close-year-2025-again",
+        "method": "POST",
+        "path": "/api/accounting/periods/close-year",
+        "body": {
+          "year": 2025
+        }
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Fiscal year 2025 is already closed."
+        }
+      }
+    },
+    {
+      "name": "year-close-preview-2025-after",
+      "request": {
+        "name": "year-close-preview-2025-after",
+        "method": "GET",
+        "path": "/api/accounting/periods/year-close-preview?year=2025"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "year": 2025,
+          "lines": [],
+          "net_income": "0.00",
+          "retained_earnings_delta": "0.00",
+          "already_closed": true
+        }
+      }
+    },
+    {
+      "name": "je-into-closed-period",
+      "request": {
+        "name": "je-into-closed-period",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2025-12-28",
+          "lines": [
+            {
+              "account_id": "ref_acct_till",
+              "money_debit": "1",
+              "base_debit": "1"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "money_credit": "1",
+              "base_credit": "1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Accounting period 2025-12 is CLOSED."
+        }
+      }
+    },
+    {
+      "name": "tb-2025-after",
+      "request": {
+        "name": "tb-2025-after",
+        "method": "GET",
+        "path": "/api/accounting/trial-balance?as_of=2025-12-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "as_of": "2025-12-31",
+          "accounts": [
+            {
+              "account_id": "55cae0b5f05a4019a90e05199be1dffe",
+              "code": "101401",
+              "name": "Retained Earnings",
+              "type": "EQUITY",
+              "system_key": "RETAINED_EARNINGS",
+              "base_debit": "0.00",
+              "base_credit": "700.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "0.00",
+                  "credit": "700.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "-700.00"
+            },
+            {
+              "account_id": "ref_acct_till",
+              "code": "900001",
+              "name": "Contract Drawer",
+              "type": "ASSET",
+              "system_key": null,
+              "base_debit": "1000.00",
+              "base_credit": "300.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "1000.00",
+                  "credit": "300.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "700.00"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "code": "900002",
+              "name": "Contract Sales",
+              "type": "INCOME",
+              "system_key": null,
+              "base_debit": "1000.00",
+              "base_credit": "1000.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "1000.00",
+                  "credit": "1000.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "0.00"
+            },
+            {
+              "account_id": "ref_acct_rent",
+              "code": "900003",
+              "name": "Contract Rent",
+              "type": "EXPENSE",
+              "system_key": null,
+              "base_debit": "300.00",
+              "base_credit": "300.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "300.00",
+                  "credit": "300.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "0.00"
+            }
+          ],
+          "total_base_debit": "2300.00",
+          "total_base_credit": "2300.00",
+          "balanced": true,
+          "metal_by_karat": {},
+          "metal_balanced": true
+        }
+      }
+    },
+    {
+      "name": "ledger-verify-after",
+      "request": {
+        "name": "ledger-verify-after",
+        "method": "GET",
+        "path": "/api/accounting/ledger/verify"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "status": "intact",
+          "total_rows": 5,
+          "first_break": null,
+          "head_row_count": 5,
+          "head_latest_hash": "ee37b0d2000abb3fd3d08d84ce56bfba8524c76b07e6d4c926522615dc8f5a6d",
+          "computed_latest_hash": "ee37b0d2000abb3fd3d08d84ce56bfba8524c76b07e6d4c926522615dc8f5a6d",
+          "head_matches": true
+        }
+      }
+    },
+    {
+      "name": "opening-unknown-key",
+      "request": {
+        "name": "opening-unknown-key",
+        "method": "POST",
+        "path": "/api/accounting/opening-balances",
+        "body": {
+          "as_of": "2026-11-01",
+          "cash_lines": [
+            {
+              "system_key": "NOPE",
+              "amount": "1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "opening-balances",
+      "request": {
+        "name": "opening-balances",
+        "method": "POST",
+        "path": "/api/accounting/opening-balances",
+        "body": {
+          "as_of": "2026-11-01",
+          "cash_lines": [
+            {
+              "system_key": "CASH",
+              "amount": "1500"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "abe9e511255f49b88b30541740b73e33",
+          "entry_no": "JE-20261101-001",
+          "entry_date": "2026-11-01",
+          "period_id": "ref_period_202611",
+          "memo": "Opening balances",
+          "source_type": "OPENING",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-04T12:35:05.934374Z",
+          "prev_hash": "ee37b0d2000abb3fd3d08d84ce56bfba8524c76b07e6d4c926522615dc8f5a6d",
+          "entry_hash": "0605f852033e9fb6c5f406d915416eefa7e1e8776f7da1c42f684e099d9b86a5",
+          "lines": [
+            {
+              "id": "98c49e1df98e4d7ab4acb3d3afb59e44",
+              "line_no": 0,
+              "account_id": "9bb2baf8689a4d13a839960f9a697fec",
+              "money_debit": "1500.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "1500.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": "opening cash"
+            },
+            {
+              "id": "5ecdbadda8354ca4989da25fdc53973e",
+              "line_no": 1,
+              "account_id": "0d83a0c1815a4233a9ed26d92b03953c",
+              "money_debit": "0.00",
+              "money_credit": "1500.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "1500.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": "opening balance equity"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tb-opening",
+      "request": {
+        "name": "tb-opening",
+        "method": "GET",
+        "path": "/api/accounting/trial-balance?as_of=2026-11-30"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "as_of": "2026-11-30",
+          "accounts": [
+            {
+              "account_id": "55cae0b5f05a4019a90e05199be1dffe",
+              "code": "101401",
+              "name": "Retained Earnings",
+              "type": "EQUITY",
+              "system_key": "RETAINED_EARNINGS",
+              "base_debit": "0.00",
+              "base_credit": "700.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "0.00",
+                  "credit": "700.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "-700.00"
+            },
+            {
+              "account_id": "0d83a0c1815a4233a9ed26d92b03953c",
+              "code": "101901",
+              "name": "Opening Balance Equity",
+              "type": "EQUITY",
+              "system_key": "OPENING_BALANCE_EQUITY",
+              "base_debit": "0.00",
+              "base_credit": "1500.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "0.00",
+                  "credit": "1500.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "-1500.00"
+            },
+            {
+              "account_id": "9bb2baf8689a4d13a839960f9a697fec",
+              "code": "530001",
+              "name": "Cash (USD)",
+              "type": "ASSET",
+              "system_key": "CASH",
+              "base_debit": "1500.00",
+              "base_credit": "0.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "1500.00",
+                  "credit": "0.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "1500.00"
+            },
+            {
+              "account_id": "ref_acct_till",
+              "code": "900001",
+              "name": "Contract Drawer",
+              "type": "ASSET",
+              "system_key": null,
+              "base_debit": "1010.00",
+              "base_credit": "300.00",
+              "money_by_currency": {
+                "LBP": {
+                  "debit": "895000.00",
+                  "credit": "0.00"
+                },
+                "USD": {
+                  "debit": "1000.00",
+                  "credit": "300.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "710.00"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "code": "900002",
+              "name": "Contract Sales",
+              "type": "INCOME",
+              "system_key": null,
+              "base_debit": "1000.00",
+              "base_credit": "1010.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "1000.00",
+                  "credit": "1010.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "-10.00"
+            },
+            {
+              "account_id": "ref_acct_rent",
+              "code": "900003",
+              "name": "Contract Rent",
+              "type": "EXPENSE",
+              "system_key": null,
+              "base_debit": "300.00",
+              "base_credit": "300.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "300.00",
+                  "credit": "300.00"
+                }
+              },
+              "metal_by_karat": {},
+              "net_base": "0.00"
+            },
+            {
+              "account_id": "ref_acct_gold",
+              "code": "900004",
+              "name": "Contract Gold",
+              "type": "ASSET",
+              "system_key": null,
+              "base_debit": "4000.00",
+              "base_credit": "0.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "4000.00",
+                  "credit": "0.00"
+                }
+              },
+              "metal_by_karat": {
+                "K21": {
+                  "debit_grams": "100.000",
+                  "credit_grams": "0.000",
+                  "net_grams": "100.000"
+                }
+              },
+              "net_base": "4000.00"
+            },
+            {
+              "account_id": "ref_acct_gold_eq",
+              "code": "900005",
+              "name": "Contract Gold Equity",
+              "type": "EQUITY",
+              "system_key": null,
+              "base_debit": "0.00",
+              "base_credit": "4000.00",
+              "money_by_currency": {
+                "USD": {
+                  "debit": "0.00",
+                  "credit": "4000.00"
+                }
+              },
+              "metal_by_karat": {
+                "K21": {
+                  "debit_grams": "0.000",
+                  "credit_grams": "100.000",
+                  "net_grams": "-100.000"
+                }
+              },
+              "net_base": "-4000.00"
+            }
+          ],
+          "total_base_debit": "7810.00",
+          "total_base_credit": "7810.00",
+          "balanced": true,
+          "metal_by_karat": {
+            "K21": {
+              "debit_grams": "100.000",
+              "credit_grams": "100.000"
+            }
+          },
+          "metal_balanced": true
+        }
+      }
+    },
+    {
+      "name": "tax-codes-list",
+      "request": {
+        "name": "tax-codes-list",
+        "method": "GET",
+        "path": "/api/accounting/tax/codes"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_tax_custom",
+              "code": "CUSTOM5",
+              "name": "Custom 5%",
+              "rate": "5.00",
+              "is_active": true
+            },
+            {
+              "id": "fb94c7cdc8154ccdaecbc728bad3a0b0",
+              "code": "EXEMPT",
+              "name": "Exempt",
+              "rate": "0.00",
+              "is_active": true
+            },
+            {
+              "id": "60198aa7af8846e2a90b5bfe08e59f20",
+              "code": "STANDARD",
+              "name": "Standard 11%",
+              "rate": "11.00",
+              "is_active": true
+            },
+            {
+              "id": "5eaea6940eb1404ead843bf53d5275cf",
+              "code": "ZERO",
+              "name": "Zero-rated (exports)",
+              "rate": "0.00",
+              "is_active": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tax-seed-again",
+      "request": {
+        "name": "tax-seed-again",
+        "method": "POST",
+        "path": "/api/accounting/tax/seed-codes"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "created": 0
+        }
+      }
+    },
+    {
+      "name": "tax-create",
+      "request": {
+        "name": "tax-create",
+        "method": "POST",
+        "path": "/api/accounting/tax/codes",
+        "body": {
+          "code": "REDUCED",
+          "name": "Reduced 5%",
+          "rate": "5.00"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "e8c184515fac4e708a04dcf456c964d3",
+          "code": "REDUCED",
+          "rate": "5.00"
+        }
+      }
+    },
+    {
+      "name": "tax-create-duplicate",
+      "request": {
+        "name": "tax-create-duplicate",
+        "method": "POST",
+        "path": "/api/accounting/tax/codes",
+        "body": {
+          "code": "CUSTOM5",
+          "rate": "5.00"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "tax-create-bad-rate",
+      "request": {
+        "name": "tax-create-bad-rate",
+        "method": "POST",
+        "path": "/api/accounting/tax/codes",
+        "body": {
+          "code": "BAD",
+          "rate": "abc"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "tax-create-missing-code",
+      "request": {
+        "name": "tax-create-missing-code",
+        "method": "POST",
+        "path": "/api/accounting/tax/codes",
+        "body": {
+          "name": "X"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "tax-update",
+      "request": {
+        "name": "tax-update",
+        "method": "PATCH",
+        "path": "/api/accounting/tax/codes/ref_tax_custom",
+        "body": {
+          "rate": "6.00",
+          "is_active": false
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_tax_custom",
+          "code": "CUSTOM5",
+          "rate": "6.00",
+          "is_active": false
+        }
+      }
+    },
+    {
+      "name": "tax-update-unknown",
+      "request": {
+        "name": "tax-update-unknown",
+        "method": "PATCH",
+        "path": "/api/accounting/tax/codes/no-such-code",
+        "body": {
+          "rate": "1.00"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Tax code not found"
+        }
+      }
+    },
+    {
+      "name": "tax-codes-list-after",
+      "request": {
+        "name": "tax-codes-list-after",
+        "method": "GET",
+        "path": "/api/accounting/tax/codes"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_tax_custom",
+              "code": "CUSTOM5",
+              "name": "Custom 5%",
+              "rate": "6.00",
+              "is_active": false
+            },
+            {
+              "id": "fb94c7cdc8154ccdaecbc728bad3a0b0",
+              "code": "EXEMPT",
+              "name": "Exempt",
+              "rate": "0.00",
+              "is_active": true
+            },
+            {
+              "id": "e8c184515fac4e708a04dcf456c964d3",
+              "code": "REDUCED",
+              "name": "Reduced 5%",
+              "rate": "5.00",
+              "is_active": true
+            },
+            {
+              "id": "60198aa7af8846e2a90b5bfe08e59f20",
+              "code": "STANDARD",
+              "name": "Standard 11%",
+              "rate": "11.00",
+              "is_active": true
+            },
+            {
+              "id": "5eaea6940eb1404ead843bf53d5275cf",
+              "code": "ZERO",
+              "name": "Zero-rated (exports)",
+              "rate": "0.00",
+              "is_active": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "opening-again",
+      "request": {
+        "name": "opening-again",
+        "method": "POST",
+        "path": "/api/accounting/opening-balances",
+        "body": {
+          "as_of": "2026-11-01",
+          "cash_lines": [
+            {
+              "system_key": "CASH",
+              "amount": "1500"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "3da35e1cd5cf4b46ab37119de740f9c1",
+          "entry_no": "JE-20261101-002",
+          "entry_date": "2026-11-01",
+          "period_id": "ref_period_202611",
+          "memo": "Opening balances",
+          "source_type": "OPENING",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-04T12:35:05.979890Z",
+          "prev_hash": "0605f852033e9fb6c5f406d915416eefa7e1e8776f7da1c42f684e099d9b86a5",
+          "entry_hash": "c7c882a88aad473f5987facf0b530c347f90a01dcc66ce4a7796e77c824f016d",
+          "lines": [
+            {
+              "id": "bc0eff5489154a09912bc10425da6a94",
+              "line_no": 0,
+              "account_id": "9bb2baf8689a4d13a839960f9a697fec",
+              "money_debit": "1500.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "1500.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": "opening cash"
+            },
+            {
+              "id": "9068ca1ae9644d208cc9e7ea4965c45e",
+              "line_no": 1,
+              "account_id": "0d83a0c1815a4233a9ed26d92b03953c",
+              "money_debit": "0.00",
+              "money_credit": "1500.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "1500.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": "opening balance equity"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "period-reopen-closed-year",
+      "request": {
+        "name": "period-reopen-closed-year",
+        "method": "POST",
+        "path": "/api/accounting/periods/ref_period_202512/reopen"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_period_202512",
+          "year": 2025,
+          "period_no": 12,
+          "status": "OPEN",
+          "closed_at": null
+        }
+      }
+    },
+    {
+      "name": "period-open-in-closed-year",
+      "request": {
+        "name": "period-open-in-closed-year",
+        "method": "POST",
+        "path": "/api/accounting/periods",
+        "body": {
+          "year": 2025,
+          "period_no": 6
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "d1d61d3493294a03933724acb69f3aca",
+          "year": 2025,
+          "period_no": 6,
+          "status": "OPEN",
+          "closed_at": null
+        }
+      }
+    },
+    {
+      "name": "je-into-closed-year-month",
+      "request": {
+        "name": "je-into-closed-year-month",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2025-06-15",
+          "lines": [
+            {
+              "account_id": "ref_acct_till",
+              "money_debit": "1",
+              "base_debit": "1"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "money_credit": "1",
+              "base_credit": "1"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "02bd4454b58a48c29a4f8388ee65a7a6",
+          "entry_no": "JE-20250615-001",
+          "entry_date": "2025-06-15",
+          "period_id": "d1d61d3493294a03933724acb69f3aca",
+          "memo": "",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-04T12:35:05.995551Z",
+          "prev_hash": "c7c882a88aad473f5987facf0b530c347f90a01dcc66ce4a7796e77c824f016d",
+          "entry_hash": "1b019a85905084d0938cc691c7004e429e58c8f49e554e77af1726ccab5a55f9",
+          "lines": [
+            {
+              "id": "f9303290644648239b347ab977adab8e",
+              "line_no": 0,
+              "account_id": "ref_acct_till",
+              "money_debit": "1.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "1.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "92ec9c0199b144fdbd4cffb421788f04",
+              "line_no": 1,
+              "account_id": "ref_acct_sales",
+              "money_debit": "0.00",
+              "money_credit": "1.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "1.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-negative",
+      "request": {
+        "name": "je-negative",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-20",
+          "lines": [
+            {
+              "account_id": "ref_acct_till",
+              "money_debit": "-5",
+              "base_debit": "-5"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "money_debit": "5",
+              "base_debit": "5"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "765139d676914553827cd6fb253f90b7",
+          "entry_no": "JE-20261120-001",
+          "entry_date": "2026-11-20",
+          "period_id": "ref_period_202611",
+          "memo": "",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-04T12:35:06.003620Z",
+          "prev_hash": "1b019a85905084d0938cc691c7004e429e58c8f49e554e77af1726ccab5a55f9",
+          "entry_hash": "a27f53b014856f6d8f3945b12acd374d4ba2133d11ae36c83f0250f5ba2301f0",
+          "lines": [
+            {
+              "id": "0901c076b9c04b79beb8df1b9531d05f",
+              "line_no": 0,
+              "account_id": "ref_acct_till",
+              "money_debit": "-5.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "-5.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "056415069df343d9a00813c35c1f423d",
+              "line_no": 1,
+              "account_id": "ref_acct_sales",
+              "money_debit": "5.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "5.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-minus-zero",
+      "request": {
+        "name": "je-minus-zero",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-20",
+          "lines": [
+            {
+              "account_id": "ref_acct_till",
+              "base_debit": "-0.00"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "base_credit": "0"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "e6d2f85ed40a4c3d829ed3e72ab2c04b",
+          "entry_no": "JE-20261120-002",
+          "entry_date": "2026-11-20",
+          "period_id": "ref_period_202611",
+          "memo": "",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-04T12:35:06.012542Z",
+          "prev_hash": "a27f53b014856f6d8f3945b12acd374d4ba2133d11ae36c83f0250f5ba2301f0",
+          "entry_hash": "1134f6b0a3fc5e91855da246b2c815e131c7747d3bfcdcc48ed5bddaad82950b",
+          "lines": [
+            {
+              "id": "d242d1c4c5bc482f85511fc2c7007396",
+              "line_no": 0,
+              "account_id": "ref_acct_till",
+              "money_debit": "0.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "f1f9deacf514416d963d237a953042b2",
+              "line_no": 1,
+              "account_id": "ref_acct_sales",
+              "money_debit": "0.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-three-places",
+      "request": {
+        "name": "je-three-places",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-20",
+          "lines": [
+            {
+              "account_id": "ref_acct_till",
+              "money_debit": "10.005",
+              "base_debit": "10.01"
+            },
+            {
+              "account_id": "ref_acct_sales",
+              "money_credit": "10.01",
+              "base_credit": "10.01"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "5804ec53e3b047719962e57b999ed2fc",
+          "entry_no": "JE-20261120-003",
+          "entry_date": "2026-11-20",
+          "period_id": "ref_period_202611",
+          "memo": "",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-04T12:35:06.021152Z",
+          "prev_hash": "1134f6b0a3fc5e91855da246b2c815e131c7747d3bfcdcc48ed5bddaad82950b",
+          "entry_hash": "5c447af4b540ecbdf906e08babe13b09059e204a6c61f3a999370ca18beb93d0",
+          "lines": [
+            {
+              "id": "b6c76daaf81a49f0aafb3363854c188d",
+              "line_no": 0,
+              "account_id": "ref_acct_till",
+              "money_debit": "10.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "10.01",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "e8e6bdbe10a949e5a2dbff87b7c37578",
+              "line_no": 1,
+              "account_id": "ref_acct_sales",
+              "money_debit": "0.00",
+              "money_credit": "10.01",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "10.01",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-bad-karat",
+      "request": {
+        "name": "je-bad-karat",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-11-20",
+          "lines": [
+            {
+              "account_id": "ref_acct_gold",
+              "metal_debit_grams": "1",
+              "karat": "K99"
+            },
+            {
+              "account_id": "ref_acct_gold_eq",
+              "metal_credit_grams": "1",
+              "karat": "K99"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "1bc0b2ee19c345b8bd331bf90a154d45",
+          "entry_no": "JE-20261120-004",
+          "entry_date": "2026-11-20",
+          "period_id": "ref_period_202611",
+          "memo": "",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-04T12:35:06.029251Z",
+          "prev_hash": "5c447af4b540ecbdf906e08babe13b09059e204a6c61f3a999370ca18beb93d0",
+          "entry_hash": "b61f43e6734aacbc0b5603f4a3d192015d3c9d9490dbfd0180af005b3bda137d",
+          "lines": [
+            {
+              "id": "22801154034e4824a349595aae87b4a4",
+              "line_no": 0,
+              "account_id": "ref_acct_gold",
+              "money_debit": "0.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "1.000",
+              "metal_credit_grams": "0.000",
+              "karat": "K99",
+              "memo": ""
+            },
+            {
+              "id": "17a80a6c55be4f01b51efcf548acdbc3",
+              "line_no": 1,
+              "account_id": "ref_acct_gold_eq",
+              "money_debit": "0.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "1.000",
+              "karat": "K99",
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tax-update-active-string",
+      "request": {
+        "name": "tax-update-active-string",
+        "method": "PATCH",
+        "path": "/api/accounting/tax/codes/ref_tax_custom",
+        "body": {
+          "is_active": "false"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_tax_custom",
+          "code": "CUSTOM5",
+          "rate": "6.00",
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "ledger-verify-end",
+      "request": {
+        "name": "ledger-verify-end",
+        "method": "GET",
+        "path": "/api/accounting/ledger/verify"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "status": "broken",
+          "total_rows": 10,
+          "first_break": {
+            "id": "e6d2f85ed40a4c3d829ed3e72ab2c04b",
+            "expected_prev_hash": "a27f53b014856f6d8f3945b12acd374d4ba2133d11ae36c83f0250f5ba2301f0",
+            "actual_prev_hash": "a27f53b014856f6d8f3945b12acd374d4ba2133d11ae36c83f0250f5ba2301f0",
+            "expected_entry_hash": "abc3e8753e7911c79ad4d23c6b4cbf5eb569a087b11813536bbd34a1b074cf4b",
+            "actual_entry_hash": "1134f6b0a3fc5e91855da246b2c815e131c7747d3bfcdcc48ed5bddaad82950b"
+          },
+          "head_row_count": 12,
+          "head_latest_hash": "b61f43e6734aacbc0b5603f4a3d192015d3c9d9490dbfd0180af005b3bda137d",
+          "computed_latest_hash": "b61f43e6734aacbc0b5603f4a3d192015d3c9d9490dbfd0180af005b3bda137d",
+          "head_matches": true
+        }
+      }
+    }
+  ]
+}

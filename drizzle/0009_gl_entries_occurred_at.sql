@@ -1,0 +1,1 @@
+CREATE INDEX "ix_gl_entries_occurred_at" ON "gl_journal_entries" USING btree ("occurred_at" timestamptz_ops,"id" text_ops);

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DATE_SHAPE, isCalendarDate } from './daterange.js';
 import { MISSING, pydanticParams, type Wording } from './http-errors.js';
 import { Dec, toScale } from './money.js';
 
@@ -73,7 +74,7 @@ export const httpUrlField = maxChars(2048).pipe(z.string().superRefine(checkHttp
 // 255 code points at 4 bytes each stay under it.
 export const shortTextField = textField.pipe(maxChars(255));
 
-export type DecimalRule = { precision: number; scale: number; gt?: number; ge?: number; le?: number };
+export type DecimalRule = { precision: number; scale: number; gt?: number; ge?: number; le?: number; minusZero?: 'refuse' };
 
 export const DECIMAL_TEXT = /^-?(?:\d+(?:\.\d*)?|\.\d+)$/;
 const NOT_DECIMAL: Wording = { type: 'decimal_parsing', msg: 'Input should be a valid decimal' };
@@ -124,10 +125,16 @@ function digitIssue(d: Dec, { precision, scale }: DecimalRule): Wording | null {
   return null;
 }
 
+const MINUS_ZERO: Wording = { type: 'greater_than_equal', msg: 'Input should be greater than or equal to 0', ctx: { ge: 0 } };
+
+/** A zero that carries a sign: "-0", "-0.00", or the JSON number -0. readDecimal drops the sign, so this looks first. */
+const isMinusZero = (input: unknown): boolean =>
+  typeof input === 'string' ? DECIMAL_TEXT.test(input) && input.startsWith('-') && new Dec(input).isZero() : Object.is(input, -0);
+
 /** A strict decimal for a NUMERIC(precision, scale) column: the output is always a string at that scale. */
 export const decimalString = (rule: DecimalRule): z.ZodType<string> =>
   z.unknown().transform((input, ctx) => {
-    const read = readDecimal(input);
+    const read = rule.minusZero === 'refuse' && isMinusZero(input) ? MINUS_ZERO : readDecimal(input);
     const fail = read instanceof Dec ? (boundIssue(read, rule) ?? digitIssue(read, rule)) : read;
     if (fail) {
       ctx.issues.push({ code: 'custom', input, message: fail.msg, params: pydanticParams(fail.type, fail.ctx) });
@@ -181,5 +188,42 @@ export const instantField: z.ZodType<string> = z.string().transform((raw, ctx) =
     message: 'Input should be a valid datetime or date, invalid datetime',
     params: pydanticParams('datetime_from_date_parsing', { error: 'invalid datetime' }),
   });
+  return z.NEVER;
+});
+
+const dateError = (error: string): Wording => ({
+  type: 'date_from_datetime_parsing',
+  msg: `Input should be a valid date or datetime, ${error}`,
+  ctx: { error },
+});
+const YEAR_ZERO: Wording = {
+  type: 'date_parsing',
+  msg: 'Input should be a valid date in the format YYYY-MM-DD, year 0 is out of range',
+  ctx: { error: 'year 0 is out of range' },
+};
+
+function shapeError(raw: string): Wording | null {
+  if (Buffer.byteLength(raw) < 10) return dateError('input is too short');
+  if (!DATE_SHAPE.test(raw)) return dateError('invalid date format'); // Node's one wording; Pydantic also accepts "2026-11-15T00:00:00" and timestamps (R5)
+  return null;
+}
+
+function rangeError(raw: string): Wording | null {
+  const month = Number(raw.slice(5, 7));
+  if (month < 1 || month > 12) return dateError('month value is outside expected range of 1-12');
+  // Pydantic checks month and day before the year, so year 0 is judged on year 2000's calendar (both leap, 400 years apart)
+  const yearZero = raw.startsWith('0000');
+  if (!isCalendarDate(yearZero ? `2000${raw.slice(4)}` : raw)) return dateError('day value is outside expected range');
+  return yearZero ? YEAR_ZERO : null;
+}
+
+/** A strict YYYY-MM-DD that is a real calendar day (years 1 to 9999), or Pydantic's words for why not. */
+const parseIsoDate = (raw: string): string | Wording => shapeError(raw) ?? rangeError(raw) ?? raw;
+
+/** A date for a body or query string, as the text it came in. */
+export const dateField: z.ZodType<string> = z.unknown().transform((input, ctx) => {
+  const got = input === undefined ? MISSING : typeof input === 'string' ? parseIsoDate(input) : { type: 'date_type', msg: 'Input should be a valid date' };
+  if (typeof got === 'string') return got;
+  ctx.issues.push({ code: 'custom', input, message: got.msg, params: pydanticParams(got.type, got.ctx) });
   return z.NEVER;
 });

@@ -1,6 +1,6 @@
 import { Decimal } from 'decimal.js';
 import { expect, test } from 'vitest';
-import { Dec, money, roundHalfEven, roundHalfUp, toScale } from '../../../src/core/money.js';
+import { Dec, fixedHalfEven, money, roundHalfEven, roundHalfUp, toScale } from '../../../src/core/money.js';
 
 test('half-up vs half-even', () => {
   expect(roundHalfUp('2.345', 2).toFixed(2)).toBe('2.35');
@@ -80,4 +80,14 @@ test('an intermediate division ties to even at the 28th digit, like Python', () 
   expect(new Dec('2.000000000000000000000000001').div(2).toString()).toBe('1');
   expect(new Dec('3.000000000000000000000000001').div(2).toString()).toBe('1.5');
   expect(new Dec('2.000000000000000000000000003').div(2).toString()).toBe('1.000000000000000000000000002');
+});
+
+test.each([
+  ['2.345', 2, '2.34'],
+  ['2.355', 2, '2.36'],
+  ['-0.001', 2, '0.00'],
+  ['10', 3, '10.000'],
+  ['-1.0005', 3, '-1.000'],
+])('fixedHalfEven(%s, %i) is %s', (x, scale, want) => {
+  expect(fixedHalfEven(x, scale)).toBe(want);
 });

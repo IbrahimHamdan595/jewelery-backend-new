@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { sql } from 'drizzle-orm';
 import { expect, it } from 'vitest';
 import { createTestDatabase } from '../helpers/db.js';
 
@@ -54,8 +55,37 @@ it('seeds a migrated database and is idempotent', async () => {
   const t = await createTestDatabase();
   try {
     const env = { DATABASE_URL: t.url, SEED_ADMIN_EMAIL: 'o@example.test', SEED_ADMIN_PASSWORD: 'a-long-password-1' };
-    expect(run(env)).toMatchObject({ status: 0, stdout: 'seeded: admin created\n' });
-    expect(run(env)).toMatchObject({ status: 0, stdout: 'seeded: admin already existed\n' });
+    expect(run(env)).toMatchObject({ status: 0, stdout: 'seeded: admin created\nchart: 67 new accounts, tax codes: 3 new\n' });
+    expect(run(env)).toMatchObject({ status: 0, stdout: 'seeded: admin already existed\nchart: 0 new accounts, tax codes: 0 new\n' });
+  } finally {
+    await t.close();
+  }
+}, 30_000);
+
+it('db:seed loads 67 accounts and 3 tax codes, and a second run adds none', async () => {
+  const t = await createTestDatabase();
+  try {
+    const env = { DATABASE_URL: t.url, SEED_ADMIN_EMAIL: 'o@example.test', SEED_ADMIN_PASSWORD: 'a-long-password-1' };
+    const counts = async () => (await t.db.execute<{ a: number; c: number }>(sql`SELECT (SELECT count(*) FROM gl_accounts)::int AS a, (SELECT count(*) FROM tax_codes)::int AS c`)).rows[0];
+    expect(await counts()).toEqual({ a: 0, c: 0 });
+    expect(run(env).status).toBe(0);
+    expect(await counts()).toEqual({ a: 67, c: 3 });
+    expect(run(env).status).toBe(0);
+    expect(await counts()).toEqual({ a: 67, c: 3 });
+  } finally {
+    await t.close();
+  }
+}, 30_000);
+
+it('a chart code held by another account: one line on stderr, exit 1, no stack, nothing seeded', async () => {
+  const t = await createTestDatabase();
+  try {
+    await t.db.execute(sql`INSERT INTO gl_accounts (id, code, name, type, denomination, normal_balance, is_active) VALUES ('x1', '530001', 'Mine', 'ASSET', 'MONEY', 'DEBIT', true)`);
+    const r = run({ DATABASE_URL: t.url, SEED_ADMIN_EMAIL: 'o@example.test', SEED_ADMIN_PASSWORD: 'a-long-password-1' });
+    expect(r.status).toBe(1);
+    expect(r.stderr.trim().split('\n')).toEqual(['The chart seed cannot add CASH: account code 530001 is already used by another account.']);
+    const n = await t.db.execute<{ n: number }>(sql`SELECT count(*)::int AS n FROM gl_accounts`);
+    expect(n.rows[0]!.n).toBe(1);
   } finally {
     await t.close();
   }

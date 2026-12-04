@@ -157,9 +157,12 @@ export async function seedRate(
   return id;
 }
 
-/** The Cookie header of a fresh cashier session (bcrypt: call once per file, in beforeAll). */
-export async function cashierCookie(app: FastifyInstance, db: Db): Promise<string> {
-  const email = `cashier-${newId()}@example.test`;
-  await addUser(db, { email, password: 'Cashier-Pass-1' });
-  return sessionOf(await login(app, email, 'Cashier-Pass-1'));
+/** The Cookie header of a fresh session for a new user of `role` (bcrypt: call once per file, in beforeAll). */
+export async function roleCookie(app: FastifyInstance, db: Db, role: Role): Promise<string> {
+  const email = `${role.toLowerCase()}-${newId()}@example.test`;
+  await addUser(db, { email, password: 'Role-Pass-2026', role });
+  return sessionOf(await login(app, email, 'Role-Pass-2026'));
 }
+
+/** The Cookie header of a fresh cashier session. */
+export const cashierCookie = (app: FastifyInstance, db: Db): Promise<string> => roleCookie(app, db, 'CASHIER');

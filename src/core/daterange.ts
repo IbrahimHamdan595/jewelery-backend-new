@@ -1,3 +1,4 @@
+import { epochMicros } from './datetime-out.js';
 import { HttpError } from './http-errors.js';
 
 export const BEIRUT_TZ = 'Asia/Beirut';
@@ -64,8 +65,10 @@ export function resolveRange(granularity: string, anchor: string, tz = BEIRUT_TZ
   };
 }
 
-function isCalendarDate(date: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+export const DATE_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isCalendarDate(date: string): boolean {
+  if (!DATE_SHAPE.test(date)) return false;
   const [y, m, d] = parts(date);
   if (y < 1) return false;
   const dt = calendarDate(y, m, d);
@@ -84,4 +87,13 @@ export function parseCalendarFilter(granularity: string, date: string, tz = BEIR
     }
     throw e;
   }
+}
+
+const BEIRUT_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: BEIRUT_TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+
+/** The Beirut calendar day (YYYY-MM-DD) of an instant: a Date, an ISO instant or Postgres timestamptz text (G9). */
+export function beirutDate(at: Date | string): string {
+  const ms = typeof at === 'string' ? Math.floor(epochMicros(at) / 1000) : at.getTime();
+  const p = Object.fromEntries(BEIRUT_DAY.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+  return `${String(p.year).padStart(4, '0')}-${p.month}-${p.day}`;
 }

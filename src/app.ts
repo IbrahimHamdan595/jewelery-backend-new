@@ -16,6 +16,7 @@ import { createImageStore } from './core/r2.js';
 import { createDb } from './db/client.js';
 import { goldPoller } from './jobs/gold-poller.js';
 import { authHooks } from './plugins/auth.js';
+import { accountingRoutes } from './routes/accounting/routes.js';
 import { authAuditRoutes } from './routes/auth-audit/routes.js';
 import { authRoutes } from './routes/auth/routes.js';
 import { COIN_KIND, OUNCE_KIND, unitTypeRoutes } from './routes/catalog/unit-types.js';
@@ -29,6 +30,7 @@ import { productRoutes } from './routes/products/routes.js';
 import { productUploadRoutes } from './routes/products/upload.js';
 import { settingsRoutes } from './routes/settings/routes.js';
 import { staffRoutes } from './routes/staff/routes.js';
+import { taxRoutes } from './routes/tax/routes.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -133,6 +135,8 @@ export async function buildApp(opts: { config: Config; logStream?: Writable }): 
   await app.register(productRoutes, { prefix: '/api/products', db, auth });
   await app.register(productLookupRoutes, { prefix: '/api/products', db, auth, rates, gold: config.gold });
   await app.register(productUploadRoutes, { prefix: '/api/products', auth, images });
+  await app.register(accountingRoutes, { prefix: '/api/accounting', db, auth });
+  await app.register(taxRoutes, { prefix: '/api/accounting/tax', db, auth });
   await app.register(unitTypeRoutes, { prefix: '/api/coins', db, auth, kind: COIN_KIND, rates, gold: config.gold });
   await app.register(unitTypeRoutes, { prefix: '/api/ounces', db, auth, kind: OUNCE_KIND, rates, gold: config.gold });
   return app;

@@ -1,78 +1,11 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import type { DbOrTx } from '../db/client.js';
 import { glAccounts, glPeriods } from '../db/schema.js';
+import { SYSTEM_ACCOUNTS } from './coa.js';
+import { beirutDate } from './daterange.js';
 import { HttpError } from './http-errors.js';
 
-// Phase 6 extends these to the full chart rows for the seed
-export const SYSTEM_ACCOUNT_KEYS: readonly string[] = [
-  'CASH',
-  'CASH_LBP',
-  'BANK',
-  'AR',
-  'METAL_INVENTORY',
-  'PRODUCT_INVENTORY',
-  'VAT_RECEIVABLE',
-  'AP',
-  'METAL_AP',
-  'VAT_PAYABLE',
-  'CUSTOMER_DEPOSITS',
-  'OPENING_BALANCE_EQUITY',
-  'RETAINED_EARNINGS',
-  'SALES_REVENUE',
-  'MAKING_CHARGE_REVENUE',
-  'FX_GAIN',
-  'METAL_COGS',
-  'MAKING_COGS',
-  'STONE_COGS',
-  'STONE_INVENTORY',
-  'FX_LOSS',
-  'METAL_CLEARING',
-  'ADJUSTMENT_EXPENSE',
-  'VENDOR_AP',
-  'RENT_EXPENSE',
-  'UTILITIES_EXPENSE',
-  'SALARIES_EXPENSE',
-  'MARKETING_EXPENSE',
-  'BANK_CHARGES_EXPENSE',
-  'OFFICE_EXPENSE',
-  'MISC_EXPENSE',
-  'TELECOM_EXPENSE',
-  'INSURANCE_EXPENSE',
-  'PROFESSIONAL_FEES_EXPENSE',
-  'WATER_EXPENSE',
-  'FREIGHT_OUT_EXPENSE',
-  'MUNICIPALITY_TAX_EXPENSE',
-  'REGISTRATION_FEES_EXPENSE',
-  'TAX_PENALTIES_EXPENSE',
-  'VAT_NONRECOVERABLE_EXPENSE',
-  'MEDICAL_EXPENSE',
-  'DONATIONS_EXPENSE',
-  'INTEREST_EXPENSE',
-  'CASH_PETTY',
-  'SALES_DISCOUNTS',
-  'CREDIT_CARD_CLEARING',
-  'CAPITAL',
-  'LEGAL_RESERVE',
-  'DEPOSITS_PAID',
-  'PROFIT_BROUGHT_FORWARD',
-  'LOSS_BROUGHT_FORWARD',
-  'FA_OFFICE_EQUIPMENT',
-  'FA_COMPUTER',
-  'FA_FURNITURE',
-  'FA_INSTALLATIONS',
-  'FA_VEHICLES',
-  'FA_ACCUM_DEP_OFFICE',
-  'FA_ACCUM_DEP_COMPUTER',
-  'FA_ACCUM_DEP_FURNITURE',
-  'FA_ACCUM_DEP_INSTALLATIONS',
-  'FA_ACCUM_DEP_VEHICLES',
-  'DEP_EXPENSE_OFFICE',
-  'DEP_EXPENSE_FURNITURE',
-  'DEP_EXPENSE_INSTALLATIONS',
-  'DEP_EXPENSE_VEHICLES',
-  'FA_DISPOSAL_GAIN',
-  'FA_DISPOSAL_NBV',
-];
+export const SYSTEM_ACCOUNT_KEYS: readonly string[] = SYSTEM_ACCOUNTS.map((a) => a.systemKey);
 
 /** {system_key: status} for the system accounts a posting would trip over, in chart order. Empty means ready. One indexed query. */
 export async function unusableSystemAccounts(db: DbOrTx): Promise<Record<string, 'MISSING' | 'INACTIVE'>> {
@@ -104,10 +37,7 @@ export function describeUnusableAccounts(problems: Record<string, string>, show 
 
 /** Year and month of `now` on the Beirut calendar (G9: journal dates are Beirut dates). */
 export function beirutMonth(now: Date): { year: number; month: number } {
-  const [year, month] = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Beirut' })
-    .format(now)
-    .split('-')
-    .map(Number);
+  const [year, month] = beirutDate(now).split('-').map(Number);
   return { year: year!, month: month! };
 }
 

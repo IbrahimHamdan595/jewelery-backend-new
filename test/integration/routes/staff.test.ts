@@ -177,6 +177,14 @@ describe('update', () => {
     expect((await row(u.id)).tokenVersion).toBe(0);
   });
 
+  it('one real change with the other field null leaves that field as it was (null means unchanged, never a write)', async () => {
+    const u = await fresh('upd-mixed-null@example.test');
+    expect((await call('PATCH', `/api/staff/${u.id}`, { name: 'Only name', is_active: null })).statusCode).toBe(200);
+    expect(await row(u.id)).toMatchObject({ name: 'Only name', isActive: true });
+    expect((await call('PATCH', `/api/staff/${u.id}`, { name: null, is_active: false })).statusCode).toBe(200);
+    expect(await row(u.id)).toMatchObject({ name: 'Only name', isActive: false });
+  });
+
   it("password reset → diff password_hash '***'; the cashier's old cookie gets 401 'Session expired'; the new password signs in", async () => {
     const u = await fresh('upd-pw@example.test');
     const cookie = sessionOf(await login(h.app, u.email, PW));

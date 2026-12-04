@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { instantField } from '../core/fields.js';
-import { pydanticParams } from '../core/http-errors.js';
-import type { Db, Tx } from '../db/client.js';
+import { MISSING, pydanticParams } from '../core/http-errors.js';
 
 type Complaint = { type: string; message: string; ctx?: Record<string, unknown> };
 
@@ -14,16 +13,30 @@ function intComplaint(raw: string, ge: number, le: number): Complaint | null {
   return null;
 }
 
+/** The int in `raw`, or a custom issue carrying Pydantic's complaint. */
+function readQueryInt(raw: string, ge: number, le: number, ctx: z.RefinementCtx): number {
+  const c = intComplaint(raw, ge, le);
+  if (!c) return Number(raw);
+  ctx.addIssue({ code: 'custom', message: c.message, params: pydanticParams(c.type, c.ctx) });
+  return z.NEVER;
+}
+
 /** FastAPI's Query(fallback, ge=…, le=…) for an int. */
 export function queryInt(fallback: number, ge: number, le = Number.POSITIVE_INFINITY) {
   return z
     .string()
     .optional()
+    .transform((raw, ctx) => (raw === undefined ? fallback : readQueryInt(raw, ge, le, ctx)));
+}
+
+/** FastAPI's Query(..., ge=…, le=…) for an int: absent is "Field required". */
+export function requiredQueryInt(ge: number, le = Number.POSITIVE_INFINITY) {
+  return z
+    .string()
+    .optional()
     .transform((raw, ctx) => {
-      if (raw === undefined) return fallback;
-      const c = intComplaint(raw, ge, le);
-      if (!c) return Number(raw);
-      ctx.addIssue({ code: 'custom', message: c.message, params: pydanticParams(c.type, c.ctx) });
+      if (raw !== undefined) return readQueryInt(raw, ge, le, ctx);
+      ctx.addIssue({ code: 'custom', message: MISSING.msg, params: pydanticParams(MISSING.type) });
       return z.NEVER;
     });
 }
@@ -54,10 +67,6 @@ export function queryBool<D extends boolean | undefined>(fallback: D): z.ZodType
 
 /** OFFSET for a page; a page far past the end is empty, not an OFFSET overflow. */
 export const pageOffset = (page: number, size: number): number => Math.min((page - 1) * size, Number.MAX_SAFE_INTEGER);
-
-/** One snapshot for a count and a page: repeatable read, read only. */
-export const readSnapshot = <T>(db: Db, fn: (tx: Tx) => Promise<T>): Promise<T> =>
-  db.transaction(fn, { isolationLevel: 'repeatable read', accessMode: 'read only' });
 
 /** Makes `%`, `_` and `\` literal in an ILIKE pattern (Postgres's default escape is a backslash). */
 export const escapeLike = (s: string): string => s.replace(/[\\%_]/g, '\\$&');

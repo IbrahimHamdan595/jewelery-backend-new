@@ -226,6 +226,7 @@ describe('refresh', () => {
     const ledger = await ledgerCount();
     const res = await refresh();
     expect([res.statusCode, res.json()]).toEqual([502, { detail: FEEDS_DOWN_DETAIL }]);
+    expect(FEEDS_DOWN_DETAIL).toBe('Both gold rate feeds are down (GoldAPI and goldprice.org). Try again in a few minutes.');
     expect(await histRows()).toHaveLength(0);
     expect(await ledgerCount()).toBe(ledger);
   });

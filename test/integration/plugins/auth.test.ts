@@ -15,6 +15,7 @@ beforeAll(async () => {
   const auth = authHooks(h.db, jwt);
   h.app.get('/t/me', { preValidation: auth.requireUser }, async (req) => ({ id: signedIn(req).id }));
   h.app.get('/t/admin', { preValidation: auth.requireAdmin }, async () => ({ ok: true }));
+  h.app.get('/t/accounting', { preValidation: auth.requireAccounting }, async () => ({ ok: true }));
   await h.app.ready();
 });
 afterAll(() => h.close());
@@ -71,6 +72,22 @@ describe('session guard', () => {
     expect(denied.json()).toEqual({ detail: 'Admin access required' });
     expect((await get('/t/admin', { authorization: `Bearer ${await tokenOf(boss)}` })).statusCode).toBe(200);
     expect((await get('/t/admin')).statusCode).toBe(401);
+  });
+
+  it("requireAccounting: ADMIN and ACCOUNTANT pass; CASHIER and MANAGER → 403 'Accounting access required'; no session → 401 'Not authenticated'", async () => {
+    for (const role of ['ADMIN', 'ACCOUNTANT'] as const) {
+      const u = await addUser(h.db, { email: `${role.toLowerCase()}@example.test`, password: 'pw-role-1', role });
+      expect((await get('/t/accounting', { authorization: `Bearer ${await tokenOf(u)}` })).json()).toEqual({ ok: true });
+    }
+    for (const role of ['CASHIER', 'MANAGER'] as const) {
+      const u = await addUser(h.db, { email: `${role.toLowerCase()}@example.test`, password: 'pw-role-1', role });
+      const res = await get('/t/accounting', { authorization: `Bearer ${await tokenOf(u)}` });
+      expect(res.statusCode).toBe(403);
+      expect(res.json()).toEqual({ detail: 'Accounting access required' });
+    }
+    const none = await get('/t/accounting');
+    expect(none.statusCode).toBe(401);
+    expect(none.json()).toEqual({ detail: 'Not authenticated' });
   });
 
   it('sessionUser answers null instead of 401', async () => {

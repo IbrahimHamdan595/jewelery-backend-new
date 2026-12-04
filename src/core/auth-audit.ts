@@ -3,7 +3,7 @@ import type { Db, Tx } from '../db/client.js';
 import { authAuditChainHead, authAuditLog } from '../db/schema.js';
 import type { CanonicalValue } from './canonical.js';
 import { appendChainRow, type ChainStamp } from './chain-append.js';
-import { chainEnd, rehash, stampOrRaw, verifyByLinks, type ChainRow, type VerifyResult } from './chain.js';
+import { chainReport, stampOrRaw, type ChainReport, type ChainRow } from './chain.js';
 import { clientIp } from './client-ip.js';
 
 /** Event names, as Python's constants; the read side filters on them. */
@@ -74,29 +74,6 @@ export async function appendAuthEvent(tx: Tx, event: AuthEvent): Promise<ChainSt
   );
 }
 
-export type FirstBreak = {
-  id: string;
-  expected_prev_hash: string;
-  actual_prev_hash: string;
-  expected_entry_hash: string | null;
-  actual_entry_hash: string;
-};
-
-/** Python's GET /auth-audit/verify body. */
-export type AuthChainReport = {
-  status: 'intact' | 'empty' | 'broken';
-  total_rows: number;
-  first_break: FirstBreak | null;
-  head_row_count: number;
-  head_latest_hash: string;
-  computed_latest_hash: string;
-  head_matches: boolean;
-};
-
-type Failure = Extract<VerifyResult, { ok: false }>;
-// a bad row; head_mismatch and count_mismatch leave the rows intact and show up as head_matches: false
-const BROKEN = new Set<Failure['reason']>(['hash_mismatch', 'broken_link', 'fork']);
-
 const toChainRow = (r: typeof authAuditLog.$inferSelect): ChainRow => ({
   id: r.id,
   prevHash: r.prevHash,
@@ -104,21 +81,8 @@ const toChainRow = (r: typeof authAuditLog.$inferSelect): ChainRow => ({
   fields: chained(r, stampOrRaw(r.occurredAt)),
 });
 
-// Python's first_break for the row verifyByLinks named. Behind a broken link or a fork that row should have followed the chain end the walk reached.
-function firstBreak(rows: ChainRow[], f: Failure, end: string): FirstBreak | null {
-  const row = rows.find((r) => r.id === f.rowId);
-  if (!row) return null;
-  return {
-    id: row.id,
-    expected_prev_hash: f.reason === 'broken_link' || f.reason === 'fork' ? end : row.prevHash,
-    actual_prev_hash: row.prevHash,
-    expected_entry_hash: rehash(row),
-    actual_entry_hash: row.entryHash,
-  };
-}
-
 /** The whole chain checked by its links from one snapshot (D2); all rows in one query (G6). */
-export async function verifyAuthAuditChain(db: Db): Promise<AuthChainReport> {
+export async function verifyAuthAuditChain(db: Db): Promise<ChainReport> {
   // shortcut: loads every row into memory; fine to ~1M rows, stream by prev_hash index beyond that
   const { rows, heads } = await db.transaction(
     async (tx) => ({
@@ -129,17 +93,5 @@ export async function verifyAuthAuditChain(db: Db): Promise<AuthChainReport> {
   );
   const head = heads[0];
   if (!head) throw new Error('auth_audit_chain_head row missing; run the seed');
-  const chain = rows.map(toChainRow);
-  const result = verifyByLinks(chain, { latestEntryHash: head.latestEntryHash, rowCount: head.rowCount });
-  const failure = result.ok || !BROKEN.has(result.reason) ? null : result;
-  const end = chainEnd(chain);
-  return {
-    status: failure ? 'broken' : chain.length > 0 ? 'intact' : 'empty',
-    total_rows: chain.length,
-    first_break: failure && firstBreak(chain, failure, end),
-    head_row_count: head.rowCount,
-    head_latest_hash: head.latestEntryHash,
-    computed_latest_hash: end,
-    head_matches: head.latestEntryHash === end && head.rowCount === chain.length,
-  };
+  return chainReport(rows.map(toChainRow), { latestEntryHash: head.latestEntryHash, rowCount: head.rowCount });
 }

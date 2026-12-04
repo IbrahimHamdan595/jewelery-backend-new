@@ -1,5 +1,7 @@
 import { parse } from 'pg-connection-string';
 import { loadConfig, type Config } from '../src/config.js';
+import { seedAccounting } from '../src/core/coa.js';
+import { HttpError } from '../src/core/http-errors.js';
 import { createDb } from '../src/db/client.js';
 import { seedDatabase } from '../src/db/seed.js';
 
@@ -40,6 +42,13 @@ if (config?.seedAdmin) {
   try {
     const { adminCreated } = await seedDatabase(db, config.seedAdmin);
     console.log(adminCreated ? 'seeded: admin created' : 'seeded: admin already existed');
+    const { accounts, taxCodes } = await seedAccounting(db);
+    console.log(`chart: ${accounts} new accounts, tax codes: ${taxCodes} new`);
+  } catch (e) {
+    // a refused chart seed (a taken code) is the operator's to fix: one line, no stack
+    if (!(e instanceof HttpError)) throw e;
+    console.error(e.message);
+    process.exitCode = 1;
   } finally {
     await pool.end();
   }

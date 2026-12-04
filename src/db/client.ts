@@ -6,6 +6,10 @@ export type Db = NodePgDatabase<typeof schema>;
 export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 export type DbOrTx = Db | Tx;
 
+/** One snapshot for a count and a page: repeatable read, read only. */
+export const readSnapshot = <T>(db: Db, fn: (tx: Tx) => Promise<T>): Promise<T> =>
+  db.transaction(fn, { isolationLevel: 'repeatable read', accessMode: 'read only' });
+
 const TIMESTAMPTZ = 1184;
 const DATE = 1082;
 const NUMERIC_ARRAY = 1231;
