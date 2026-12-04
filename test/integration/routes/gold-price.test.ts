@@ -1,7 +1,7 @@
 import { Writable } from 'node:stream';
 import { eq, sql } from 'drizzle-orm';
 import type { LightMyRequestResponse } from 'fastify';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../../src/app.js';
 import { NO_RATE_DETAIL } from '../../../src/core/gold-rate.js';
 import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
@@ -228,6 +228,13 @@ describe('refresh', () => {
     expect([res.statusCode, res.json()]).toEqual([502, { detail: FEEDS_DOWN_DETAIL }]);
     expect(await histRows()).toHaveLength(0);
     expect(await ledgerCount()).toBe(ledger);
+  });
+
+  it("FEEDS_DOWN_DETAIL is the plan's A8 text", async () => {
+    // a fresh import: under Stryker's vitest runner the file's own import keeps the module as first evaluated, so only a fresh one sees a mutated constant
+    vi.resetModules();
+    const { FEEDS_DOWN_DETAIL: text } = await import('../../../src/routes/gold-price/routes.js');
+    expect(text).toBe('Both gold rate feeds are down (GoldAPI and goldprice.org). Try again in a few minutes.');
   });
 
   it('a 502 logs the feed causes, never the key', async () => {

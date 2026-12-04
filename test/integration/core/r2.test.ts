@@ -33,6 +33,12 @@ describe('createImageStore', () => {
     expect(obj.contentType).toBe('image/png');
   });
 
+  it('R2_PUBLIC_URL with several trailing slashes still gives one slash before products/', async () => {
+    const cfg = testConfig(r2Env(stub)).r2!;
+    const url = await createImageStore({ ...cfg, publicUrl: 'https://cdn.example.test///' }).putImage(png, type);
+    expect(url).toMatch(/^https:\/\/cdn\.example\.test\/products\/[0-9a-f]{32}\.png$/);
+  });
+
   it('stub error → 502 R2_FAILED_DETAIL, after two attempts', async () => {
     stub.mode('error');
     const logged: string[] = [];

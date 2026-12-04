@@ -78,6 +78,13 @@ describe('verifyByLinks', () => {
     expect(verifyByLinks([a, b], { latestEntryHash: 'x', rowCount: 2 })).toEqual({ ok: false, reason: 'broken_link', rowId: 'a' });
   });
 
+  it('a tampered cycle after an intact start names a cycle row, never an intact one', () => {
+    const rows = build(2);
+    const c: ChainRow = { id: 'c', prevHash: 'hd', entryHash: 'hc', fields: {} };
+    const d: ChainRow = { id: 'd', prevHash: 'hc', entryHash: 'hd', fields: {} };
+    expect(verifyByLinks([...rows, c, d], { latestEntryHash: 'x', rowCount: 4 })).toEqual({ ok: false, reason: 'broken_link', rowId: 'c' });
+  });
+
   it('fields that cannot be hashed give hash_mismatch instead of throwing', () => {
     const rows = build(2);
     rows[1] = { ...rows[1]!, fields: { n: 1.5 } };

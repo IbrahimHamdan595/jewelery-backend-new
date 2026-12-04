@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { canonicalJson, entryHash, formatTimestamp, type CanonicalValue } from '../../../src/core/canonical.js';
+import { dateTexts, ZONED } from '../../helpers/date-texts.js';
 
 type Vector = { name: string; fields: Record<string, CanonicalValue>; prev: string; canonical: string; sha256: string };
 const vectors = JSON.parse(readFileSync(new URL('../../fixtures/hash-vectors.json', import.meta.url), 'utf8')) as Vector[];
@@ -56,6 +57,12 @@ describe('canonical', () => {
     expect(formatTimestamp('2026-11-29 10:00:00+05:30')).toBe('2026-11-29T04:30:00.000Z');
     expect(formatTimestamp('2026-11-29 10:00:00+05')).toBe('2026-11-29T05:00:00.000Z');
     expect(formatTimestamp('2026-11-29 10:00:00Z')).toBe('2026-11-29T10:00:00.000Z');
+  });
+
+  it('formatTimestamp always tells Date the zone, so the server zone never shifts a stamp', () => {
+    const texts = dateTexts(() => ['2026-11-29T10:00:00.5Z', '2026-11-29 12:00:00+02'].map((t) => formatTimestamp(t)));
+    expect(texts).toHaveLength(2);
+    for (const t of texts) expect(t).toMatch(ZONED);
   });
 
   it('formatTimestamp refuses text around the timestamp, and says what it refused', () => {

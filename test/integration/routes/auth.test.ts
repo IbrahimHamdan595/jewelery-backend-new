@@ -141,9 +141,15 @@ describe('POST /api/auth/login', () => {
   it('a locked email → 429 with the lockout detail, even with the right password', async () => {
     await addUser(h.db, { email: 'locked@example.test', password: 'Locked-Pass-1' });
     for (let i = 0; i < 10; i++) expect((await login(h.app, 'locked@example.test', `Guess-${i}`)).statusCode).toBe(401);
-    const res = await login(h.app, 'locked@example.test', 'Locked-Pass-1');
-    expect(res.statusCode).toBe(429);
-    expect(res.json()).toEqual({ detail: 'Too many failed login attempts. Try again later.' });
+    const compare = vi.spyOn(bcrypt, 'compare');
+    try {
+      const res = await login(h.app, 'locked@example.test', 'Locked-Pass-1');
+      expect(res.statusCode).toBe(429);
+      expect(res.json()).toEqual({ detail: 'Too many failed login attempts. Try again later.' });
+      expect(compare).not.toHaveBeenCalled(); // refused on the email alone, before any bcrypt run
+    } finally {
+      compare.mockRestore();
+    }
   }, 30_000);
 
   it.each([

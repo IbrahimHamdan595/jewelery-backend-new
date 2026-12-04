@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { epochMicros, isoformat, pydanticJson, pydanticJsonOrNull } from '../../../src/core/datetime-out.js';
+import { dateTexts, ZONED } from '../../helpers/date-texts.js';
 
 describe('timestamptz text out, as FastAPI writes it', () => {
   it.each([
@@ -22,6 +23,12 @@ describe('timestamptz text out, as FastAPI writes it', () => {
 
   it('says which text it could not read', () => {
     expect(() => isoformat('yesterday')).toThrow('not a timestamptz: yesterday');
+  });
+
+  it('always tells Date the zone, so the server zone never shifts a stamp', () => {
+    const texts = dateTexts(() => ['2026-12-01T10:00:00.5Z', '2026-12-01 12:00:00+02'].map((t) => isoformat(t)));
+    expect(texts).toHaveLength(2);
+    for (const t of texts) expect(t).toMatch(ZONED);
   });
 
   it.each(['yesterday', '2026-12-01', '2026-12-01 10:00:00.1234567+00', ''])('refuses %j', (text) => {

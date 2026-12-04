@@ -1,6 +1,12 @@
 [
   {
     "file": "src/app.ts",
+    "line": 47,
+    "mutator": "StringLiteral",
+    "reason": "removeContentTypeParser('application/json') turned into removeContentTypeParser(''): no parser is registered under '', and Fastify's addContentTypeParser may replace the built-in JSON parser anyway (existingParser is false while the default is registered), so the next line installs the same single JSON parser either way."
+  },
+  {
+    "file": "src/app.ts",
     "line": 87,
     "mutator": "StringLiteral",
     "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
@@ -28,6 +34,18 @@
     "line": 186,
     "mutator": "StringLiteral",
     "reason": "the '' fallback of httpUrl for R2_ENDPOINT: the argument is `trimmed(...) || default`, never empty, so the fallback is unreachable."
+  },
+  {
+    "file": "src/core/canonical.ts",
+    "line": 41,
+    "mutator": "MethodExpression",
+    "reason": "the .slice(0, 3) of the fraction dropped: line 39 has already refused any non-zero digit past the third, and V8's Date reads a longer fraction as the same milliseconds (10:00:00.123000+02:00 is .123), so Date gets the same instant."
+  },
+  {
+    "file": "src/core/client-ip.ts",
+    "line": 3,
+    "mutator": "Regex",
+    "reason": "MAPPED_V4 without its $: raw already passed isIP === 6, an embedded dotted quad can only end an IPv6 address, and its last octet has at most 3 digits, so the greedy \\d{1,3} reaches the end anyway. The line's other regex mutants (the ^ one included) fail the canonicalIp cases, but the pattern is a static mutant, which this Stryker/vitest pair never activates."
   },
   {
     "file": "src/core/client-ip.ts",
@@ -157,6 +175,12 @@
   },
   {
     "file": "src/core/jwt.ts",
+    "line": 85,
+    "mutator": "BlockStatement",
+    "reason": "the catch around decodeProtectedHeader emptied: alg then stays undefined, every configured key has a string alg (RS256 or an HMAC name), so the !pinned check on line 91 throws the same InvalidTokenError."
+  },
+  {
+    "file": "src/core/jwt.ts",
     "line": 86,
     "mutator": "CallExpression",
     "reason": "catch without the throw: alg stays undefined, no key matches it, and the next line throws the same InvalidTokenError."
@@ -204,6 +228,24 @@
     "reason": "the 'unknown' fallback in the R2 failure log: the AWS SDK only throws Error objects, so a non-Error is unreachable."
   },
   {
+    "file": "src/db/seed.ts",
+    "line": 52,
+    "mutator": "ObjectLiteral",
+    "reason": "onConflictDoNothing({target: users.email}) turned into onConflictDoNothing({}): the id is a fresh random one, so email is the only unique key the seeded admin can collide with, and DO NOTHING without a target skips it the same way."
+  },
+  {
+    "file": "src/plugins/auth.ts",
+    "line": 24,
+    "mutator": "UnaryOperator",
+    "reason": "the `?? -1` fallback turned into +1: it applies only when the header is undefined, and `!header` on the next line then returns null before space is read."
+  },
+  {
+    "file": "src/plugins/auth.ts",
+    "line": 25,
+    "mutator": "EqualityOperator",
+    "reason": "space < 1 turned into space <= 1: it differs only for a one-character scheme ('x token'), which is never 'bearer', so line 27 returns null for it anyway (space >= 1 is killed)."
+  },
+  {
     "file": "src/routes/auth-audit/routes.ts",
     "line": 71,
     "mutator": "StringLiteral",
@@ -244,6 +286,18 @@
     "line": 153,
     "mutator": "ObjectLiteral",
     "reason": "the select {id: ...} turned into select {}: the row is only tested for existing, and its columns are never read."
+  },
+  {
+    "file": "src/routes/catalog/unit-types.ts",
+    "line": 170,
+    "mutator": "StringLiteral",
+    "reason": "the list route's path '' instead of '/': inside its prefix (/api/coins, /api/ounces) both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/catalog/unit-types.ts",
+    "line": 190,
+    "mutator": "StringLiteral",
+    "reason": "the create route's path '' instead of '/': inside its prefix (/api/coins, /api/ounces) both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
   },
   {
     "file": "src/routes/catalog/unit-types.ts",
@@ -342,6 +396,18 @@
     "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash: 'no-slash' serves one spelling only."
   },
   {
+    "file": "src/routes/gold-price/routes.ts",
+    "line": 98,
+    "mutator": "StringLiteral",
+    "reason": "the '24h' default range turned into '': RANGE_HOURS has no '' key, so the lookup falls back to `?? 24`, the same 24 hours the '24h' entry holds."
+  },
+  {
+    "file": "src/routes/gold-price/schemas.ts",
+    "line": 19,
+    "mutator": "StringLiteral",
+    "reason": "the '24h' key of RANGE_HOURS turned into '': its value 24 equals the route's `?? 24` fallback, so range=24h, no range and range= all still read 24 hours."
+  },
+  {
     "file": "src/routes/lots/routes.ts",
     "line": 29,
     "mutator": "StringLiteral",
@@ -436,6 +502,18 @@
     "line": 106,
     "mutator": "StringLiteral",
     "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' refuses the slash form either way."
+  },
+  {
+    "file": "src/routes/staff/routes.ts",
+    "line": 30,
+    "mutator": "ConditionalExpression",
+    "reason": "`if (diff.name)` forced true: body.name is undefined or equal to the stored value then, and Drizzle skips undefined while an equal value rewrites the same column value."
+  },
+  {
+    "file": "src/routes/staff/routes.ts",
+    "line": 31,
+    "mutator": "ConditionalExpression",
+    "reason": "`if (diff.is_active)` forced true: body.is_active is undefined or equal to the stored value then, and Drizzle skips undefined while an equal value rewrites the same column value."
   },
   {
     "file": "src/routes/staff/routes.ts",
