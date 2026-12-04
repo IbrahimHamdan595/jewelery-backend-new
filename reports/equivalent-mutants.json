@@ -45,7 +45,7 @@
     "file": "src/core/client-ip.ts",
     "line": 3,
     "mutator": "Regex",
-    "reason": "MAPPED_V4 without its $: raw already passed isIP === 6, an embedded dotted quad can only end an IPv6 address, and its last octet has at most 3 digits, so the greedy \\d{1,3} reaches the end anyway. The line's other regex mutants (the ^ one included) fail the canonicalIp cases, but the pattern is a static mutant, which this Stryker/vitest pair never activates."
+    "reason": "MAPPED_V4 is a module-level constant, so its Regex mutants are static ones, which this Stryker 10.1.1 / vitest 5 pair reports as Survived without running them. Dropping $ is equivalent (raw already passed isIP === 6, so an embedded dotted quad ends the address and the greedy \\d{1,3} reaches the end). The quantifier mutants are not: {1,2}, {2,3} and the like fail the canonicalIp rows ::ffff:8.8.8.8 and ::ffff:192.168.100.200 once static mutants really run. Remove this entry when the runner is fixed."
   },
   {
     "file": "src/core/client-ip.ts",
@@ -502,18 +502,6 @@
     "line": 106,
     "mutator": "StringLiteral",
     "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' refuses the slash form either way."
-  },
-  {
-    "file": "src/routes/staff/routes.ts",
-    "line": 30,
-    "mutator": "ConditionalExpression",
-    "reason": "`if (diff.name)` forced true: body.name is undefined or equal to the stored value then, and Drizzle skips undefined while an equal value rewrites the same column value."
-  },
-  {
-    "file": "src/routes/staff/routes.ts",
-    "line": 31,
-    "mutator": "ConditionalExpression",
-    "reason": "`if (diff.is_active)` forced true: body.is_active is undefined or equal to the stored value then, and Drizzle skips undefined while an equal value rewrites the same column value."
   },
   {
     "file": "src/routes/staff/routes.ts",

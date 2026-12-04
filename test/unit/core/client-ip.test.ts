@@ -10,6 +10,8 @@ describe('canonicalIp', () => {
     ['::ffff:127.0.0.1', '127.0.0.1'],
     ['::FFFF:10.0.0.1', '10.0.0.1'],
     ['::ffff:10.20.30.40', '10.20.30.40'], // multi-digit octets after the first
+    ['::ffff:8.8.8.8', '8.8.8.8'], // a one-digit first octet
+    ['::ffff:192.168.100.200', '192.168.100.200'], // three-digit octets after the first
     ['1::ffff:1.2.3.4', '1::ffff:102:304'], // only a leading ::ffff: is a mapped address
   ])('%s → %s', (raw, want) => {
     expect(canonicalIp(raw)).toBe(want);

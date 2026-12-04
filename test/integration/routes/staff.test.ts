@@ -274,6 +274,18 @@ describe('update', () => {
     expect(await count(INVENTORY_EVENT.STAFF_UPDATED)).toBe(before);
   });
 
+  it.each([
+    [{ name: null, is_active: false }, { name: 'Test User', isActive: false }, { is_active: { from: true, to: false } }],
+    [{ name: 'New Name', is_active: null }, { name: 'New Name', isActive: true }, { name: { from: 'Test User', to: 'New Name' } }],
+  ])('a null beside a change leaves its field unchanged: %j', async (body, want, diff) => {
+    const u = await fresh(`upd-mixed-${body.name === null ? 'name' : 'active'}@example.test`);
+    const res = await call('PATCH', `/api/staff/${u.id}`, body);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ name: want.name, is_active: want.isActive });
+    expect(await row(u.id)).toMatchObject(want);
+    expect(await diffOf()).toEqual(diff);
+  });
+
   it("admin id or unknown id → 404 'Staff not found'", async () => {
     for (const id of [adminId, 'no-such-id']) {
       const res = await call('PATCH', `/api/staff/${id}`, { name: 'X' });
