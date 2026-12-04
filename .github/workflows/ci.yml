@@ -31,7 +31,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:coverage
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: stryker-cache
         with:
           path: reports/mutation/stryker-incremental.json
           key: stryker-${{ github.ref_name }}-${{ github.sha }}
@@ -40,3 +41,9 @@ jobs:
             stryker-
       - run: npm run mutation
       - run: npm run metrics -- ci
+      # Saved even when the metrics gate fails, so the next run re-tests only what changed instead of every mutant.
+      - uses: actions/cache/save@v4
+        if: always() && steps.stryker-cache.outputs.cache-hit != 'true'
+        with:
+          path: reports/mutation/stryker-incremental.json
+          key: ${{ steps.stryker-cache.outputs.cache-primary-key }}
