@@ -139,6 +139,10 @@ describe('GET /api/auth-audit', () => {
     expect(res.statusCode).toBe(422);
   });
 
+  it('since=0000-01-01 is a 422, not a Postgres 500', async () => {
+    expect((await get('/api/auth-audit?since=0000-01-01', admin)).statusCode).toBe(422);
+  });
+
   it.each(['2026-12-01T10:00', '2026-12-01 10:00:00', '2026-12-01T10:00:00.5', '2026-12-01T10:00:00z', '2026-12-01T10:00:00+02:00'])('since=%s is a date-time', async (value) => {
     expect((await get(`/api/auth-audit?since=${encodeURIComponent(value)}`, admin)).statusCode).toBe(200);
   });

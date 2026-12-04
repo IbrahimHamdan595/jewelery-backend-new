@@ -37,6 +37,15 @@ export type Config = {
   discord: { webhookUrl: string; alertUserId: string };
   /** false, true (every hop), a hop count (the n nearest proxies), or the proxies' IP/CIDR list; app.ts turns a count into Fastify's function form. */
   trustProxy: boolean | number | string;
+  /** Cloudflare R2 for product photos; null when none of its variables is set (an upload then answers 503). */
+  r2: {
+    accountId: string;
+    accessKeyId: string;
+    secretAccessKey: string;
+    bucket: string;
+    publicUrl: string;
+    endpoint: string;
+  } | null;
 };
 
 const SAMESITE = ['lax', 'strict', 'none'] as const;
@@ -150,6 +159,34 @@ function parseGold(env: NodeJS.ProcessEnv): GoldConfig {
   };
 }
 
+const R2_VARS = ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET_NAME', 'R2_PUBLIC_URL'] as const;
+
+const trimmed = (v: string | undefined): string => (v ?? '').trim();
+
+// The five values, or null when none is set; a half-set group stops the start (Python found out at the first upload)
+function r2Values(env: NodeJS.ProcessEnv): string[] | null {
+  const missing = R2_VARS.filter((name) => trimmed(env[name]) === '');
+  if (missing.length === R2_VARS.length) return null;
+  if (missing.length > 0) {
+    throw new Error(`R2 is half configured; set all of ${R2_VARS.join(', ')} or none (missing: ${missing.join(', ')})`);
+  }
+  return R2_VARS.map((name) => trimmed(env[name]));
+}
+
+function parseR2(env: NodeJS.ProcessEnv): Config['r2'] {
+  const v = r2Values(env);
+  if (!v) return null;
+  const [accountId = '', accessKeyId = '', secretAccessKey = '', bucket = '', publicUrl = ''] = v;
+  return {
+    accountId,
+    accessKeyId,
+    secretAccessKey,
+    bucket,
+    publicUrl: httpUrl('R2_PUBLIC_URL', publicUrl, ''),
+    endpoint: httpUrl('R2_ENDPOINT', trimmed(env.R2_ENDPOINT) || `https://${accountId}.r2.cloudflarestorage.com`, ''),
+  };
+}
+
 const NON_PRODUCTION = new Set(['development', 'dev', 'local', 'test']);
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -179,5 +216,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     gold: parseGold(env),
     discord: { webhookUrl: httpUrl('DISCORD_WEBHOOK_URL', env.DISCORD_WEBHOOK_URL, ''), alertUserId: (env.DISCORD_ALERT_USER_ID ?? '').trim() },
     trustProxy: parseTrustProxy(env.TRUST_PROXY),
+    r2: parseR2(env),
   };
 }

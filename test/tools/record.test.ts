@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { startFeedStub } from '../../tools/ref/feed-stub.js';
+import { multipartBody } from '../../tools/record/contract-types.js';
 import { maskTokens, recordPhase } from '../../tools/record/record.js';
 
 const baseOf = (server: FastifyInstance) => `http://127.0.0.1:${(server.server.address() as { port: number }).port}`;
@@ -120,6 +121,22 @@ describe('recordPhase', () => {
       expect(JSON.stringify(rec.steps[0])).not.toContain('tok123');
       expect(rec.steps[1]?.response.body).toEqual({ cookie: '<masked>', ua: 'jewelry-contract', xff: '203.0.113.7' });
       expect(rec.steps[2]?.response.body).toEqual({ cookie: null, ua: 'jewelry-contract', xff: null });
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("an upload step is sent as multipart with the fixture's bytes", async () => {
+    const server = Fastify();
+    server.addContentTypeParser('multipart/form-data', { parseAs: 'buffer' }, (_req, body, done) => done(null, body));
+    server.post('/up', async (req) => ({ type: req.headers['content-type'], length: (req.body as Buffer).length }));
+    await server.listen({ port: 0, host: '127.0.0.1' });
+    const upload = { field: 'file', filename: 'ring.png', contentType: 'image/png', fixture: 'png' } as const;
+    const root = await phaseDir([{ name: 'up', method: 'POST', path: '/up', upload }]);
+    try {
+      const rec = await recordPhase('p', baseOf(server), root);
+      const sent = multipartBody(upload);
+      expect(rec.steps[0]?.response.body).toEqual({ type: sent.headers['content-type'], length: sent.payload.length });
     } finally {
       await server.close();
     }

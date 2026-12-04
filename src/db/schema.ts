@@ -1,4 +1,4 @@
-import { pgTable, index, varchar, numeric, timestamp, boolean, unique, integer, foreignKey, json, serial, uniqueIndex, date, primaryKey, pgEnum, check, smallint } from "drizzle-orm/pg-core"
+import { pgTable, index, varchar, numeric, timestamp, boolean, unique, integer, foreignKey, json, serial, uniqueIndex, date, primaryKey, pgEnum, check, smallint, pgSequence } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const adjustmentreasonEnum = pgEnum("adjustmentreason_enum", ['LOSS', 'THEFT', 'GIFT', 'SAMPLE', 'CORRECTION'])
@@ -1005,7 +1005,10 @@ export const products = pgTable("products", {
 	stoneNote: varchar("stone_note"),
 }, (table) => [
 	index("ix_products_category_karat").using("btree", table.category.asc().nullsLast().op("enum_ops"), table.karat.asc().nullsLast().op("text_ops")),
-	index("ix_products_code").using("btree", table.code.asc().nullsLast().op("text_ops")),
+	index("ix_products_created_at_id").using("btree", table.createdAt.desc().nullsFirst(), table.id.desc().nullsFirst()),
+	index("ix_products_category_id").using("btree", table.categoryId),
+	index("ix_products_name_trgm").using("gin", table.nameEn.op("gin_trgm_ops")),
+	index("ix_products_code_trgm").using("gin", table.code.op("gin_trgm_ops")),
 	foreignKey({
 			columns: [table.categoryId],
 			foreignColumns: [categories.id],
@@ -1083,3 +1086,17 @@ export const goldPollerState = pgTable("gold_poller_state", {
 }, (table) => [
 	check("gold_poller_state_id_check", sql`${table.id} = 1`),
 ]);
+
+// item codes (P2): one sequence per kind and karat, used by src/core/item-code.ts
+export const itemCodeProductK18 = pgSequence("item_code_product_k18", { startWith: 1 })
+export const itemCodeProductK21 = pgSequence("item_code_product_k21", { startWith: 1 })
+export const itemCodeProductK22 = pgSequence("item_code_product_k22", { startWith: 1 })
+export const itemCodeProductK24 = pgSequence("item_code_product_k24", { startWith: 1 })
+export const itemCodeCoinK18 = pgSequence("item_code_coin_k18", { startWith: 1 })
+export const itemCodeCoinK21 = pgSequence("item_code_coin_k21", { startWith: 1 })
+export const itemCodeCoinK22 = pgSequence("item_code_coin_k22", { startWith: 1 })
+export const itemCodeCoinK24 = pgSequence("item_code_coin_k24", { startWith: 1 })
+export const itemCodeOunceK18 = pgSequence("item_code_ounce_k18", { startWith: 1 })
+export const itemCodeOunceK21 = pgSequence("item_code_ounce_k21", { startWith: 1 })
+export const itemCodeOunceK22 = pgSequence("item_code_ounce_k22", { startWith: 1 })
+export const itemCodeOunceK24 = pgSequence("item_code_ounce_k24", { startWith: 1 })

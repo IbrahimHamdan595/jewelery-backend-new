@@ -41,3 +41,19 @@ describe('fieldDiff', () => {
     expect(fieldDiff({ price: null }, { price: null }, money)).toEqual({});
   });
 });
+
+describe('fieldDiff deep values', () => {
+  const photo = (isHero: boolean) => [{ url: 'https://x.test/a.jpg', isHero, order: 0 }];
+  it('arrays compared deeply', () => {
+    expect(fieldDiff({ photos: photo(false) }, { photos: photo(true) })).toEqual({
+      photos: { from: photo(false), to: photo(true) },
+    });
+  });
+  it('an equal array is no change', () => {
+    expect(fieldDiff({ photos: photo(true) }, { photos: photo(true) })).toEqual({});
+  });
+  it('integers compared by value', () => {
+    expect(fieldDiff({ n: 5 }, { n: 5 })).toEqual({});
+    expect(fieldDiff({ n: 5 }, { n: 6 })).toEqual({ n: { from: 5, to: 6 } });
+  });
+});

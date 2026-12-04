@@ -50,6 +50,20 @@
       "when": 1796284776469,
       "tag": "0006_gold_poller_state",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796286832183,
+      "tag": "0007_pg_trgm",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796286833195,
+      "tag": "0008_catalog_scale",
+      "breakpoints": true
     }
   ]
 }

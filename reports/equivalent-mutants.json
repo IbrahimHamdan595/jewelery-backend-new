@@ -1,9 +1,33 @@
 [
   {
     "file": "src/app.ts",
-    "line": 77,
+    "line": 87,
     "mutator": "StringLiteral",
     "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
+  },
+  {
+    "file": "src/config.ts",
+    "line": 147,
+    "mutator": "Regex",
+    "reason": "the protocol test /^https?:/ without its $: URL.protocol is always the scheme plus one ':', so nothing can follow the colon (the ^ anchor is pinned by 'xhttp://x')."
+  },
+  {
+    "file": "src/config.ts",
+    "line": 179,
+    "mutator": "StringLiteral",
+    "reason": "the '' defaults of the R2 destructuring: r2Values returns exactly five trimmed non-empty strings, so no default ever applies."
+  },
+  {
+    "file": "src/config.ts",
+    "line": 185,
+    "mutator": "StringLiteral",
+    "reason": "the '' fallback of httpUrl for R2_PUBLIC_URL: r2Values has already refused an empty value, so the fallback is unreachable."
+  },
+  {
+    "file": "src/config.ts",
+    "line": 186,
+    "mutator": "StringLiteral",
+    "reason": "the '' fallback of httpUrl for R2_ENDPOINT: the argument is `trimmed(...) || default`, never empty, so the fallback is unreachable."
   },
   {
     "file": "src/core/client-ip.ts",
@@ -18,6 +42,78 @@
     "reason": "isIP(v4) === 4 turned into true: the address already passed isIP(raw) === 6, and Node accepts an embedded dotted quad only when it is a valid IPv4, so every match of MAPPED_V4 here is an IPv4."
   },
   {
+    "file": "src/core/daterange.ts",
+    "line": 39,
+    "mutator": "ConditionalExpression",
+    "reason": "off1 === off2 turned into false: the result is off2 either way, because off1 is off2 whenever the test is true."
+  },
+  {
+    "file": "src/core/daterange.ts",
+    "line": 72,
+    "mutator": "ConditionalExpression",
+    "reason": "isCalendarDate's round-trip check turned looser: for a month in 1..12 an overflowing day also changes the month, and a month outside 1..12 changes the year, so no input has exactly one of the year, month or day test false; each test alone (or the first two joined by ||) refuses the same dates as all three."
+  },
+  {
+    "file": "src/core/daterange.ts",
+    "line": 72,
+    "mutator": "LogicalOperator",
+    "reason": "isCalendarDate's round-trip check turned looser: for a month in 1..12 an overflowing day also changes the month, and a month outside 1..12 changes the year, so no input has exactly one of the year, month or day test false; each test alone (or the first two joined by ||) refuses the same dates as all three."
+  },
+  {
+    "file": "src/core/datetime-out.ts",
+    "line": 8,
+    "mutator": "StringLiteral",
+    "reason": "the '' default of a missing fraction in utc() turned into text: the fraction is only tested for a digit 1-9 and the text has none, so the fraction is dropped as before."
+  },
+  {
+    "file": "src/core/datetime-out.ts",
+    "line": 34,
+    "mutator": "StringLiteral",
+    "reason": "the '00' minutes default in epochMicros turned into '': Number('') is 0, the same as Number('00')."
+  },
+  {
+    "file": "src/core/fields.ts",
+    "line": 167,
+    "mutator": "StringLiteral",
+    "reason": "the '' default for regex group 1: the group is not optional, so a match always has it."
+  },
+  {
+    "file": "src/core/fields.ts",
+    "line": 168,
+    "mutator": "MethodExpression",
+    "reason": "toLowerCase instead of toUpperCase on the zone: JavaScript Date.parse and Postgres both read a lower-case z as the same instant."
+  },
+  {
+    "file": "src/core/gold-feed.ts",
+    "line": 29,
+    "mutator": "ConditionalExpression",
+    "reason": "typeof raw === 'number' turned into true: Number.isFinite does not coerce, so it is already false for every non-number and the next branch handles it."
+  },
+  {
+    "file": "src/core/gold-feed.ts",
+    "line": 91,
+    "mutator": "StringLiteral",
+    "reason": "the initial `cause = ''`: the loop always runs twice and sets cause from a retry result before the final throw (a final or ok result returns or throws earlier)."
+  },
+  {
+    "file": "src/core/gold-feed.ts",
+    "line": 114,
+    "mutator": "StringLiteral",
+    "reason": "the 'unexpected error' text for a non-Error in causeOf: fetchFeed only ever throws Error objects, so the fallback is an unreachable defensive branch."
+  },
+  {
+    "file": "src/core/gold-rate.ts",
+    "line": 121,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'gold rate not inserted' guard: an INSERT ... RETURNING of one row always returns it; the guard only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/core/http-errors.ts",
+    "line": 82,
+    "mutator": "ConditionalExpression",
+    "reason": "`raw !== null` forced true in echoedInput: for null, `typeof null === 'object'` is true, so the answer is null either way, the same as `raw ?? null`."
+  },
+  {
     "file": "src/core/http-errors.ts",
     "line": 105,
     "mutator": "StringLiteral",
@@ -28,6 +124,12 @@
     "line": 120,
     "mutator": "StringLiteral",
     "reason": "the '' separator of q.join('') in the one-value branch: join only places a separator between elements, and there is at most one here."
+  },
+  {
+    "file": "src/core/http-errors.ts",
+    "line": 128,
+    "mutator": "ConditionalExpression",
+    "reason": "`issue.code === 'invalid_value'` forced true: the `&& issue.values` test that follows is only set on invalid_value issues, and invalid_type is handled on the line before."
   },
   {
     "file": "src/core/http-errors.ts",
@@ -84,20 +186,26 @@
     "reason": "the fetch limit MAX - 1 turned into MAX + 1: only prior.length + 1 >= MAX is read, which is the same truth value whether the query stops at MAX - 1 or fetches more."
   },
   {
-    "file": "src/routes/auth-audit/routes.ts",
-    "line": 45,
+    "file": "src/core/notify.ts",
+    "line": 31,
+    "mutator": "ArrowFunction",
+    "reason": ".finally(() => inFlight.delete(p)) turned into a no-op: it only frees the set entry; a settled promise makes flush() resolve the same, and the notifier lives as long as the process."
+  },
+  {
+    "file": "src/core/pg-error.ts",
+    "line": 1,
+    "mutator": "ConditionalExpression",
+    "reason": "pick's object test forced true: for null, undefined or a primitive, reading .code gives undefined (null?.code is safe), so pgError answers null exactly as before."
+  },
+  {
+    "file": "src/core/r2.ts",
+    "line": 34,
     "mutator": "StringLiteral",
-    "reason": "the '' default for regex group 1: the group is not optional, so a match always has it."
+    "reason": "the 'unknown' fallback in the R2 failure log: the AWS SDK only throws Error objects, so a non-Error is unreachable."
   },
   {
     "file": "src/routes/auth-audit/routes.ts",
-    "line": 46,
-    "mutator": "MethodExpression",
-    "reason": "toLowerCase instead of toUpperCase on the zone: JavaScript Date.parse and Postgres both read a lower-case z as the same instant."
-  },
-  {
-    "file": "src/routes/auth-audit/routes.ts",
-    "line": 127,
+    "line": 71,
     "mutator": "StringLiteral",
     "reason": "the list route's path '' instead of '/': inside the /api/auth-audit prefix both register exactly /api/auth-audit, and prefixTrailingSlash 'no-slash' refuses the slash form either way."
   },
@@ -112,6 +220,210 @@
     "line": 20,
     "mutator": "StringLiteral",
     "reason": "the 'unknown' fallback of the rate-limit key: clientIp(req) is null only when neither req.ip nor the socket peer is an address, and an accepted request always has a socket peer."
+  },
+  {
+    "file": "src/routes/catalog/unit-types.ts",
+    "line": 94,
+    "mutator": "StringLiteral",
+    "reason": "the initial `code = b.code ?? ''`: the loop runs at least once and sets code before the final throw."
+  },
+  {
+    "file": "src/routes/catalog/unit-types.ts",
+    "line": 104,
+    "mutator": "ObjectLiteral",
+    "reason": "onConflictDoNothing({target: code}) turned into onConflictDoNothing({}): the id is a fresh random one, so code is the only unique key a new row can collide with, and DO NOTHING without a target skips it the same way."
+  },
+  {
+    "file": "src/routes/catalog/unit-types.ts",
+    "line": 139,
+    "mutator": "StringLiteral",
+    "reason": "the 404 text after UPDATE ... RETURNING on a row this transaction holds FOR NO KEY UPDATE: the update cannot miss it, so the throw is unreachable."
+  },
+  {
+    "file": "src/routes/catalog/unit-types.ts",
+    "line": 153,
+    "mutator": "ObjectLiteral",
+    "reason": "the select {id: ...} turned into select {}: the row is only tested for existing, and its columns are never read."
+  },
+  {
+    "file": "src/routes/catalog/unit-types.ts",
+    "line": 197,
+    "mutator": "ConditionalExpression",
+    "reason": "the empty-patch shortcut forced false: applyUpdate then computes an empty diff, writes nothing and returns the same row, so the answer is the same."
+  },
+  {
+    "file": "src/routes/categories/routes.ts",
+    "line": 21,
+    "mutator": "ArrowFunction",
+    "reason": "isEmpty turned into a no-op: an empty PATCH then goes through applyUpdate, whose empty diff writes nothing and returns the same row (a missing id is 404 on both paths)."
+  },
+  {
+    "file": "src/routes/categories/routes.ts",
+    "line": 21,
+    "mutator": "ConditionalExpression",
+    "reason": "isEmpty forced false (or turned into a no-op): an empty PATCH then goes through applyUpdate, whose empty diff writes nothing and returns the same row (a missing id is 404 on both paths)."
+  },
+  {
+    "file": "src/routes/categories/routes.ts",
+    "line": 42,
+    "mutator": "ConditionalExpression",
+    "reason": "`if (diff.name_en)` forced true: body.name_en is undefined or equal to the stored value then, and Drizzle skips undefined while an equal value rewrites the same column value."
+  },
+  {
+    "file": "src/routes/categories/routes.ts",
+    "line": 43,
+    "mutator": "ConditionalExpression",
+    "reason": "`if (diff.name_ar)` forced true: body.name_ar is undefined or equal to the stored value then, and Drizzle skips undefined while an equal value rewrites the same column value."
+  },
+  {
+    "file": "src/routes/categories/routes.ts",
+    "line": 44,
+    "mutator": "ConditionalExpression",
+    "reason": "`if (diff.slug)` forced true: body.slug is undefined or equal to the stored value then, and Drizzle skips undefined while an equal value rewrites the same column value."
+  },
+  {
+    "file": "src/routes/categories/routes.ts",
+    "line": 45,
+    "mutator": "ConditionalExpression",
+    "reason": "`if (diff.is_active)` forced true: body.is_active is undefined or equal to the stored value then, and Drizzle skips undefined while an equal value rewrites the same column value."
+  },
+  {
+    "file": "src/routes/categories/routes.ts",
+    "line": 73,
+    "mutator": "ObjectLiteral",
+    "reason": "the select {id: ...} turned into select {}: the row is only tested for existing, and its columns are never read."
+  },
+  {
+    "file": "src/routes/categories/routes.ts",
+    "line": 81,
+    "mutator": "ObjectLiteral",
+    "reason": "the select {id: ...} turned into select {}: the row is only tested for existing, and its columns are never read."
+  },
+  {
+    "file": "src/routes/categories/routes.ts",
+    "line": 82,
+    "mutator": "ConditionalExpression",
+    "reason": "the in-use guard forced false: the DELETE then hits fk_products_category_id (23503), the catch below answers the same 409 text, and the transaction rolls back before any ledger row is kept."
+  },
+  {
+    "file": "src/routes/categories/routes.ts",
+    "line": 96,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/categories/routes.ts",
+    "line": 105,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/categories/routes.ts",
+    "line": 115,
+    "mutator": "ObjectLiteral",
+    "reason": "the select {id: ...} turned into select {}: the row is only tested for existing, and its columns are never read."
+  },
+  {
+    "file": "src/routes/categories/routes.ts",
+    "line": 132,
+    "mutator": "BlockStatement",
+    "reason": "the empty-body branch emptied: the PATCH falls through to applyUpdate, whose empty diff writes nothing and returns the same row (a missing id is 404 on both paths)."
+  },
+  {
+    "file": "src/routes/categories/schemas.ts",
+    "line": 10,
+    "mutator": "Regex",
+    "reason": "the end-trim regex /^-+|-+$/ reduced to one dash: the replace before it has already collapsed every run of non-alphanumerics into a single '-', so at most one dash can sit at either end."
+  },
+  {
+    "file": "src/routes/gold-price/routes.ts",
+    "line": 89,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash: 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/lots/routes.ts",
+    "line": 29,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/lots/routes.ts",
+    "line": 75,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/lots/routes.ts",
+    "line": 98,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/routes/lots/routes.ts",
+    "line": 117,
+    "mutator": "ConditionalExpression",
+    "reason": "the read in PATCH never taking FOR NO KEY UPDATE: a PATCH with notes still blocks on the row at its UPDATE, so only the read-then-compare of identical notes under a concurrent writer differs, with the same answer."
+  },
+  {
+    "file": "src/routes/products/routes.ts",
+    "line": 30,
+    "mutator": "StringLiteral",
+    "reason": "the '' default of the status filter turned into text: status is only compared with 'active' and 'inactive', so any other value means no filter."
+  },
+  {
+    "file": "src/routes/products/routes.ts",
+    "line": 60,
+    "mutator": "ConditionalExpression",
+    "reason": "`pg?.code === '23503'` forced true: the constraint name fk_products_category_id belongs to that foreign key only, so the second test already needs a 23503."
+  },
+  {
+    "file": "src/routes/products/routes.ts",
+    "line": 122,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/routes/products/routes.ts",
+    "line": 158,
+    "mutator": "ObjectLiteral",
+    "reason": "the select {id: ...} turned into select {}: the row is only tested for existing, and its columns are never read."
+  },
+  {
+    "file": "src/routes/products/routes.ts",
+    "line": 210,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/products/routes.ts",
+    "line": 222,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/products/routes.ts",
+    "line": 233,
+    "mutator": "ConditionalExpression",
+    "reason": "the empty-patch shortcut forced false: applyUpdate then computes an empty diff, writes nothing and returns the same row, so the answer is the same."
+  },
+  {
+    "file": "src/routes/products/upload.ts",
+    "line": 18,
+    "mutator": "StringLiteral",
+    "reason": "the 'FST_' prefix turned into '': it would only keep a 413 whose code is not FST_, and every 413 the multipart plugin raises carries an FST_ code."
+  },
+  {
+    "file": "src/routes/products/upload.ts",
+    "line": 28,
+    "mutator": "ObjectLiteral",
+    "reason": "the 200 response schema emptied or its option object emptied: the handler already returns exactly {url}, so serialisation is unchanged."
+  },
+  {
+    "file": "src/routes/products/upload.ts",
+    "line": 40,
+    "mutator": "CallExpression",
+    "reason": "part.file.resume() removed before the 400: it only drains the rest of a refused body; inject has no socket to back up, and the response is the same."
   },
   {
     "file": "src/routes/settings/routes.ts",
@@ -133,6 +445,12 @@
   },
   {
     "file": "src/routes/staff/routes.ts",
+    "line": 65,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash: 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/staff/routes.ts",
     "line": 73,
     "mutator": "ObjectLiteral",
     "reason": "onConflictDoNothing({target: users.email}) turned into onConflictDoNothing({}): the id is a fresh random one, so email is the only unique key a new row can collide with, and DO NOTHING without a target skips it the same way."
@@ -142,83 +460,5 @@
     "line": 113,
     "mutator": "ObjectLiteral",
     "reason": "the select {id: users.id} turned into select {}: the row is only tested for existing, and its columns are never read."
-  },
-  {
-    "file": "src/routes/staff/routes.ts",
-    "line": 65,
-    "mutator": "StringLiteral",
-    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash: 'no-slash' serves one spelling only."
-  },
-  {
-    "file": "src/routes/gold-price/routes.ts",
-    "line": 89,
-    "mutator": "StringLiteral",
-    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash: 'no-slash' serves one spelling only."
-  },
-  {
-    "file": "src/config.ts",
-    "line": 138,
-    "mutator": "Regex",
-    "reason": "the protocol test /^https?:/ without its $: URL.protocol is always the scheme plus one ':', so nothing can follow the colon (the ^ anchor is pinned by 'xhttp://x')."
-  },
-  {
-    "file": "src/core/daterange.ts",
-    "line": 39,
-    "mutator": "ConditionalExpression",
-    "reason": "off1 === off2 turned into false: the result is off2 either way, because off1 is off2 whenever the test is true."
-  },
-  {
-    "file": "src/core/daterange.ts",
-    "line": 72,
-    "mutator": "LogicalOperator",
-    "reason": "isCalendarDate's round-trip check turned looser: for a month in 1..12 an overflowing day also changes the month, and a month outside 1..12 changes the year, so no input has exactly one of the year, month or day test false; each test alone (or the first two joined by ||) refuses the same dates as all three."
-  },
-  {
-    "file": "src/core/daterange.ts",
-    "line": 72,
-    "mutator": "ConditionalExpression",
-    "reason": "isCalendarDate's round-trip check turned looser: for a month in 1..12 an overflowing day also changes the month, and a month outside 1..12 changes the year, so no input has exactly one of the year, month or day test false; each test alone (or the first two joined by ||) refuses the same dates as all three."
-  },
-  {
-    "file": "src/core/datetime-out.ts",
-    "line": 8,
-    "mutator": "StringLiteral",
-    "reason": "the '' default of a missing fraction in utc() turned into text: the fraction is only tested for a digit 1-9 and the text has none, so the fraction is dropped as before."
-  },
-  {
-    "file": "src/core/datetime-out.ts",
-    "line": 31,
-    "mutator": "StringLiteral",
-    "reason": "the '00' minutes default in epochMicros turned into '': Number('') is 0, the same as Number('00')."
-  },
-  {
-    "file": "src/core/gold-feed.ts",
-    "line": 91,
-    "mutator": "StringLiteral",
-    "reason": "the initial `cause = ''`: the loop always runs twice and sets cause from a retry result before the final throw (a final or ok result returns or throws earlier)."
-  },
-  {
-    "file": "src/core/gold-feed.ts",
-    "line": 114,
-    "mutator": "StringLiteral",
-    "reason": "the 'unexpected error' text for a non-Error in causeOf: fetchFeed only ever throws Error objects, so the fallback is an unreachable defensive branch."
-  },
-  {
-    "file": "src/core/gold-rate.ts",
-    "line": 121,
-    "mutator": "StringLiteral",
-    "reason": "the message of the 'gold rate not inserted' guard: an INSERT ... RETURNING of one row always returns it; the guard only narrows the type under noUncheckedIndexedAccess."
-  },
-  {
-    "file": "src/core/notify.ts",
-    "line": 31,
-    "mutator": "ArrowFunction",
-    "reason": ".finally(() => inFlight.delete(p)) turned into a no-op: it only frees the set entry; a settled promise makes flush() resolve the same, and the notifier lives as long as the process."
-  },
-  {
-    "file": "src/core/gold-feed.ts",
-    "line": 29,
-    "mutator": "ConditionalExpression",
-    "reason": "typeof raw === 'number' turned into true: Number.isFinite does not coerce, so it is already false for every non-number and the next branch handles it."
   }
 ]

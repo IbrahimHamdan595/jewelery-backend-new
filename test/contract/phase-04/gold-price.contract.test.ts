@@ -1,5 +1,4 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../src/app.js';
@@ -11,6 +10,7 @@ import {
   node422,
   nullInputs,
   replayRecording,
+  runSqlFile,
   seedReferenceUsers,
   type PlannedDifferences,
   type RecordedResponse,
@@ -76,7 +76,7 @@ beforeAll(async () => {
   const t = await createTestDatabase();
   await seedReferenceUsers(t.db);
   await seedDatabase(t.db, { email: 'owner@example.com', password: 'Reference-Pass-2026' }); // the admin exists: this adds the chain heads and settings
-  await t.db.execute(sql.raw(readFileSync('tools/ref/seed-gold.sql', 'utf8')));
+  await runSqlFile(t.url, 'tools/ref/seed-gold.sql');
   stub = await startFeedStub();
   app = await buildApp({
     config: testConfig({

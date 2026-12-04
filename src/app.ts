@@ -12,13 +12,21 @@ import { createJwt } from './core/jwt.js';
 import { errSerializer } from './core/log-serializers.js';
 import { createNotifier } from './core/notify.js';
 import { pgRateLimitStore } from './core/rate-limit-store.js';
+import { createImageStore } from './core/r2.js';
 import { createDb } from './db/client.js';
 import { goldPoller } from './jobs/gold-poller.js';
 import { authHooks } from './plugins/auth.js';
 import { authAuditRoutes } from './routes/auth-audit/routes.js';
 import { authRoutes } from './routes/auth/routes.js';
+import { COIN_KIND, OUNCE_KIND, unitTypeRoutes } from './routes/catalog/unit-types.js';
+import { categoryRoutes } from './routes/categories/routes.js';
 import { goldPriceRoutes } from './routes/gold-price/routes.js';
+import { inventoryRoutes } from './routes/inventory/routes.js';
+import { lotRoutes } from './routes/lots/routes.js';
 import { healthRoutes } from './routes/health.js';
+import { productLookupRoutes } from './routes/products/lookup.js';
+import { productRoutes } from './routes/products/routes.js';
+import { productUploadRoutes } from './routes/products/upload.js';
 import { settingsRoutes } from './routes/settings/routes.js';
 import { staffRoutes } from './routes/staff/routes.js';
 
@@ -54,6 +62,8 @@ export async function buildApp(opts: { config: Config; logStream?: Writable }): 
     logger: {
       level: config.environment.trim().toLowerCase() === 'test' ? 'silent' : config.logLevel,
       serializers: { err: errSerializer },
+      // @fastify/multipart logs the request headers at trace level
+      redact: ['busboyOptions.headers.cookie', 'busboyOptions.headers.authorization'],
       stream: opts.logStream,
     },
     // Fastify treats a bare number as "trust no one"; a count n means the n nearest hops
@@ -116,5 +126,14 @@ export async function buildApp(opts: { config: Config; logStream?: Writable }): 
   await app.register(goldPriceRoutes, { prefix: '/api/gold-price', db, auth, gold: config.gold, feed, rates });
   await app.register(settingsRoutes, { prefix: '/api/settings', db, auth });
   await app.register(staffRoutes, { prefix: '/api/staff', db, auth });
+  await app.register(categoryRoutes, { prefix: '/api/categories', db, auth });
+  await app.register(lotRoutes, { prefix: '/api/lots', db, auth });
+  await app.register(inventoryRoutes, { prefix: '/api/inventory', db, auth });
+  const images = createImageStore(config.r2, { log: (msg) => app.log.error(msg) });
+  await app.register(productRoutes, { prefix: '/api/products', db, auth });
+  await app.register(productLookupRoutes, { prefix: '/api/products', db, auth, rates, gold: config.gold });
+  await app.register(productUploadRoutes, { prefix: '/api/products', auth, images });
+  await app.register(unitTypeRoutes, { prefix: '/api/coins', db, auth, kind: COIN_KIND, rates, gold: config.gold });
+  await app.register(unitTypeRoutes, { prefix: '/api/ounces', db, auth, kind: OUNCE_KIND, rates, gold: config.gold });
   return app;
 }

@@ -24,6 +24,9 @@ export function pydanticJson(pgText: string): string {
   return `${seconds}${fraction}Z`;
 }
 
+/** pydanticJson of a nullable column. */
+export const pydanticJsonOrNull = (v: string | null): string | null => (v === null ? null : pydanticJson(v));
+
 /** Microseconds since the epoch of a Postgres or ISO timestamptz text (up to 6 fraction digits). A zone-less or 7-digit text throws. */
 export function epochMicros(text: string): number {
   const m = PG_TIMESTAMPTZ.exec(text);

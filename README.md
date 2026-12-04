@@ -14,6 +14,14 @@ Quick start:
 
 The npm scripts `dev`, `start`, `db:migrate` and `db:seed` load `.env` themselves. `dev` and `start` set `UV_THREADPOOL_SIZE=16`: bcrypt runs on libuv's thread pool (4 threads by default), and a pool that bcrypt has filled would also hold up DNS and file work. It is not a throughput multiplier: on 1-2 vCPUs the CPU, not the pool, caps logins.
 
+## Photos
+
+`POST /api/products/upload-image` (admin) stores a product photo in Cloudflare R2 and answers `{url}`. The type comes from the file's first bytes (JPEG, PNG, GIF, WebP or AVIF), never from the name or the declared content type; the limit is 10 MiB.
+
+Set all five of `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` and `R2_PUBLIC_URL`, or none: with none an upload answers 503, with some the server refuses to start and names what is missing. `R2_ENDPOINT` is optional (default `https://<account id>.r2.cloudflarestorage.com`; it must be http(s)).
+
+To try it without a bucket, run `npx tsx tools/ref/s3-stub.ts` (port 8098, bucket `photos`) and set `R2_ENDPOINT=http://127.0.0.1:8098`, `R2_BUCKET_NAME=photos` and any values for the other four.
+
 ## Configuration notes
 
 - `JWT_SECRET`: in production (any `ENVIRONMENT` other than development, dev, local or test, including unset) it must be at least 32 bytes and not blank whenever HMAC signs sessions (no `JWT_PRIVATE_KEY`) or a secret is set while `JWT_ACCEPT_HS256` is true. With `JWT_PRIVATE_KEY` set, leave the secret empty (or set `JWT_ACCEPT_HS256=false`) once the HS256 cutover window is over. The server refuses to start otherwise.

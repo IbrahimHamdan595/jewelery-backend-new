@@ -5,6 +5,7 @@ import { SECRET_KEY } from '../../src/core/http-errors.js';
 import { assertPhase } from '../phase.js';
 import {
   maskCookie,
+  multipartBody,
   parseSetCookie,
   readBody,
   requestHeaders,
@@ -40,7 +41,7 @@ async function recordStep(baseUrl: string, request: ContractRequest, jar: Cookie
     method: request.method,
     redirect: 'manual',
     headers: requestHeaders(request, jar),
-    ...(request.body !== undefined ? { body: JSON.stringify(request.body) } : {}),
+    ...(request.upload ? { body: new Uint8Array(multipartBody(request.upload).payload) } : request.body !== undefined ? { body: JSON.stringify(request.body) } : {}),
   }).catch((e: unknown) => {
     const why = e instanceof Error && e.cause instanceof Error ? e.cause.message : String(e);
     throw new Error(`cannot reach ${baseUrl} at step "${request.name}": ${why}`);

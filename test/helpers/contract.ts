@@ -1,10 +1,13 @@
+import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import type { FastifyInstance } from 'fastify';
+import pg from 'pg';
 import { hashPassword } from '../../src/core/password.js';
 import type { Db } from '../../src/db/client.js';
 import { users } from '../../src/db/schema.js';
 import {
   maskCookie,
+  multipartBody,
   parseSetCookie,
   readBody,
   requestHeaders,
@@ -70,7 +73,7 @@ export async function replayRecording(
       method: request.method,
       url: request.path,
       headers: requestHeaders(request, jar),
-      ...(request.body !== undefined ? { payload: JSON.stringify(request.body) } : {}),
+      ...(request.upload ? { payload: multipartBody(request.upload).payload } : request.body !== undefined ? { payload: JSON.stringify(request.body) } : {}),
     });
     const cookies = asList(res.headers['set-cookie']).map(parseSetCookie);
     updateJar(jar, cookies);
@@ -108,4 +111,15 @@ export async function seedReferenceUsers(db: Db): Promise<void> {
     user('ref_cashier_000000000000000000001', 'cashier@example.com', 'Cashier', 'CASHIER', true, '01'),
     user('ref_cashier_000000000000000000002', 'disabled@example.com', 'Disabled Cashier', 'CASHIER', false, '02'),
   ]);
+}
+
+/** Runs a seed file (one or many statements, a DO block included) as a simple query on its own connection. */
+export async function runSqlFile(url: string, path: string): Promise<void> {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    await client.query(await readFile(path, 'utf8'));
+  } finally {
+    await client.end();
+  }
 }

@@ -1,0 +1,4450 @@
+{
+  "phase": "phase-05",
+  "recordedAt": "2026-12-03T09:23:04.972Z",
+  "steps": [
+    {
+      "name": "categories-without-session",
+      "request": {
+        "name": "categories-without-session",
+        "method": "GET",
+        "path": "/api/categories",
+        "cookies": "none"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "products-without-session",
+      "request": {
+        "name": "products-without-session",
+        "method": "GET",
+        "path": "/api/products"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "lookup-without-session",
+      "request": {
+        "name": "lookup-without-session",
+        "method": "GET",
+        "path": "/api/products/lookup/REF-CHAIN-0001"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "coins-without-session",
+      "request": {
+        "name": "coins-without-session",
+        "method": "GET",
+        "path": "/api/coins"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "ounce-price-without-session",
+      "request": {
+        "name": "ounce-price-without-session",
+        "method": "GET",
+        "path": "/api/ounces/ref_oz_bar/price"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "lots-without-session",
+      "request": {
+        "name": "lots-without-session",
+        "method": "GET",
+        "path": "/api/lots"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "alerts-without-session",
+      "request": {
+        "name": "alerts-without-session",
+        "method": "GET",
+        "path": "/api/inventory/alerts"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "upload-without-session",
+      "request": {
+        "name": "upload-without-session",
+        "method": "POST",
+        "path": "/api/products/upload-image",
+        "upload": {
+          "field": "file",
+          "filename": "ring.png",
+          "contentType": "image/png",
+          "fixture": "png"
+        }
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "login-cashier",
+      "request": {
+        "name": "login-cashier",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.50"
+        },
+        "body": {
+          "email": "cashier@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_cashier_000000000000000000001",
+            "email": "cashier@example.com",
+            "name": "Cashier",
+            "role": "CASHIER",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "categories-as-cashier",
+      "request": {
+        "name": "categories-as-cashier",
+        "method": "GET",
+        "path": "/api/categories"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "id": "ref_cat_chains",
+            "name_en": "Chains",
+            "name_ar": "سلاسل",
+            "slug": "chains",
+            "is_active": true,
+            "created_at": "2026-01-01T00:00:02Z"
+          },
+          {
+            "id": "ref_cat_rings",
+            "name_en": "Rings",
+            "name_ar": "خواتم",
+            "slug": "rings",
+            "is_active": true,
+            "created_at": "2026-01-01T00:00:01Z"
+          },
+          {
+            "id": "ref_cat_spare",
+            "name_en": "Spare",
+            "name_ar": "",
+            "slug": "spare",
+            "is_active": true,
+            "created_at": "2026-01-01T00:00:04Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "products-as-cashier",
+      "request": {
+        "name": "products-as-cashier",
+        "method": "GET",
+        "path": "/api/products"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_prod_spare",
+              "code": "REF-SPARE-0001",
+              "name_en": "Spare Charm",
+              "name_ar": "",
+              "category": "Misc",
+              "category_id": null,
+              "karat": "K18",
+              "weight_grams": "1.200",
+              "margin_percent": "15.00",
+              "making_charge": "10.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 1,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "AVAILABLE",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-06T00:00:00Z",
+              "updated_at": "2026-01-06T00:00:00Z"
+            },
+            {
+              "id": "ref_prod_melted",
+              "code": "REF-MELT-0001",
+              "name_en": "Melted Pendant",
+              "name_ar": "",
+              "category": "Chains",
+              "category_id": "ref_cat_chains",
+              "karat": "K21",
+              "weight_grams": "3.000",
+              "margin_percent": "15.00",
+              "making_charge": "20.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 1,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "MELTED",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-05T00:00:00Z",
+              "updated_at": "2026-01-05T00:00:00Z"
+            },
+            {
+              "id": "ref_prod_sold",
+              "code": "REF-SOLD-0001",
+              "name_en": "Sold Bracelet",
+              "name_ar": "",
+              "category": "Rings",
+              "category_id": "ref_cat_rings",
+              "karat": "K21",
+              "weight_grams": "10.000",
+              "margin_percent": "15.00",
+              "making_charge": "20.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 0,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "SOLD",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-04T00:00:00Z",
+              "updated_at": "2026-01-04T00:00:00Z"
+            },
+            {
+              "id": "ref_prod_chain",
+              "code": "REF-CHAIN-0001",
+              "name_en": "Gold Chain",
+              "name_ar": "سلسلة ذهب",
+              "category": "Chains",
+              "category_id": "ref_cat_chains",
+              "karat": "K18",
+              "weight_grams": "4.800",
+              "margin_percent": "18.00",
+              "making_charge": "25.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 5,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "AVAILABLE",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-03T00:00:00Z",
+              "updated_at": "2026-01-03T00:00:00Z"
+            },
+            {
+              "id": "ref_prod_ring",
+              "code": "REF-RING-0001",
+              "name_en": "Diamond Ring",
+              "name_ar": "خاتم ألماس",
+              "category": "Rings",
+              "category_id": "ref_cat_rings",
+              "karat": "K24",
+              "weight_grams": "5.000",
+              "margin_percent": "10.00",
+              "making_charge": "5.55",
+              "photos": [
+                {
+                  "url": "https://cdn.example.test/products/ring-a.jpg",
+                  "isHero": false,
+                  "order": 0
+                },
+                {
+                  "url": "https://cdn.example.test/products/ring-b.jpg",
+                  "isHero": true,
+                  "order": 1
+                }
+              ],
+              "is_active": true,
+              "on_hand_qty": 2,
+              "min_stock_qty": 2,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "AVAILABLE",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": "300.00",
+              "stone_cost_usd": "150.00",
+              "stone_carats": "0.500",
+              "stone_count": 1,
+              "stone_cert": "GIA-1",
+              "stone_note": null,
+              "created_at": "2026-01-02T00:00:00Z",
+              "updated_at": "2026-01-02T00:00:00Z"
+            }
+          ],
+          "total": 5,
+          "page": 1,
+          "page_size": 20
+        }
+      }
+    },
+    {
+      "name": "product-as-cashier",
+      "request": {
+        "name": "product-as-cashier",
+        "method": "GET",
+        "path": "/api/products/ref_prod_chain"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_prod_chain",
+          "code": "REF-CHAIN-0001",
+          "name_en": "Gold Chain",
+          "name_ar": "سلسلة ذهب",
+          "category": "Chains",
+          "category_id": "ref_cat_chains",
+          "karat": "K18",
+          "weight_grams": "4.800",
+          "margin_percent": "18.00",
+          "making_charge": "25.00",
+          "photos": [],
+          "is_active": true,
+          "on_hand_qty": 5,
+          "min_stock_qty": null,
+          "is_used": false,
+          "cost_basis_usd": null,
+          "status": "AVAILABLE",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "stone_value_usd": null,
+          "stone_cost_usd": null,
+          "stone_carats": null,
+          "stone_count": null,
+          "stone_cert": null,
+          "stone_note": null,
+          "created_at": "2026-01-03T00:00:00Z",
+          "updated_at": "2026-01-03T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "lookup-chain",
+      "request": {
+        "name": "lookup-chain",
+        "method": "GET",
+        "path": "/api/products/lookup/REF-CHAIN-0001"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_prod_chain",
+          "code": "REF-CHAIN-0001",
+          "name_en": "Gold Chain",
+          "name_ar": "سلسلة ذهب",
+          "karat": "K18",
+          "weight_grams": "4.800",
+          "margin_percent": "18.00",
+          "making_charge": "25.00",
+          "gold_rate_24k": "100.00",
+          "purity_rate": "75.00",
+          "final_price": "458.30",
+          "on_hand_qty": 5,
+          "photo_url": null
+        }
+      }
+    },
+    {
+      "name": "coins-as-cashier",
+      "request": {
+        "name": "coins-as-cashier",
+        "method": "GET",
+        "path": "/api/coins"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_coin_lira",
+              "code": "REF-COIN-LIRA",
+              "name_en": "Gold Lira",
+              "name_ar": "ليرة ذهب",
+              "karat": "K22",
+              "weight_grams": "8.000",
+              "markup_per_gram": "1.5000",
+              "margin_mode": "USD",
+              "margin_value": "10.00",
+              "on_hand_qty": 3,
+              "min_stock_qty": 5,
+              "photo_url": null,
+              "is_active": true,
+              "created_at": "2026-01-01T00:00:00Z",
+              "updated_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "page_size": 50
+        }
+      }
+    },
+    {
+      "name": "coin-as-cashier",
+      "request": {
+        "name": "coin-as-cashier",
+        "method": "GET",
+        "path": "/api/coins/ref_coin_lira"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_coin_lira",
+          "code": "REF-COIN-LIRA",
+          "name_en": "Gold Lira",
+          "name_ar": "ليرة ذهب",
+          "karat": "K22",
+          "weight_grams": "8.000",
+          "markup_per_gram": "1.5000",
+          "margin_mode": "USD",
+          "margin_value": "10.00",
+          "on_hand_qty": 3,
+          "min_stock_qty": 5,
+          "photo_url": null,
+          "is_active": true,
+          "created_at": "2026-01-01T00:00:00Z",
+          "updated_at": "2026-01-01T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "coin-price",
+      "request": {
+        "name": "coin-price",
+        "method": "GET",
+        "path": "/api/coins/ref_coin_lira/price"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "type_id": "ref_coin_lira",
+          "code": "REF-COIN-LIRA",
+          "gold_rate_24k": "100.00",
+          "effective_rate": "101.50",
+          "metal_value": "812.00",
+          "margin_amount": "10.00",
+          "final_price": "822.00",
+          "on_hand_qty": 3,
+          "rate_source": "override",
+          "rate_is_stale": false
+        }
+      }
+    },
+    {
+      "name": "ounce-price",
+      "request": {
+        "name": "ounce-price",
+        "method": "GET",
+        "path": "/api/ounces/ref_oz_bar/price"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "type_id": "ref_oz_bar",
+          "code": "REF-OZ-1",
+          "gold_rate_24k": "100.00",
+          "effective_rate": "100.00",
+          "metal_value": "3110.30",
+          "margin_amount": "62.21",
+          "final_price": "3172.51",
+          "on_hand_qty": 1,
+          "rate_source": "override",
+          "rate_is_stale": false
+        }
+      }
+    },
+    {
+      "name": "category-create-as-cashier",
+      "request": {
+        "name": "category-create-as-cashier",
+        "method": "POST",
+        "path": "/api/categories",
+        "body": {
+          "name_en": "X",
+          "name_ar": "",
+          "slug": "x"
+        }
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "product-create-as-cashier",
+      "request": {
+        "name": "product-create-as-cashier",
+        "method": "POST",
+        "path": "/api/products",
+        "body": {
+          "name_en": "X",
+          "category": "Rings",
+          "karat": "K18",
+          "weight_grams": 1,
+          "margin_percent": 10,
+          "making_charge": 5
+        }
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "product-status-as-cashier",
+      "request": {
+        "name": "product-status-as-cashier",
+        "method": "PATCH",
+        "path": "/api/products/ref_prod_chain/status"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "product-delete-as-cashier",
+      "request": {
+        "name": "product-delete-as-cashier",
+        "method": "DELETE",
+        "path": "/api/products/ref_prod_spare?hard=true"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "coin-create-as-cashier",
+      "request": {
+        "name": "coin-create-as-cashier",
+        "method": "POST",
+        "path": "/api/coins",
+        "body": {
+          "name_en": "X",
+          "karat": "K22",
+          "weight_grams": "4",
+          "margin_mode": "USD"
+        }
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "lots-as-cashier",
+      "request": {
+        "name": "lots-as-cashier",
+        "method": "GET",
+        "path": "/api/lots"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "lot-totals-as-cashier",
+      "request": {
+        "name": "lot-totals-as-cashier",
+        "method": "GET",
+        "path": "/api/lots/totals"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "lot-create-as-cashier",
+      "request": {
+        "name": "lot-create-as-cashier",
+        "method": "POST",
+        "path": "/api/lots",
+        "body": {
+          "karat": "K21",
+          "weight_grams": "1",
+          "source": "SEED"
+        }
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "alerts-as-cashier",
+      "request": {
+        "name": "alerts-as-cashier",
+        "method": "GET",
+        "path": "/api/inventory/alerts"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "upload-as-cashier",
+      "request": {
+        "name": "upload-as-cashier",
+        "method": "POST",
+        "path": "/api/products/upload-image",
+        "upload": {
+          "field": "file",
+          "filename": "ring.png",
+          "contentType": "image/png",
+          "fixture": "png"
+        }
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "login-admin",
+      "request": {
+        "name": "login-admin",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.51"
+        },
+        "body": {
+          "email": "owner@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_admin_0000000000000000000001",
+            "email": "owner@example.com",
+            "name": "Store Owner",
+            "role": "ADMIN",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "alerts",
+      "request": {
+        "name": "alerts",
+        "method": "GET",
+        "path": "/api/inventory/alerts"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "below_threshold": [
+            {
+              "kind": "COIN",
+              "id": "ref_coin_lira",
+              "code": "REF-COIN-LIRA",
+              "name_en": "Gold Lira",
+              "on_hand_qty": 3,
+              "min_stock_qty": 5
+            },
+            {
+              "kind": "OUNCE",
+              "id": "ref_oz_bar",
+              "code": "REF-OZ-1",
+              "name_en": "1 oz Bar",
+              "on_hand_qty": 1,
+              "min_stock_qty": 1
+            },
+            {
+              "kind": "PRODUCT",
+              "id": "ref_prod_ring",
+              "code": "REF-RING-0001",
+              "name_en": "Diamond Ring",
+              "on_hand_qty": 2,
+              "min_stock_qty": 2
+            }
+          ],
+          "total": 3
+        }
+      }
+    },
+    {
+      "name": "categories-all",
+      "request": {
+        "name": "categories-all",
+        "method": "GET",
+        "path": "/api/categories?include_inactive=true"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "id": "ref_cat_chains",
+            "name_en": "Chains",
+            "name_ar": "سلاسل",
+            "slug": "chains",
+            "is_active": true,
+            "created_at": "2026-01-01T00:00:02Z"
+          },
+          {
+            "id": "ref_cat_old",
+            "name_en": "Old Stock",
+            "name_ar": "",
+            "slug": "old-stock",
+            "is_active": false,
+            "created_at": "2026-01-01T00:00:03Z"
+          },
+          {
+            "id": "ref_cat_rings",
+            "name_en": "Rings",
+            "name_ar": "خواتم",
+            "slug": "rings",
+            "is_active": true,
+            "created_at": "2026-01-01T00:00:01Z"
+          },
+          {
+            "id": "ref_cat_spare",
+            "name_en": "Spare",
+            "name_ar": "",
+            "slug": "spare",
+            "is_active": true,
+            "created_at": "2026-01-01T00:00:04Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "category-create",
+      "request": {
+        "name": "category-create",
+        "method": "POST",
+        "path": "/api/categories",
+        "body": {
+          "name_en": "Bracelets",
+          "name_ar": "أساور",
+          "slug": "bracelets"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "5f96976f2a4148c8b6877e3a49ff823c",
+          "name_en": "Bracelets",
+          "name_ar": "أساور",
+          "slug": "bracelets",
+          "is_active": true,
+          "created_at": "2026-12-03T09:23:04.277387Z"
+        }
+      }
+    },
+    {
+      "name": "category-create-auto-slug",
+      "request": {
+        "name": "category-create-auto-slug",
+        "method": "POST",
+        "path": "/api/categories",
+        "body": {
+          "name_en": "Ear Rings & Studs",
+          "name_ar": "",
+          "slug": ""
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "256af8720a7f496189debee50e19ad42",
+          "name_en": "Ear Rings & Studs",
+          "name_ar": "",
+          "slug": "ear-rings-studs",
+          "is_active": true,
+          "created_at": "2026-12-03T09:23:04.291750Z"
+        }
+      }
+    },
+    {
+      "name": "category-create-taken-slug",
+      "request": {
+        "name": "category-create-taken-slug",
+        "method": "POST",
+        "path": "/api/categories",
+        "body": {
+          "name_en": "Other Rings",
+          "name_ar": "",
+          "slug": "rings"
+        }
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Category slug already exists"
+        }
+      }
+    },
+    {
+      "name": "category-update",
+      "request": {
+        "name": "category-update",
+        "method": "PATCH",
+        "path": "/api/categories/ref_cat_chains",
+        "body": {
+          "name_ar": "سلاسل ذهب"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_cat_chains",
+          "name_en": "Chains",
+          "name_ar": "سلاسل ذهب",
+          "slug": "chains",
+          "is_active": true,
+          "created_at": "2026-01-01T00:00:02Z"
+        }
+      }
+    },
+    {
+      "name": "category-reactivate",
+      "request": {
+        "name": "category-reactivate",
+        "method": "PATCH",
+        "path": "/api/categories/ref_cat_old",
+        "body": {
+          "is_active": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_cat_old",
+          "name_en": "Old Stock",
+          "name_ar": "",
+          "slug": "old-stock",
+          "is_active": true,
+          "created_at": "2026-01-01T00:00:03Z"
+        }
+      }
+    },
+    {
+      "name": "category-update-unknown",
+      "request": {
+        "name": "category-update-unknown",
+        "method": "PATCH",
+        "path": "/api/categories/no-such-category",
+        "body": {
+          "name_ar": "x"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Category not found"
+        }
+      }
+    },
+    {
+      "name": "category-delete-soft",
+      "request": {
+        "name": "category-delete-soft",
+        "method": "DELETE",
+        "path": "/api/categories/ref_cat_old"
+      },
+      "response": {
+        "status": 204,
+        "contentType": "application/json",
+        "body": ""
+      }
+    },
+    {
+      "name": "category-hard-delete-in-use",
+      "request": {
+        "name": "category-hard-delete-in-use",
+        "method": "DELETE",
+        "path": "/api/categories/ref_cat_rings?hard=true"
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Cannot permanently delete: this category is used by products. Reassign or deactivate instead."
+        }
+      }
+    },
+    {
+      "name": "category-hard-delete",
+      "request": {
+        "name": "category-hard-delete",
+        "method": "DELETE",
+        "path": "/api/categories/ref_cat_spare?hard=true"
+      },
+      "response": {
+        "status": 204,
+        "contentType": "application/json",
+        "body": ""
+      }
+    },
+    {
+      "name": "category-delete-unknown",
+      "request": {
+        "name": "category-delete-unknown",
+        "method": "DELETE",
+        "path": "/api/categories/no-such-category"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Category not found"
+        }
+      }
+    },
+    {
+      "name": "categories-after",
+      "request": {
+        "name": "categories-after",
+        "method": "GET",
+        "path": "/api/categories?include_inactive=true"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "id": "5f96976f2a4148c8b6877e3a49ff823c",
+            "name_en": "Bracelets",
+            "name_ar": "أساور",
+            "slug": "bracelets",
+            "is_active": true,
+            "created_at": "2026-12-03T09:23:04.277387Z"
+          },
+          {
+            "id": "ref_cat_chains",
+            "name_en": "Chains",
+            "name_ar": "سلاسل ذهب",
+            "slug": "chains",
+            "is_active": true,
+            "created_at": "2026-01-01T00:00:02Z"
+          },
+          {
+            "id": "256af8720a7f496189debee50e19ad42",
+            "name_en": "Ear Rings & Studs",
+            "name_ar": "",
+            "slug": "ear-rings-studs",
+            "is_active": true,
+            "created_at": "2026-12-03T09:23:04.291750Z"
+          },
+          {
+            "id": "ref_cat_old",
+            "name_en": "Old Stock",
+            "name_ar": "",
+            "slug": "old-stock",
+            "is_active": false,
+            "created_at": "2026-01-01T00:00:03Z"
+          },
+          {
+            "id": "ref_cat_rings",
+            "name_en": "Rings",
+            "name_ar": "خواتم",
+            "slug": "rings",
+            "is_active": true,
+            "created_at": "2026-01-01T00:00:01Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "products-page-2",
+      "request": {
+        "name": "products-page-2",
+        "method": "GET",
+        "path": "/api/products?page=2&page_size=2"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_prod_sold",
+              "code": "REF-SOLD-0001",
+              "name_en": "Sold Bracelet",
+              "name_ar": "",
+              "category": "Rings",
+              "category_id": "ref_cat_rings",
+              "karat": "K21",
+              "weight_grams": "10.000",
+              "margin_percent": "15.00",
+              "making_charge": "20.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 0,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "SOLD",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-04T00:00:00Z",
+              "updated_at": "2026-01-04T00:00:00Z"
+            },
+            {
+              "id": "ref_prod_chain",
+              "code": "REF-CHAIN-0001",
+              "name_en": "Gold Chain",
+              "name_ar": "سلسلة ذهب",
+              "category": "Chains",
+              "category_id": "ref_cat_chains",
+              "karat": "K18",
+              "weight_grams": "4.800",
+              "margin_percent": "18.00",
+              "making_charge": "25.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 5,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "AVAILABLE",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-03T00:00:00Z",
+              "updated_at": "2026-01-03T00:00:00Z"
+            }
+          ],
+          "total": 5,
+          "page": 2,
+          "page_size": 2
+        }
+      }
+    },
+    {
+      "name": "products-search-name",
+      "request": {
+        "name": "products-search-name",
+        "method": "GET",
+        "path": "/api/products?search=chain"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_prod_chain",
+              "code": "REF-CHAIN-0001",
+              "name_en": "Gold Chain",
+              "name_ar": "سلسلة ذهب",
+              "category": "Chains",
+              "category_id": "ref_cat_chains",
+              "karat": "K18",
+              "weight_grams": "4.800",
+              "margin_percent": "18.00",
+              "making_charge": "25.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 5,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "AVAILABLE",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-03T00:00:00Z",
+              "updated_at": "2026-01-03T00:00:00Z"
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "page_size": 20
+        }
+      }
+    },
+    {
+      "name": "products-search-code",
+      "request": {
+        "name": "products-search-code",
+        "method": "GET",
+        "path": "/api/products?search=REF-RING"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_prod_ring",
+              "code": "REF-RING-0001",
+              "name_en": "Diamond Ring",
+              "name_ar": "خاتم ألماس",
+              "category": "Rings",
+              "category_id": "ref_cat_rings",
+              "karat": "K24",
+              "weight_grams": "5.000",
+              "margin_percent": "10.00",
+              "making_charge": "5.55",
+              "photos": [
+                {
+                  "url": "https://cdn.example.test/products/ring-a.jpg",
+                  "isHero": false,
+                  "order": 0
+                },
+                {
+                  "url": "https://cdn.example.test/products/ring-b.jpg",
+                  "isHero": true,
+                  "order": 1
+                }
+              ],
+              "is_active": true,
+              "on_hand_qty": 2,
+              "min_stock_qty": 2,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "AVAILABLE",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": "300.00",
+              "stone_cost_usd": "150.00",
+              "stone_carats": "0.500",
+              "stone_count": 1,
+              "stone_cert": "GIA-1",
+              "stone_note": null,
+              "created_at": "2026-01-02T00:00:00Z",
+              "updated_at": "2026-01-02T00:00:00Z"
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "page_size": 20
+        }
+      }
+    },
+    {
+      "name": "products-by-category-id",
+      "request": {
+        "name": "products-by-category-id",
+        "method": "GET",
+        "path": "/api/products?category_id=ref_cat_rings"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_prod_sold",
+              "code": "REF-SOLD-0001",
+              "name_en": "Sold Bracelet",
+              "name_ar": "",
+              "category": "Rings",
+              "category_id": "ref_cat_rings",
+              "karat": "K21",
+              "weight_grams": "10.000",
+              "margin_percent": "15.00",
+              "making_charge": "20.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 0,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "SOLD",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-04T00:00:00Z",
+              "updated_at": "2026-01-04T00:00:00Z"
+            },
+            {
+              "id": "ref_prod_ring",
+              "code": "REF-RING-0001",
+              "name_en": "Diamond Ring",
+              "name_ar": "خاتم ألماس",
+              "category": "Rings",
+              "category_id": "ref_cat_rings",
+              "karat": "K24",
+              "weight_grams": "5.000",
+              "margin_percent": "10.00",
+              "making_charge": "5.55",
+              "photos": [
+                {
+                  "url": "https://cdn.example.test/products/ring-a.jpg",
+                  "isHero": false,
+                  "order": 0
+                },
+                {
+                  "url": "https://cdn.example.test/products/ring-b.jpg",
+                  "isHero": true,
+                  "order": 1
+                }
+              ],
+              "is_active": true,
+              "on_hand_qty": 2,
+              "min_stock_qty": 2,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "AVAILABLE",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": "300.00",
+              "stone_cost_usd": "150.00",
+              "stone_carats": "0.500",
+              "stone_count": 1,
+              "stone_cert": "GIA-1",
+              "stone_note": null,
+              "created_at": "2026-01-02T00:00:00Z",
+              "updated_at": "2026-01-02T00:00:00Z"
+            }
+          ],
+          "total": 2,
+          "page": 1,
+          "page_size": 20
+        }
+      }
+    },
+    {
+      "name": "products-by-category",
+      "request": {
+        "name": "products-by-category",
+        "method": "GET",
+        "path": "/api/products?category=Chains"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_prod_melted",
+              "code": "REF-MELT-0001",
+              "name_en": "Melted Pendant",
+              "name_ar": "",
+              "category": "Chains",
+              "category_id": "ref_cat_chains",
+              "karat": "K21",
+              "weight_grams": "3.000",
+              "margin_percent": "15.00",
+              "making_charge": "20.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 1,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "MELTED",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-05T00:00:00Z",
+              "updated_at": "2026-01-05T00:00:00Z"
+            },
+            {
+              "id": "ref_prod_chain",
+              "code": "REF-CHAIN-0001",
+              "name_en": "Gold Chain",
+              "name_ar": "سلسلة ذهب",
+              "category": "Chains",
+              "category_id": "ref_cat_chains",
+              "karat": "K18",
+              "weight_grams": "4.800",
+              "margin_percent": "18.00",
+              "making_charge": "25.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 5,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "AVAILABLE",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-03T00:00:00Z",
+              "updated_at": "2026-01-03T00:00:00Z"
+            }
+          ],
+          "total": 2,
+          "page": 1,
+          "page_size": 20
+        }
+      }
+    },
+    {
+      "name": "products-by-karat",
+      "request": {
+        "name": "products-by-karat",
+        "method": "GET",
+        "path": "/api/products?karat=K21"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_prod_melted",
+              "code": "REF-MELT-0001",
+              "name_en": "Melted Pendant",
+              "name_ar": "",
+              "category": "Chains",
+              "category_id": "ref_cat_chains",
+              "karat": "K21",
+              "weight_grams": "3.000",
+              "margin_percent": "15.00",
+              "making_charge": "20.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 1,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "MELTED",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-05T00:00:00Z",
+              "updated_at": "2026-01-05T00:00:00Z"
+            },
+            {
+              "id": "ref_prod_sold",
+              "code": "REF-SOLD-0001",
+              "name_en": "Sold Bracelet",
+              "name_ar": "",
+              "category": "Rings",
+              "category_id": "ref_cat_rings",
+              "karat": "K21",
+              "weight_grams": "10.000",
+              "margin_percent": "15.00",
+              "making_charge": "20.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 0,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "SOLD",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-04T00:00:00Z",
+              "updated_at": "2026-01-04T00:00:00Z"
+            }
+          ],
+          "total": 2,
+          "page": 1,
+          "page_size": 20
+        }
+      }
+    },
+    {
+      "name": "product-unknown",
+      "request": {
+        "name": "product-unknown",
+        "method": "GET",
+        "path": "/api/products/no-such-product"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Product not found"
+        }
+      }
+    },
+    {
+      "name": "product-create",
+      "request": {
+        "name": "product-create",
+        "method": "POST",
+        "path": "/api/products",
+        "body": {
+          "name_en": "Plain Band",
+          "name_ar": "محبس",
+          "category": "Rings",
+          "category_id": "ref_cat_rings",
+          "karat": "K21",
+          "weight_grams": 3.5,
+          "margin_percent": 15,
+          "making_charge": 20,
+          "photos": [
+            {
+              "url": "https://cdn.example.test/products/band.jpg",
+              "isHero": true,
+              "order": 0
+            }
+          ],
+          "on_hand_qty": 4,
+          "min_stock_qty": 1
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "45f5472e314e47a486ae822f27d1800a",
+          "code": "FN-21K-0001",
+          "name_en": "Plain Band",
+          "name_ar": "محبس",
+          "category": "Rings",
+          "category_id": "ref_cat_rings",
+          "karat": "K21",
+          "weight_grams": "3.500",
+          "margin_percent": "15.00",
+          "making_charge": "20.00",
+          "photos": [
+            {
+              "url": "https://cdn.example.test/products/band.jpg",
+              "isHero": true,
+              "order": 0
+            }
+          ],
+          "is_active": true,
+          "on_hand_qty": 4,
+          "min_stock_qty": 1,
+          "is_used": false,
+          "cost_basis_usd": null,
+          "status": "AVAILABLE",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "stone_value_usd": null,
+          "stone_cost_usd": null,
+          "stone_carats": null,
+          "stone_count": null,
+          "stone_cert": null,
+          "stone_note": null,
+          "created_at": "2026-12-03T09:23:04.383228Z",
+          "updated_at": "2026-12-03T09:23:04.383228Z"
+        }
+      }
+    },
+    {
+      "name": "product-create-same-karat",
+      "request": {
+        "name": "product-create-same-karat",
+        "method": "POST",
+        "path": "/api/products",
+        "body": {
+          "name_en": "Twist Band",
+          "name_ar": "",
+          "category": "Rings",
+          "category_id": "ref_cat_rings",
+          "karat": "K21",
+          "weight_grams": 2.75,
+          "margin_percent": 15,
+          "making_charge": 20
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "47ea4c3be9394e34873aa78c224a27c9",
+          "code": "FN-21K-0002",
+          "name_en": "Twist Band",
+          "name_ar": "",
+          "category": "Rings",
+          "category_id": "ref_cat_rings",
+          "karat": "K21",
+          "weight_grams": "2.750",
+          "margin_percent": "15.00",
+          "making_charge": "20.00",
+          "photos": [],
+          "is_active": true,
+          "on_hand_qty": 1,
+          "min_stock_qty": null,
+          "is_used": false,
+          "cost_basis_usd": null,
+          "status": "AVAILABLE",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "stone_value_usd": null,
+          "stone_cost_usd": null,
+          "stone_carats": null,
+          "stone_count": null,
+          "stone_cert": null,
+          "stone_note": null,
+          "created_at": "2026-12-03T09:23:04.394647Z",
+          "updated_at": "2026-12-03T09:23:04.394647Z"
+        }
+      }
+    },
+    {
+      "name": "product-create-out-of-stock",
+      "request": {
+        "name": "product-create-out-of-stock",
+        "method": "POST",
+        "path": "/api/products",
+        "body": {
+          "name_en": "Anklet",
+          "name_ar": "",
+          "category": "Chains",
+          "category_id": "ref_cat_chains",
+          "karat": "K18",
+          "weight_grams": 6,
+          "margin_percent": 15,
+          "making_charge": 25,
+          "on_hand_qty": 0
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "790e9d7b8893464e8bc0a37c4ad41193",
+          "code": "FN-18K-0001",
+          "name_en": "Anklet",
+          "name_ar": "",
+          "category": "Chains",
+          "category_id": "ref_cat_chains",
+          "karat": "K18",
+          "weight_grams": "6.000",
+          "margin_percent": "15.00",
+          "making_charge": "25.00",
+          "photos": [],
+          "is_active": true,
+          "on_hand_qty": 0,
+          "min_stock_qty": null,
+          "is_used": false,
+          "cost_basis_usd": null,
+          "status": "SOLD",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "stone_value_usd": null,
+          "stone_cost_usd": null,
+          "stone_carats": null,
+          "stone_count": null,
+          "stone_cert": null,
+          "stone_note": null,
+          "created_at": "2026-12-03T09:23:04.404319Z",
+          "updated_at": "2026-12-03T09:23:04.404319Z"
+        }
+      }
+    },
+    {
+      "name": "product-create-form-shape",
+      "request": {
+        "name": "product-create-form-shape",
+        "method": "POST",
+        "path": "/api/products",
+        "body": {
+          "name_en": "Sapphire Pendant",
+          "name_ar": "",
+          "category": "Chains",
+          "category_id": "ref_cat_chains",
+          "karat": "K24",
+          "weight_grams": 2.2,
+          "margin_percent": 12.5,
+          "making_charge": 30,
+          "on_hand_qty": 1,
+          "min_stock_qty": null,
+          "has_stones": true,
+          "stone_value_usd": 450,
+          "stone_cost_usd": 200,
+          "stone_carats": 0.75,
+          "stone_count": 1,
+          "stone_cert": "GIA-2",
+          "stone_note": null,
+          "photos": []
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "5266bd7b3d2c4eb8a947b5970c6d1be6",
+          "code": "FN-24K-0001",
+          "name_en": "Sapphire Pendant",
+          "name_ar": "",
+          "category": "Chains",
+          "category_id": "ref_cat_chains",
+          "karat": "K24",
+          "weight_grams": "2.200",
+          "margin_percent": "12.50",
+          "making_charge": "30.00",
+          "photos": [],
+          "is_active": true,
+          "on_hand_qty": 1,
+          "min_stock_qty": null,
+          "is_used": false,
+          "cost_basis_usd": null,
+          "status": "AVAILABLE",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "stone_value_usd": "450.00",
+          "stone_cost_usd": "200.00",
+          "stone_carats": "0.750",
+          "stone_count": 1,
+          "stone_cert": "GIA-2",
+          "stone_note": null,
+          "created_at": "2026-12-03T09:23:04.413041Z",
+          "updated_at": "2026-12-03T09:23:04.413041Z"
+        }
+      }
+    },
+    {
+      "name": "product-update",
+      "request": {
+        "name": "product-update",
+        "method": "PATCH",
+        "path": "/api/products/ref_prod_chain",
+        "body": {
+          "margin_percent": 20,
+          "name_ar": "سلسلة"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_prod_chain",
+          "code": "REF-CHAIN-0001",
+          "name_en": "Gold Chain",
+          "name_ar": "سلسلة",
+          "category": "Chains",
+          "category_id": "ref_cat_chains",
+          "karat": "K18",
+          "weight_grams": "4.800",
+          "margin_percent": "20.00",
+          "making_charge": "25.00",
+          "photos": [],
+          "is_active": true,
+          "on_hand_qty": 5,
+          "min_stock_qty": null,
+          "is_used": false,
+          "cost_basis_usd": null,
+          "status": "AVAILABLE",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "stone_value_usd": null,
+          "stone_cost_usd": null,
+          "stone_carats": null,
+          "stone_count": null,
+          "stone_cert": null,
+          "stone_note": null,
+          "created_at": "2026-01-03T00:00:00Z",
+          "updated_at": "2026-12-03T09:23:04.418908Z"
+        }
+      }
+    },
+    {
+      "name": "product-update-unknown",
+      "request": {
+        "name": "product-update-unknown",
+        "method": "PATCH",
+        "path": "/api/products/no-such-product",
+        "body": {
+          "name_ar": "x"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Product not found"
+        }
+      }
+    },
+    {
+      "name": "product-status-off",
+      "request": {
+        "name": "product-status-off",
+        "method": "PATCH",
+        "path": "/api/products/ref_prod_chain/status"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_prod_chain",
+          "code": "REF-CHAIN-0001",
+          "name_en": "Gold Chain",
+          "name_ar": "سلسلة",
+          "category": "Chains",
+          "category_id": "ref_cat_chains",
+          "karat": "K18",
+          "weight_grams": "4.800",
+          "margin_percent": "20.00",
+          "making_charge": "25.00",
+          "photos": [],
+          "is_active": false,
+          "on_hand_qty": 5,
+          "min_stock_qty": null,
+          "is_used": false,
+          "cost_basis_usd": null,
+          "status": "AVAILABLE",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "stone_value_usd": null,
+          "stone_cost_usd": null,
+          "stone_carats": null,
+          "stone_count": null,
+          "stone_cert": null,
+          "stone_note": null,
+          "created_at": "2026-01-03T00:00:00Z",
+          "updated_at": "2026-12-03T09:23:04.431694Z"
+        }
+      }
+    },
+    {
+      "name": "product-status-on",
+      "request": {
+        "name": "product-status-on",
+        "method": "PATCH",
+        "path": "/api/products/ref_prod_chain/status"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_prod_chain",
+          "code": "REF-CHAIN-0001",
+          "name_en": "Gold Chain",
+          "name_ar": "سلسلة",
+          "category": "Chains",
+          "category_id": "ref_cat_chains",
+          "karat": "K18",
+          "weight_grams": "4.800",
+          "margin_percent": "20.00",
+          "making_charge": "25.00",
+          "photos": [],
+          "is_active": true,
+          "on_hand_qty": 5,
+          "min_stock_qty": null,
+          "is_used": false,
+          "cost_basis_usd": null,
+          "status": "AVAILABLE",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "stone_value_usd": null,
+          "stone_cost_usd": null,
+          "stone_carats": null,
+          "stone_count": null,
+          "stone_cert": null,
+          "stone_note": null,
+          "created_at": "2026-01-03T00:00:00Z",
+          "updated_at": "2026-12-03T09:23:04.437869Z"
+        }
+      }
+    },
+    {
+      "name": "product-delete-soft",
+      "request": {
+        "name": "product-delete-soft",
+        "method": "DELETE",
+        "path": "/api/products/ref_prod_sold"
+      },
+      "response": {
+        "status": 204,
+        "contentType": "application/json",
+        "body": ""
+      }
+    },
+    {
+      "name": "products-inactive",
+      "request": {
+        "name": "products-inactive",
+        "method": "GET",
+        "path": "/api/products?status=inactive"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_prod_sold",
+              "code": "REF-SOLD-0001",
+              "name_en": "Sold Bracelet",
+              "name_ar": "",
+              "category": "Rings",
+              "category_id": "ref_cat_rings",
+              "karat": "K21",
+              "weight_grams": "10.000",
+              "margin_percent": "15.00",
+              "making_charge": "20.00",
+              "photos": [],
+              "is_active": false,
+              "on_hand_qty": 0,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "SOLD",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-04T00:00:00Z",
+              "updated_at": "2026-12-03T09:23:04.444294Z"
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "page_size": 20
+        }
+      }
+    },
+    {
+      "name": "product-hard-delete",
+      "request": {
+        "name": "product-hard-delete",
+        "method": "DELETE",
+        "path": "/api/products/ref_prod_spare?hard=true"
+      },
+      "response": {
+        "status": 204,
+        "contentType": "application/json",
+        "body": ""
+      }
+    },
+    {
+      "name": "product-delete-unknown",
+      "request": {
+        "name": "product-delete-unknown",
+        "method": "DELETE",
+        "path": "/api/products/no-such-product"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Product not found"
+        }
+      }
+    },
+    {
+      "name": "lookup-sold",
+      "request": {
+        "name": "lookup-sold",
+        "method": "GET",
+        "path": "/api/products/lookup/REF-SOLD-0001"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Product 'REF-SOLD-0001' not available"
+        }
+      }
+    },
+    {
+      "name": "lookup-unknown",
+      "request": {
+        "name": "lookup-unknown",
+        "method": "GET",
+        "path": "/api/products/lookup/NOPE-0001"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Product 'NOPE-0001' not available"
+        }
+      }
+    },
+    {
+      "name": "lookup-new-band",
+      "request": {
+        "name": "lookup-new-band",
+        "method": "GET",
+        "path": "/api/products/lookup/FN-21K-0001"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "45f5472e314e47a486ae822f27d1800a",
+          "code": "FN-21K-0001",
+          "name_en": "Plain Band",
+          "name_ar": "محبس",
+          "karat": "K21",
+          "weight_grams": "3.500",
+          "margin_percent": "15.00",
+          "making_charge": "20.00",
+          "gold_rate_24k": "100.00",
+          "purity_rate": "87.50",
+          "final_price": "372.19",
+          "on_hand_qty": 4,
+          "photo_url": "https://cdn.example.test/products/band.jpg"
+        }
+      }
+    },
+    {
+      "name": "coins-list",
+      "request": {
+        "name": "coins-list",
+        "method": "GET",
+        "path": "/api/coins"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_coin_lira",
+              "code": "REF-COIN-LIRA",
+              "name_en": "Gold Lira",
+              "name_ar": "ليرة ذهب",
+              "karat": "K22",
+              "weight_grams": "8.000",
+              "markup_per_gram": "1.5000",
+              "margin_mode": "USD",
+              "margin_value": "10.00",
+              "on_hand_qty": 3,
+              "min_stock_qty": 5,
+              "photo_url": null,
+              "is_active": true,
+              "created_at": "2026-01-01T00:00:00Z",
+              "updated_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "page_size": 50
+        }
+      }
+    },
+    {
+      "name": "coins-search",
+      "request": {
+        "name": "coins-search",
+        "method": "GET",
+        "path": "/api/coins?search=lira"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_coin_lira",
+              "code": "REF-COIN-LIRA",
+              "name_en": "Gold Lira",
+              "name_ar": "ليرة ذهب",
+              "karat": "K22",
+              "weight_grams": "8.000",
+              "markup_per_gram": "1.5000",
+              "margin_mode": "USD",
+              "margin_value": "10.00",
+              "on_hand_qty": 3,
+              "min_stock_qty": 5,
+              "photo_url": null,
+              "is_active": true,
+              "created_at": "2026-01-01T00:00:00Z",
+              "updated_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "page_size": 50
+        }
+      }
+    },
+    {
+      "name": "coins-active",
+      "request": {
+        "name": "coins-active",
+        "method": "GET",
+        "path": "/api/coins?is_active=true"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_coin_lira",
+              "code": "REF-COIN-LIRA",
+              "name_en": "Gold Lira",
+              "name_ar": "ليرة ذهب",
+              "karat": "K22",
+              "weight_grams": "8.000",
+              "markup_per_gram": "1.5000",
+              "margin_mode": "USD",
+              "margin_value": "10.00",
+              "on_hand_qty": 3,
+              "min_stock_qty": 5,
+              "photo_url": null,
+              "is_active": true,
+              "created_at": "2026-01-01T00:00:00Z",
+              "updated_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "page_size": 50
+        }
+      }
+    },
+    {
+      "name": "coin-unknown",
+      "request": {
+        "name": "coin-unknown",
+        "method": "GET",
+        "path": "/api/coins/no-such-coin"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Coin type not found"
+        }
+      }
+    },
+    {
+      "name": "coin-create",
+      "request": {
+        "name": "coin-create",
+        "method": "POST",
+        "path": "/api/coins",
+        "body": {
+          "name_en": "Half Lira",
+          "name_ar": "نصف ليرة",
+          "karat": "K22",
+          "weight_grams": "4",
+          "markup_per_gram": "1.5",
+          "margin_mode": "USD",
+          "margin_value": "5",
+          "min_stock_qty": 2,
+          "photo_url": null
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "9cff4b54bcc44d63b6d4ea7be08d05dc",
+          "code": "FN-COIN-22K-0001",
+          "name_en": "Half Lira",
+          "name_ar": "نصف ليرة",
+          "karat": "K22",
+          "weight_grams": "4.000",
+          "markup_per_gram": "1.5000",
+          "margin_mode": "USD",
+          "margin_value": "5.00",
+          "on_hand_qty": 0,
+          "min_stock_qty": 2,
+          "photo_url": null,
+          "is_active": true,
+          "created_at": "2026-12-03T09:23:04.524087Z",
+          "updated_at": "2026-12-03T09:23:04.524087Z"
+        }
+      }
+    },
+    {
+      "name": "coin-create-taken-code",
+      "request": {
+        "name": "coin-create-taken-code",
+        "method": "POST",
+        "path": "/api/coins",
+        "body": {
+          "code": "REF-COIN-LIRA",
+          "name_en": "Dup",
+          "karat": "K22",
+          "weight_grams": "8",
+          "margin_mode": "USD"
+        }
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Coin type with code 'REF-COIN-LIRA' already exists"
+        }
+      }
+    },
+    {
+      "name": "coin-update",
+      "request": {
+        "name": "coin-update",
+        "method": "PATCH",
+        "path": "/api/coins/ref_coin_lira",
+        "body": {
+          "markup_per_gram": "2",
+          "name_ar": "ليرة"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_coin_lira",
+          "code": "REF-COIN-LIRA",
+          "name_en": "Gold Lira",
+          "name_ar": "ليرة",
+          "karat": "K22",
+          "weight_grams": "8.000",
+          "markup_per_gram": "2.0000",
+          "margin_mode": "USD",
+          "margin_value": "10.00",
+          "on_hand_qty": 3,
+          "min_stock_qty": 5,
+          "photo_url": null,
+          "is_active": true,
+          "created_at": "2026-01-01T00:00:00Z",
+          "updated_at": "2026-12-03T09:23:04.535579Z"
+        }
+      }
+    },
+    {
+      "name": "coin-deactivate",
+      "request": {
+        "name": "coin-deactivate",
+        "method": "PATCH",
+        "path": "/api/coins/ref_coin_lira",
+        "body": {
+          "is_active": false
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_coin_lira",
+          "code": "REF-COIN-LIRA",
+          "name_en": "Gold Lira",
+          "name_ar": "ليرة",
+          "karat": "K22",
+          "weight_grams": "8.000",
+          "markup_per_gram": "2.0000",
+          "margin_mode": "USD",
+          "margin_value": "10.00",
+          "on_hand_qty": 3,
+          "min_stock_qty": 5,
+          "photo_url": null,
+          "is_active": false,
+          "created_at": "2026-01-01T00:00:00Z",
+          "updated_at": "2026-12-03T09:23:04.541907Z"
+        }
+      }
+    },
+    {
+      "name": "coin-reactivate",
+      "request": {
+        "name": "coin-reactivate",
+        "method": "PATCH",
+        "path": "/api/coins/ref_coin_lira",
+        "body": {
+          "is_active": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_coin_lira",
+          "code": "REF-COIN-LIRA",
+          "name_en": "Gold Lira",
+          "name_ar": "ليرة",
+          "karat": "K22",
+          "weight_grams": "8.000",
+          "markup_per_gram": "2.0000",
+          "margin_mode": "USD",
+          "margin_value": "10.00",
+          "on_hand_qty": 3,
+          "min_stock_qty": 5,
+          "photo_url": null,
+          "is_active": true,
+          "created_at": "2026-01-01T00:00:00Z",
+          "updated_at": "2026-12-03T09:23:04.548346Z"
+        }
+      }
+    },
+    {
+      "name": "coin-price-unknown",
+      "request": {
+        "name": "coin-price-unknown",
+        "method": "GET",
+        "path": "/api/coins/no-such-coin/price"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Coin type not found"
+        }
+      }
+    },
+    {
+      "name": "ounces-list",
+      "request": {
+        "name": "ounces-list",
+        "method": "GET",
+        "path": "/api/ounces"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_oz_bar",
+              "code": "REF-OZ-1",
+              "name_en": "1 oz Bar",
+              "name_ar": "أونصة",
+              "karat": "K24",
+              "weight_grams": "31.103",
+              "markup_per_gram": "0.0000",
+              "margin_mode": "PERCENT",
+              "margin_value": "2.00",
+              "on_hand_qty": 1,
+              "min_stock_qty": 1,
+              "photo_url": null,
+              "is_active": true,
+              "created_at": "2026-01-01T00:00:00Z",
+              "updated_at": "2026-01-01T00:00:00Z"
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "page_size": 50
+        }
+      }
+    },
+    {
+      "name": "ounce-create",
+      "request": {
+        "name": "ounce-create",
+        "method": "POST",
+        "path": "/api/ounces",
+        "body": {
+          "name_en": "10 g Bar",
+          "name_ar": "",
+          "karat": "K24",
+          "weight_grams": "10",
+          "markup_per_gram": "0",
+          "margin_mode": "PERCENT",
+          "margin_value": "3",
+          "min_stock_qty": null,
+          "photo_url": null
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "b68705fe89674bc2b2c4395f200ccc35",
+          "code": "FN-OZ-24K-0001",
+          "name_en": "10 g Bar",
+          "name_ar": "",
+          "karat": "K24",
+          "weight_grams": "10.000",
+          "markup_per_gram": "0.0000",
+          "margin_mode": "PERCENT",
+          "margin_value": "3.00",
+          "on_hand_qty": 0,
+          "min_stock_qty": null,
+          "photo_url": null,
+          "is_active": true,
+          "created_at": "2026-12-03T09:23:04.563953Z",
+          "updated_at": "2026-12-03T09:23:04.563953Z"
+        }
+      }
+    },
+    {
+      "name": "ounce-delete",
+      "request": {
+        "name": "ounce-delete",
+        "method": "DELETE",
+        "path": "/api/ounces/ref_oz_bar"
+      },
+      "response": {
+        "status": 204,
+        "contentType": "application/json",
+        "body": ""
+      }
+    },
+    {
+      "name": "ounce-after-delete",
+      "request": {
+        "name": "ounce-after-delete",
+        "method": "GET",
+        "path": "/api/ounces/ref_oz_bar"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_oz_bar",
+          "code": "REF-OZ-1",
+          "name_en": "1 oz Bar",
+          "name_ar": "أونصة",
+          "karat": "K24",
+          "weight_grams": "31.103",
+          "markup_per_gram": "0.0000",
+          "margin_mode": "PERCENT",
+          "margin_value": "2.00",
+          "on_hand_qty": 1,
+          "min_stock_qty": 1,
+          "photo_url": null,
+          "is_active": false,
+          "created_at": "2026-01-01T00:00:00Z",
+          "updated_at": "2026-12-03T09:23:04.574986Z"
+        }
+      }
+    },
+    {
+      "name": "ounce-delete-unknown",
+      "request": {
+        "name": "ounce-delete-unknown",
+        "method": "DELETE",
+        "path": "/api/ounces/no-such-bar"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Ounce type not found"
+        }
+      }
+    },
+    {
+      "name": "lots-list",
+      "request": {
+        "name": "lots-list",
+        "method": "GET",
+        "path": "/api/lots"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_lot_seed",
+              "karat": "K21",
+              "weight_grams": "100.000",
+              "weight_remaining_grams": "80.000",
+              "source": "SEED",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "cost_basis_usd": "5000.00",
+              "acquired_at": "2026-01-10T00:00:00Z",
+              "notes": "opening",
+              "is_depleted": false,
+              "created_at": "2026-01-10T00:00:00Z",
+              "updated_at": "2026-01-10T00:00:00Z"
+            },
+            {
+              "id": "ref_lot_melt",
+              "karat": "K21",
+              "weight_grams": "3.000",
+              "weight_remaining_grams": "3.000",
+              "source": "MELT",
+              "source_ref_type": "product",
+              "source_ref_id": "ref_prod_melted",
+              "cost_basis_usd": "0.00",
+              "acquired_at": "2026-01-08T00:00:00Z",
+              "notes": null,
+              "is_depleted": false,
+              "created_at": "2026-01-08T00:00:00Z",
+              "updated_at": "2026-01-08T00:00:00Z"
+            }
+          ],
+          "total": 2,
+          "page": 1,
+          "page_size": 20
+        }
+      }
+    },
+    {
+      "name": "lots-with-depleted",
+      "request": {
+        "name": "lots-with-depleted",
+        "method": "GET",
+        "path": "/api/lots?include_depleted=true"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_lot_seed",
+              "karat": "K21",
+              "weight_grams": "100.000",
+              "weight_remaining_grams": "80.000",
+              "source": "SEED",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "cost_basis_usd": "5000.00",
+              "acquired_at": "2026-01-10T00:00:00Z",
+              "notes": "opening",
+              "is_depleted": false,
+              "created_at": "2026-01-10T00:00:00Z",
+              "updated_at": "2026-01-10T00:00:00Z"
+            },
+            {
+              "id": "ref_lot_empty",
+              "karat": "K18",
+              "weight_grams": "10.000",
+              "weight_remaining_grams": "0.000",
+              "source": "ADJUSTMENT",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "cost_basis_usd": "0.00",
+              "acquired_at": "2026-01-09T00:00:00Z",
+              "notes": null,
+              "is_depleted": true,
+              "created_at": "2026-01-09T00:00:00Z",
+              "updated_at": "2026-01-09T00:00:00Z"
+            },
+            {
+              "id": "ref_lot_melt",
+              "karat": "K21",
+              "weight_grams": "3.000",
+              "weight_remaining_grams": "3.000",
+              "source": "MELT",
+              "source_ref_type": "product",
+              "source_ref_id": "ref_prod_melted",
+              "cost_basis_usd": "0.00",
+              "acquired_at": "2026-01-08T00:00:00Z",
+              "notes": null,
+              "is_depleted": false,
+              "created_at": "2026-01-08T00:00:00Z",
+              "updated_at": "2026-01-08T00:00:00Z"
+            }
+          ],
+          "total": 3,
+          "page": 1,
+          "page_size": 20
+        }
+      }
+    },
+    {
+      "name": "lots-by-karat",
+      "request": {
+        "name": "lots-by-karat",
+        "method": "GET",
+        "path": "/api/lots?karat=K21"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_lot_seed",
+              "karat": "K21",
+              "weight_grams": "100.000",
+              "weight_remaining_grams": "80.000",
+              "source": "SEED",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "cost_basis_usd": "5000.00",
+              "acquired_at": "2026-01-10T00:00:00Z",
+              "notes": "opening",
+              "is_depleted": false,
+              "created_at": "2026-01-10T00:00:00Z",
+              "updated_at": "2026-01-10T00:00:00Z"
+            },
+            {
+              "id": "ref_lot_melt",
+              "karat": "K21",
+              "weight_grams": "3.000",
+              "weight_remaining_grams": "3.000",
+              "source": "MELT",
+              "source_ref_type": "product",
+              "source_ref_id": "ref_prod_melted",
+              "cost_basis_usd": "0.00",
+              "acquired_at": "2026-01-08T00:00:00Z",
+              "notes": null,
+              "is_depleted": false,
+              "created_at": "2026-01-08T00:00:00Z",
+              "updated_at": "2026-01-08T00:00:00Z"
+            }
+          ],
+          "total": 2,
+          "page": 1,
+          "page_size": 20
+        }
+      }
+    },
+    {
+      "name": "lots-by-source",
+      "request": {
+        "name": "lots-by-source",
+        "method": "GET",
+        "path": "/api/lots?source=SEED"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_lot_seed",
+              "karat": "K21",
+              "weight_grams": "100.000",
+              "weight_remaining_grams": "80.000",
+              "source": "SEED",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "cost_basis_usd": "5000.00",
+              "acquired_at": "2026-01-10T00:00:00Z",
+              "notes": "opening",
+              "is_depleted": false,
+              "created_at": "2026-01-10T00:00:00Z",
+              "updated_at": "2026-01-10T00:00:00Z"
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "page_size": 20
+        }
+      }
+    },
+    {
+      "name": "lot-totals",
+      "request": {
+        "name": "lot-totals",
+        "method": "GET",
+        "path": "/api/lots/totals"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "by_karat": [
+            {
+              "karat": "K21",
+              "total_remaining_grams": "83.000",
+              "total_original_grams": "103.000",
+              "lot_count": 2,
+              "cost_basis_remaining_usd": "4000.00"
+            }
+          ],
+          "grand_total_remaining_grams": "83.000"
+        }
+      }
+    },
+    {
+      "name": "lot",
+      "request": {
+        "name": "lot",
+        "method": "GET",
+        "path": "/api/lots/ref_lot_seed"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_lot_seed",
+          "karat": "K21",
+          "weight_grams": "100.000",
+          "weight_remaining_grams": "80.000",
+          "source": "SEED",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "cost_basis_usd": "5000.00",
+          "acquired_at": "2026-01-10T00:00:00Z",
+          "notes": "opening",
+          "is_depleted": false,
+          "created_at": "2026-01-10T00:00:00Z",
+          "updated_at": "2026-01-10T00:00:00Z"
+        }
+      }
+    },
+    {
+      "name": "lot-unknown",
+      "request": {
+        "name": "lot-unknown",
+        "method": "GET",
+        "path": "/api/lots/no-such-lot"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Lot not found"
+        }
+      }
+    },
+    {
+      "name": "lot-create",
+      "request": {
+        "name": "lot-create",
+        "method": "POST",
+        "path": "/api/lots",
+        "body": {
+          "karat": "K24",
+          "weight_grams": "50.5",
+          "source": "SEED",
+          "cost_basis_usd": "4000",
+          "notes": "opening bar"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "cc4d911f1e8c4a32a7f42b4336907f02",
+          "karat": "K24",
+          "weight_grams": "50.500",
+          "weight_remaining_grams": "50.500",
+          "source": "SEED",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "cost_basis_usd": "4000.00",
+          "acquired_at": "2026-12-03T09:23:04.645899Z",
+          "notes": "opening bar",
+          "is_depleted": false,
+          "created_at": "2026-12-03T09:23:04.645899Z",
+          "updated_at": "2026-12-03T09:23:04.645899Z"
+        }
+      }
+    },
+    {
+      "name": "lot-update-notes",
+      "request": {
+        "name": "lot-update-notes",
+        "method": "PATCH",
+        "path": "/api/lots/ref_lot_seed",
+        "body": {
+          "notes": "counted"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_lot_seed",
+          "karat": "K21",
+          "weight_grams": "100.000",
+          "weight_remaining_grams": "80.000",
+          "source": "SEED",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "cost_basis_usd": "5000.00",
+          "acquired_at": "2026-01-10T00:00:00Z",
+          "notes": "counted",
+          "is_depleted": false,
+          "created_at": "2026-01-10T00:00:00Z",
+          "updated_at": "2026-12-03T09:23:04.653475Z"
+        }
+      }
+    },
+    {
+      "name": "lot-update-unknown",
+      "request": {
+        "name": "lot-update-unknown",
+        "method": "PATCH",
+        "path": "/api/lots/no-such-lot",
+        "body": {
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Lot not found"
+        }
+      }
+    },
+    {
+      "name": "lot-totals-after",
+      "request": {
+        "name": "lot-totals-after",
+        "method": "GET",
+        "path": "/api/lots/totals"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "by_karat": [
+            {
+              "karat": "K24",
+              "total_remaining_grams": "50.500",
+              "total_original_grams": "50.500",
+              "lot_count": 1,
+              "cost_basis_remaining_usd": "4000.00"
+            },
+            {
+              "karat": "K21",
+              "total_remaining_grams": "83.000",
+              "total_original_grams": "103.000",
+              "lot_count": 2,
+              "cost_basis_remaining_usd": "4000.00"
+            }
+          ],
+          "grand_total_remaining_grams": "133.500"
+        }
+      }
+    },
+    {
+      "name": "lots-list-final",
+      "request": {
+        "name": "lots-list-final",
+        "method": "GET",
+        "path": "/api/lots"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "cc4d911f1e8c4a32a7f42b4336907f02",
+              "karat": "K24",
+              "weight_grams": "50.500",
+              "weight_remaining_grams": "50.500",
+              "source": "SEED",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "cost_basis_usd": "4000.00",
+              "acquired_at": "2026-12-03T09:23:04.645899Z",
+              "notes": "opening bar",
+              "is_depleted": false,
+              "created_at": "2026-12-03T09:23:04.645899Z",
+              "updated_at": "2026-12-03T09:23:04.645899Z"
+            },
+            {
+              "id": "ref_lot_seed",
+              "karat": "K21",
+              "weight_grams": "100.000",
+              "weight_remaining_grams": "80.000",
+              "source": "SEED",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "cost_basis_usd": "5000.00",
+              "acquired_at": "2026-01-10T00:00:00Z",
+              "notes": "counted",
+              "is_depleted": false,
+              "created_at": "2026-01-10T00:00:00Z",
+              "updated_at": "2026-12-03T09:23:04.653475Z"
+            },
+            {
+              "id": "ref_lot_melt",
+              "karat": "K21",
+              "weight_grams": "3.000",
+              "weight_remaining_grams": "3.000",
+              "source": "MELT",
+              "source_ref_type": "product",
+              "source_ref_id": "ref_prod_melted",
+              "cost_basis_usd": "0.00",
+              "acquired_at": "2026-01-08T00:00:00Z",
+              "notes": null,
+              "is_depleted": false,
+              "created_at": "2026-01-08T00:00:00Z",
+              "updated_at": "2026-01-08T00:00:00Z"
+            }
+          ],
+          "total": 3,
+          "page": 1,
+          "page_size": 20
+        }
+      }
+    },
+    {
+      "name": "upload-not-multipart",
+      "request": {
+        "name": "upload-not-multipart",
+        "method": "POST",
+        "path": "/api/products/upload-image",
+        "body": {}
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "file"
+              ],
+              "msg": "Field required",
+              "input": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "upload-wrong-field",
+      "request": {
+        "name": "upload-wrong-field",
+        "method": "POST",
+        "path": "/api/products/upload-image",
+        "upload": {
+          "field": "photo",
+          "filename": "ring.png",
+          "contentType": "image/png",
+          "fixture": "png"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "file"
+              ],
+              "msg": "Field required",
+              "input": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "upload-text",
+      "request": {
+        "name": "upload-text",
+        "method": "POST",
+        "path": "/api/products/upload-image",
+        "upload": {
+          "field": "file",
+          "filename": "notes.txt",
+          "contentType": "text/plain",
+          "fixture": "text"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/json",
+        "body": {
+          "detail": "File must be an image"
+        }
+      }
+    },
+    {
+      "name": "upload-too-large",
+      "request": {
+        "name": "upload-too-large",
+        "method": "POST",
+        "path": "/api/products/upload-image",
+        "upload": {
+          "field": "file",
+          "filename": "big.jpg",
+          "contentType": "image/jpeg",
+          "fixture": "jpeg-10mib-plus-1"
+        }
+      },
+      "response": {
+        "status": 400,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Image too large (max 10 MB)"
+        }
+      }
+    },
+    {
+      "name": "upload-png",
+      "request": {
+        "name": "upload-png",
+        "method": "POST",
+        "path": "/api/products/upload-image",
+        "upload": {
+          "field": "file",
+          "filename": "ring.png",
+          "contentType": "image/png",
+          "fixture": "png"
+        }
+      },
+      "response": {
+        "status": 503,
+        "contentType": "application/json",
+        "body": {
+          "detail": "R2 storage is not configured"
+        }
+      }
+    },
+    {
+      "name": "category-create-missing-name",
+      "request": {
+        "name": "category-create-missing-name",
+        "method": "POST",
+        "path": "/api/categories",
+        "body": {}
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "name_en"
+              ],
+              "msg": "Field required",
+              "input": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "product-create-missing-fields",
+      "request": {
+        "name": "product-create-missing-fields",
+        "method": "POST",
+        "path": "/api/products",
+        "body": {}
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "name_en"
+              ],
+              "msg": "Field required",
+              "input": {}
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "category"
+              ],
+              "msg": "Field required",
+              "input": {}
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "karat"
+              ],
+              "msg": "Field required",
+              "input": {}
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "weight_grams"
+              ],
+              "msg": "Field required",
+              "input": {}
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "margin_percent"
+              ],
+              "msg": "Field required",
+              "input": {}
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "making_charge"
+              ],
+              "msg": "Field required",
+              "input": {}
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "product-create-weight-text",
+      "request": {
+        "name": "product-create-weight-text",
+        "method": "POST",
+        "path": "/api/products",
+        "body": {
+          "name_en": "X",
+          "category": "Rings",
+          "karat": "K18",
+          "weight_grams": "abc",
+          "margin_percent": 10,
+          "making_charge": 5
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "decimal_parsing",
+              "loc": [
+                "body",
+                "weight_grams"
+              ],
+              "msg": "Input should be a valid decimal",
+              "input": "abc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "coin-create-bad-karat",
+      "request": {
+        "name": "coin-create-bad-karat",
+        "method": "POST",
+        "path": "/api/coins",
+        "body": {
+          "name_en": "X",
+          "karat": "K99",
+          "weight_grams": "4",
+          "margin_mode": "USD"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid karat 'K99'"
+        }
+      }
+    },
+    {
+      "name": "coin-create-bad-mode",
+      "request": {
+        "name": "coin-create-bad-mode",
+        "method": "POST",
+        "path": "/api/coins",
+        "body": {
+          "name_en": "X",
+          "karat": "K22",
+          "weight_grams": "4",
+          "margin_mode": "FLAT"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid margin_mode 'FLAT'"
+        }
+      }
+    },
+    {
+      "name": "coin-create-zero-weight",
+      "request": {
+        "name": "coin-create-zero-weight",
+        "method": "POST",
+        "path": "/api/coins",
+        "body": {
+          "name_en": "X",
+          "karat": "K22",
+          "weight_grams": "0",
+          "margin_mode": "USD"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "greater_than",
+              "loc": [
+                "body",
+                "weight_grams"
+              ],
+              "msg": "Input should be greater than 0",
+              "input": "0",
+              "ctx": {
+                "gt": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "coin-create-blank-name",
+      "request": {
+        "name": "coin-create-blank-name",
+        "method": "POST",
+        "path": "/api/coins",
+        "body": {
+          "name_en": "",
+          "karat": "K22",
+          "weight_grams": "4",
+          "margin_mode": "USD"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "string_too_short",
+              "loc": [
+                "body",
+                "name_en"
+              ],
+              "msg": "String should have at least 1 character",
+              "input": "",
+              "ctx": {
+                "min_length": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "lot-create-bad-karat",
+      "request": {
+        "name": "lot-create-bad-karat",
+        "method": "POST",
+        "path": "/api/lots",
+        "body": {
+          "karat": "K99",
+          "weight_grams": "1",
+          "source": "SEED"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid karat 'K99'"
+        }
+      }
+    },
+    {
+      "name": "lot-create-bad-source",
+      "request": {
+        "name": "lot-create-bad-source",
+        "method": "POST",
+        "path": "/api/lots",
+        "body": {
+          "karat": "K21",
+          "weight_grams": "1",
+          "source": "GIFT"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid source 'GIFT'"
+        }
+      }
+    },
+    {
+      "name": "lot-create-buyback-source",
+      "request": {
+        "name": "lot-create-buyback-source",
+        "method": "POST",
+        "path": "/api/lots",
+        "body": {
+          "karat": "K21",
+          "weight_grams": "1",
+          "source": "BUYBACK"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Source 'BUYBACK' cannot be created via this endpoint; use the buyback / supplier purchase / melt endpoints (Phases 3–6)."
+        }
+      }
+    },
+    {
+      "name": "lot-create-zero-weight",
+      "request": {
+        "name": "lot-create-zero-weight",
+        "method": "POST",
+        "path": "/api/lots",
+        "body": {
+          "karat": "K21",
+          "weight_grams": "0",
+          "source": "SEED"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "greater_than",
+              "loc": [
+                "body",
+                "weight_grams"
+              ],
+              "msg": "Input should be greater than 0",
+              "input": "0",
+              "ctx": {
+                "gt": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "lot-create-negative-cost",
+      "request": {
+        "name": "lot-create-negative-cost",
+        "method": "POST",
+        "path": "/api/lots",
+        "body": {
+          "karat": "K21",
+          "weight_grams": "1",
+          "source": "SEED",
+          "cost_basis_usd": "-1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "greater_than_equal",
+              "loc": [
+                "body",
+                "cost_basis_usd"
+              ],
+              "msg": "Input should be greater than or equal to 0",
+              "input": "-1",
+              "ctx": {
+                "ge": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "products-page-size-101",
+      "request": {
+        "name": "products-page-size-101",
+        "method": "GET",
+        "path": "/api/products?page_size=101"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "less_than_equal",
+              "loc": [
+                "query",
+                "page_size"
+              ],
+              "msg": "Input should be less than or equal to 100",
+              "input": "101",
+              "ctx": {
+                "le": 100
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "products-page-0",
+      "request": {
+        "name": "products-page-0",
+        "method": "GET",
+        "path": "/api/products?page=0"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "greater_than_equal",
+              "loc": [
+                "query",
+                "page"
+              ],
+              "msg": "Input should be greater than or equal to 1",
+              "input": "0",
+              "ctx": {
+                "ge": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "coins-page-size-201",
+      "request": {
+        "name": "coins-page-size-201",
+        "method": "GET",
+        "path": "/api/coins?page_size=201"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "less_than_equal",
+              "loc": [
+                "query",
+                "page_size"
+              ],
+              "msg": "Input should be less than or equal to 200",
+              "input": "201",
+              "ctx": {
+                "le": 200
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "categories-bad-bool",
+      "request": {
+        "name": "categories-bad-bool",
+        "method": "GET",
+        "path": "/api/categories?include_inactive=maybe"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "bool_parsing",
+              "loc": [
+                "query",
+                "include_inactive"
+              ],
+              "msg": "Input should be a valid boolean, unable to interpret input",
+              "input": "maybe"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "lookup-ring",
+      "request": {
+        "name": "lookup-ring",
+        "method": "GET",
+        "path": "/api/products/lookup/REF-RING-0001"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_prod_ring",
+          "code": "REF-RING-0001",
+          "name_en": "Diamond Ring",
+          "name_ar": "خاتم ألماس",
+          "karat": "K24",
+          "weight_grams": "5.000",
+          "margin_percent": "10.00",
+          "making_charge": "5.55",
+          "gold_rate_24k": "100.00",
+          "purity_rate": "99.90",
+          "final_price": "555.00",
+          "on_hand_qty": 2,
+          "photo_url": "https://cdn.example.test/products/ring-b.jpg"
+        }
+      }
+    },
+    {
+      "name": "products-search-wildcard",
+      "request": {
+        "name": "products-search-wildcard",
+        "method": "GET",
+        "path": "/api/products?search=%25"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "5266bd7b3d2c4eb8a947b5970c6d1be6",
+              "code": "FN-24K-0001",
+              "name_en": "Sapphire Pendant",
+              "name_ar": "",
+              "category": "Chains",
+              "category_id": "ref_cat_chains",
+              "karat": "K24",
+              "weight_grams": "2.200",
+              "margin_percent": "12.50",
+              "making_charge": "30.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 1,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "AVAILABLE",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": "450.00",
+              "stone_cost_usd": "200.00",
+              "stone_carats": "0.750",
+              "stone_count": 1,
+              "stone_cert": "GIA-2",
+              "stone_note": null,
+              "created_at": "2026-12-03T09:23:04.413041Z",
+              "updated_at": "2026-12-03T09:23:04.413041Z"
+            },
+            {
+              "id": "790e9d7b8893464e8bc0a37c4ad41193",
+              "code": "FN-18K-0001",
+              "name_en": "Anklet",
+              "name_ar": "",
+              "category": "Chains",
+              "category_id": "ref_cat_chains",
+              "karat": "K18",
+              "weight_grams": "6.000",
+              "margin_percent": "15.00",
+              "making_charge": "25.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 0,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "SOLD",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-12-03T09:23:04.404319Z",
+              "updated_at": "2026-12-03T09:23:04.404319Z"
+            },
+            {
+              "id": "47ea4c3be9394e34873aa78c224a27c9",
+              "code": "FN-21K-0002",
+              "name_en": "Twist Band",
+              "name_ar": "",
+              "category": "Rings",
+              "category_id": "ref_cat_rings",
+              "karat": "K21",
+              "weight_grams": "2.750",
+              "margin_percent": "15.00",
+              "making_charge": "20.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 1,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "AVAILABLE",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-12-03T09:23:04.394647Z",
+              "updated_at": "2026-12-03T09:23:04.394647Z"
+            },
+            {
+              "id": "45f5472e314e47a486ae822f27d1800a",
+              "code": "FN-21K-0001",
+              "name_en": "Plain Band",
+              "name_ar": "محبس",
+              "category": "Rings",
+              "category_id": "ref_cat_rings",
+              "karat": "K21",
+              "weight_grams": "3.500",
+              "margin_percent": "15.00",
+              "making_charge": "20.00",
+              "photos": [
+                {
+                  "url": "https://cdn.example.test/products/band.jpg",
+                  "isHero": true,
+                  "order": 0
+                }
+              ],
+              "is_active": true,
+              "on_hand_qty": 4,
+              "min_stock_qty": 1,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "AVAILABLE",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-12-03T09:23:04.383228Z",
+              "updated_at": "2026-12-03T09:23:04.383228Z"
+            },
+            {
+              "id": "ref_prod_melted",
+              "code": "REF-MELT-0001",
+              "name_en": "Melted Pendant",
+              "name_ar": "",
+              "category": "Chains",
+              "category_id": "ref_cat_chains",
+              "karat": "K21",
+              "weight_grams": "3.000",
+              "margin_percent": "15.00",
+              "making_charge": "20.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 1,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "MELTED",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-05T00:00:00Z",
+              "updated_at": "2026-01-05T00:00:00Z"
+            },
+            {
+              "id": "ref_prod_sold",
+              "code": "REF-SOLD-0001",
+              "name_en": "Sold Bracelet",
+              "name_ar": "",
+              "category": "Rings",
+              "category_id": "ref_cat_rings",
+              "karat": "K21",
+              "weight_grams": "10.000",
+              "margin_percent": "15.00",
+              "making_charge": "20.00",
+              "photos": [],
+              "is_active": false,
+              "on_hand_qty": 0,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "SOLD",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-04T00:00:00Z",
+              "updated_at": "2026-12-03T09:23:04.444294Z"
+            },
+            {
+              "id": "ref_prod_chain",
+              "code": "REF-CHAIN-0001",
+              "name_en": "Gold Chain",
+              "name_ar": "سلسلة",
+              "category": "Chains",
+              "category_id": "ref_cat_chains",
+              "karat": "K18",
+              "weight_grams": "4.800",
+              "margin_percent": "20.00",
+              "making_charge": "25.00",
+              "photos": [],
+              "is_active": true,
+              "on_hand_qty": 5,
+              "min_stock_qty": null,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "AVAILABLE",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": null,
+              "stone_cost_usd": null,
+              "stone_carats": null,
+              "stone_count": null,
+              "stone_cert": null,
+              "stone_note": null,
+              "created_at": "2026-01-03T00:00:00Z",
+              "updated_at": "2026-12-03T09:23:04.437869Z"
+            },
+            {
+              "id": "ref_prod_ring",
+              "code": "REF-RING-0001",
+              "name_en": "Diamond Ring",
+              "name_ar": "خاتم ألماس",
+              "category": "Rings",
+              "category_id": "ref_cat_rings",
+              "karat": "K24",
+              "weight_grams": "5.000",
+              "margin_percent": "10.00",
+              "making_charge": "5.55",
+              "photos": [
+                {
+                  "url": "https://cdn.example.test/products/ring-a.jpg",
+                  "isHero": false,
+                  "order": 0
+                },
+                {
+                  "url": "https://cdn.example.test/products/ring-b.jpg",
+                  "isHero": true,
+                  "order": 1
+                }
+              ],
+              "is_active": true,
+              "on_hand_qty": 2,
+              "min_stock_qty": 2,
+              "is_used": false,
+              "cost_basis_usd": null,
+              "status": "AVAILABLE",
+              "source_ref_type": null,
+              "source_ref_id": null,
+              "stone_value_usd": "300.00",
+              "stone_cost_usd": "150.00",
+              "stone_carats": "0.500",
+              "stone_count": 1,
+              "stone_cert": "GIA-1",
+              "stone_note": null,
+              "created_at": "2026-01-02T00:00:00Z",
+              "updated_at": "2026-01-02T00:00:00Z"
+            }
+          ],
+          "total": 8,
+          "page": 1,
+          "page_size": 20
+        }
+      }
+    },
+    {
+      "name": "products-bad-karat",
+      "request": {
+        "name": "products-bad-karat",
+        "method": "GET",
+        "path": "/api/products?karat=K99"
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "lots-bad-karat",
+      "request": {
+        "name": "lots-bad-karat",
+        "method": "GET",
+        "path": "/api/lots?karat=K99"
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "lots-bad-source",
+      "request": {
+        "name": "lots-bad-source",
+        "method": "GET",
+        "path": "/api/lots?source=GIFT"
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "lots-page-size-200",
+      "request": {
+        "name": "lots-page-size-200",
+        "method": "GET",
+        "path": "/api/lots?page_size=200"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "less_than_equal",
+              "loc": [
+                "query",
+                "page_size"
+              ],
+              "msg": "Input should be less than or equal to 100",
+              "input": "200",
+              "ctx": {
+                "le": 100
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "product-create-bad-karat",
+      "request": {
+        "name": "product-create-bad-karat",
+        "method": "POST",
+        "path": "/api/products",
+        "body": {
+          "name_en": "X",
+          "category": "Rings",
+          "karat": "K99",
+          "weight_grams": 1,
+          "margin_percent": 10,
+          "making_charge": 5
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "product-create-negative-weight",
+      "request": {
+        "name": "product-create-negative-weight",
+        "method": "POST",
+        "path": "/api/products",
+        "body": {
+          "name_en": "X",
+          "category": "Rings",
+          "karat": "K18",
+          "weight_grams": -5,
+          "margin_percent": 10,
+          "making_charge": 5
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "1bd491107e2541fc8f224eca869a647a",
+          "code": "FN-18K-0002",
+          "name_en": "X",
+          "name_ar": "",
+          "category": "Rings",
+          "category_id": null,
+          "karat": "K18",
+          "weight_grams": "-5.000",
+          "margin_percent": "10.00",
+          "making_charge": "5.00",
+          "photos": [],
+          "is_active": true,
+          "on_hand_qty": 1,
+          "min_stock_qty": null,
+          "is_used": false,
+          "cost_basis_usd": null,
+          "status": "AVAILABLE",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "stone_value_usd": null,
+          "stone_cost_usd": null,
+          "stone_carats": null,
+          "stone_count": null,
+          "stone_cert": null,
+          "stone_note": null,
+          "created_at": "2026-12-03T09:23:04.812853Z",
+          "updated_at": "2026-12-03T09:23:04.812853Z"
+        }
+      }
+    },
+    {
+      "name": "product-create-four-places",
+      "request": {
+        "name": "product-create-four-places",
+        "method": "POST",
+        "path": "/api/products",
+        "body": {
+          "name_en": "X",
+          "category": "Rings",
+          "karat": "K18",
+          "weight_grams": "1.2345",
+          "margin_percent": 10,
+          "making_charge": 5
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "d741a5f2a1f940a1ba3c7b071334d255",
+          "code": "FN-18K-0003",
+          "name_en": "X",
+          "name_ar": "",
+          "category": "Rings",
+          "category_id": null,
+          "karat": "K18",
+          "weight_grams": "1.235",
+          "margin_percent": "10.00",
+          "making_charge": "5.00",
+          "photos": [],
+          "is_active": true,
+          "on_hand_qty": 1,
+          "min_stock_qty": null,
+          "is_used": false,
+          "cost_basis_usd": null,
+          "status": "AVAILABLE",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "stone_value_usd": null,
+          "stone_cost_usd": null,
+          "stone_carats": null,
+          "stone_count": null,
+          "stone_cert": null,
+          "stone_note": null,
+          "created_at": "2026-12-03T09:23:04.819563Z",
+          "updated_at": "2026-12-03T09:23:04.819563Z"
+        }
+      }
+    },
+    {
+      "name": "product-create-negative-qty",
+      "request": {
+        "name": "product-create-negative-qty",
+        "method": "POST",
+        "path": "/api/products",
+        "body": {
+          "name_en": "X",
+          "category": "Rings",
+          "karat": "K18",
+          "weight_grams": 1,
+          "margin_percent": 10,
+          "making_charge": 5,
+          "on_hand_qty": -1
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "8012026573a642df8fe72e33034cd96c",
+          "code": "FN-18K-0004",
+          "name_en": "X",
+          "name_ar": "",
+          "category": "Rings",
+          "category_id": null,
+          "karat": "K18",
+          "weight_grams": "1.000",
+          "margin_percent": "10.00",
+          "making_charge": "5.00",
+          "photos": [],
+          "is_active": true,
+          "on_hand_qty": -1,
+          "min_stock_qty": null,
+          "is_used": false,
+          "cost_basis_usd": null,
+          "status": "SOLD",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "stone_value_usd": null,
+          "stone_cost_usd": null,
+          "stone_carats": null,
+          "stone_count": null,
+          "stone_cert": null,
+          "stone_note": null,
+          "created_at": "2026-12-03T09:23:04.825910Z",
+          "updated_at": "2026-12-03T09:23:04.825910Z"
+        }
+      }
+    },
+    {
+      "name": "product-create-huge-qty",
+      "request": {
+        "name": "product-create-huge-qty",
+        "method": "POST",
+        "path": "/api/products",
+        "body": {
+          "name_en": "X",
+          "category": "Rings",
+          "karat": "K18",
+          "weight_grams": 1,
+          "margin_percent": 10,
+          "making_charge": 5,
+          "on_hand_qty": 3000000000
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "product-create-negative-margin",
+      "request": {
+        "name": "product-create-negative-margin",
+        "method": "POST",
+        "path": "/api/products",
+        "body": {
+          "name_en": "X",
+          "category": "Rings",
+          "karat": "K18",
+          "weight_grams": 1,
+          "margin_percent": -5,
+          "making_charge": 5
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "402717130e844623bbfc815731a88f46",
+          "code": "FN-18K-0005",
+          "name_en": "X",
+          "name_ar": "",
+          "category": "Rings",
+          "category_id": null,
+          "karat": "K18",
+          "weight_grams": "1.000",
+          "margin_percent": "-5.00",
+          "making_charge": "5.00",
+          "photos": [],
+          "is_active": true,
+          "on_hand_qty": 1,
+          "min_stock_qty": null,
+          "is_used": false,
+          "cost_basis_usd": null,
+          "status": "AVAILABLE",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "stone_value_usd": null,
+          "stone_cost_usd": null,
+          "stone_carats": null,
+          "stone_count": null,
+          "stone_cert": null,
+          "stone_note": null,
+          "created_at": "2026-12-03T09:23:04.842213Z",
+          "updated_at": "2026-12-03T09:23:04.842213Z"
+        }
+      }
+    },
+    {
+      "name": "product-create-unknown-category",
+      "request": {
+        "name": "product-create-unknown-category",
+        "method": "POST",
+        "path": "/api/products",
+        "body": {
+          "name_en": "X",
+          "category": "Rings",
+          "category_id": "no-such-category",
+          "karat": "K18",
+          "weight_grams": 1,
+          "margin_percent": 10,
+          "making_charge": 5
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "product-update-quantity",
+      "request": {
+        "name": "product-update-quantity",
+        "method": "PATCH",
+        "path": "/api/products/ref_prod_chain",
+        "body": {
+          "on_hand_qty": 99
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_prod_chain",
+          "code": "REF-CHAIN-0001",
+          "name_en": "Gold Chain",
+          "name_ar": "سلسلة",
+          "category": "Chains",
+          "category_id": "ref_cat_chains",
+          "karat": "K18",
+          "weight_grams": "4.800",
+          "margin_percent": "20.00",
+          "making_charge": "25.00",
+          "photos": [],
+          "is_active": true,
+          "on_hand_qty": 99,
+          "min_stock_qty": null,
+          "is_used": false,
+          "cost_basis_usd": null,
+          "status": "AVAILABLE",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "stone_value_usd": null,
+          "stone_cost_usd": null,
+          "stone_carats": null,
+          "stone_count": null,
+          "stone_cert": null,
+          "stone_note": null,
+          "created_at": "2026-01-03T00:00:00Z",
+          "updated_at": "2026-12-03T09:23:04.857146Z"
+        }
+      }
+    },
+    {
+      "name": "product-update-null-weight",
+      "request": {
+        "name": "product-update-null-weight",
+        "method": "PATCH",
+        "path": "/api/products/ref_prod_chain",
+        "body": {
+          "weight_grams": null
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "product-update-bad-karat",
+      "request": {
+        "name": "product-update-bad-karat",
+        "method": "PATCH",
+        "path": "/api/products/ref_prod_chain",
+        "body": {
+          "karat": "K99"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "product-hard-delete-melted",
+      "request": {
+        "name": "product-hard-delete-melted",
+        "method": "DELETE",
+        "path": "/api/products/ref_prod_melted?hard=true"
+      },
+      "response": {
+        "status": 204,
+        "contentType": "application/json",
+        "body": ""
+      }
+    },
+    {
+      "name": "category-create-taken-name",
+      "request": {
+        "name": "category-create-taken-name",
+        "method": "POST",
+        "path": "/api/categories",
+        "body": {
+          "name_en": "Rings",
+          "name_ar": "",
+          "slug": "rings-2"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "category-update-taken-slug",
+      "request": {
+        "name": "category-update-taken-slug",
+        "method": "PATCH",
+        "path": "/api/categories/ref_cat_chains",
+        "body": {
+          "slug": "rings"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "category-update-null-name",
+      "request": {
+        "name": "category-update-null-name",
+        "method": "PATCH",
+        "path": "/api/categories/ref_cat_chains",
+        "body": {
+          "name_en": null
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "coin-update-negative-weight",
+      "request": {
+        "name": "coin-update-negative-weight",
+        "method": "PATCH",
+        "path": "/api/coins/ref_coin_lira",
+        "body": {
+          "weight_grams": "-5"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_coin_lira",
+          "code": "REF-COIN-LIRA",
+          "name_en": "Gold Lira",
+          "name_ar": "ليرة",
+          "karat": "K22",
+          "weight_grams": "-5.000",
+          "markup_per_gram": "2.0000",
+          "margin_mode": "USD",
+          "margin_value": "10.00",
+          "on_hand_qty": 3,
+          "min_stock_qty": 5,
+          "photo_url": null,
+          "is_active": true,
+          "created_at": "2026-01-01T00:00:00Z",
+          "updated_at": "2026-12-03T09:23:04.949093Z"
+        }
+      }
+    },
+    {
+      "name": "coin-update-negative-min-stock",
+      "request": {
+        "name": "coin-update-negative-min-stock",
+        "method": "PATCH",
+        "path": "/api/coins/ref_coin_lira",
+        "body": {
+          "min_stock_qty": -1
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ref_coin_lira",
+          "code": "REF-COIN-LIRA",
+          "name_en": "Gold Lira",
+          "name_ar": "ليرة",
+          "karat": "K22",
+          "weight_grams": "-5.000",
+          "markup_per_gram": "2.0000",
+          "margin_mode": "USD",
+          "margin_value": "10.00",
+          "on_hand_qty": 3,
+          "min_stock_qty": -1,
+          "photo_url": null,
+          "is_active": true,
+          "created_at": "2026-01-01T00:00:00Z",
+          "updated_at": "2026-12-03T09:23:04.957291Z"
+        }
+      }
+    },
+    {
+      "name": "lot-create-four-places",
+      "request": {
+        "name": "lot-create-four-places",
+        "method": "POST",
+        "path": "/api/lots",
+        "body": {
+          "karat": "K21",
+          "weight_grams": "1.2345",
+          "source": "SEED"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "7a11fe94191840aa9ff20e36e7f637ec",
+          "karat": "K21",
+          "weight_grams": "1.235",
+          "weight_remaining_grams": "1.235",
+          "source": "SEED",
+          "source_ref_type": null,
+          "source_ref_id": null,
+          "cost_basis_usd": "0.00",
+          "acquired_at": "2026-12-03T09:23:04.964322Z",
+          "notes": null,
+          "is_depleted": false,
+          "created_at": "2026-12-03T09:23:04.964322Z",
+          "updated_at": "2026-12-03T09:23:04.964322Z"
+        }
+      }
+    },
+    {
+      "name": "upload-svg",
+      "request": {
+        "name": "upload-svg",
+        "method": "POST",
+        "path": "/api/products/upload-image",
+        "upload": {
+          "field": "file",
+          "filename": "logo.svg",
+          "contentType": "image/svg+xml",
+          "fixture": "svg"
+        }
+      },
+      "response": {
+        "status": 503,
+        "contentType": "application/json",
+        "body": {
+          "detail": "R2 storage is not configured"
+        }
+      }
+    },
+    {
+      "name": "upload-html-as-jpeg",
+      "request": {
+        "name": "upload-html-as-jpeg",
+        "method": "POST",
+        "path": "/api/products/upload-image",
+        "upload": {
+          "field": "file",
+          "filename": "photo.jpg",
+          "contentType": "image/jpeg",
+          "fixture": "html-as-jpeg"
+        }
+      },
+      "response": {
+        "status": 503,
+        "contentType": "application/json",
+        "body": {
+          "detail": "R2 storage is not configured"
+        }
+      }
+    }
+  ]
+}

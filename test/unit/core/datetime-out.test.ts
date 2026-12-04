@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { epochMicros, isoformat, pydanticJson } from '../../../src/core/datetime-out.js';
+import { epochMicros, isoformat, pydanticJson, pydanticJsonOrNull } from '../../../src/core/datetime-out.js';
 
 describe('timestamptz text out, as FastAPI writes it', () => {
   it.each([
@@ -47,5 +47,12 @@ describe('epochMicros', () => {
   });
   it.each(['2026-12-01 10:00:00', '2026-12-01T10:00:00.1234567Z', 'nonsense'])('refuses %j (no zone, 7 digits, not a timestamp)', (text) => {
     expect(() => epochMicros(text)).toThrow(RangeError);
+  });
+});
+
+describe('pydanticJsonOrNull', () => {
+  it('null stays null; a stamp is pydanticJson', () => {
+    expect(pydanticJsonOrNull(null)).toBeNull();
+    expect(pydanticJsonOrNull('2026-12-01 12:00:00+00')).toBe(pydanticJson('2026-12-01 12:00:00+00'));
   });
 });

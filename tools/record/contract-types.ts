@@ -1,5 +1,7 @@
 import type { FeedMode } from '../ref/feed-stub.js';
 
+import { uploadFixture, type UploadFixture } from './upload-fixtures.js';
+
 /** Shapes and helpers shared by the recorder (this folder) and the replay (test/helpers/contract.ts). */
 
 export type ContractRequest = {
@@ -15,6 +17,8 @@ export type ContractRequest = {
   pauseMs?: number;
   /** Recorder and replay: switch the gold feed stub to this mode before the step. */
   feed?: FeedMode;
+  /** A multipart file upload instead of a JSON body; sent by the recorder and the replay with the same bytes (multipartBody). */
+  upload?: ContractUpload;
 };
 
 /** A Set-Cookie as recorded: the value masked (only whether it is empty counts), attribute names lower-cased. */
@@ -71,7 +75,27 @@ export function requestHeaders(r: ContractRequest, jar: CookieJar): Record<strin
   return {
     ...DEFAULT_HEADERS,
     ...(r.body !== undefined ? { 'content-type': 'application/json' } : {}),
+    ...(r.upload ? multipartBody(r.upload).headers : {}),
     ...(cookie && r.cookies !== 'none' ? { cookie } : {}),
     ...r.headers,
   };
+}
+
+/** A multipart upload step: the fixture's bytes sent as `field` (default "file"), after any plain `fields`. */
+export type ContractUpload = {
+  fixture: UploadFixture;
+  filename: string;
+  contentType: string;
+  field?: string;
+  fields?: Record<string, string>;
+};
+
+/** The multipart body and its Content-Type for an upload step; the one builder for the tests and the recorder. */
+export function multipartBody(u: ContractUpload): { payload: Buffer; headers: { 'content-type': string } } {
+  const boundary = '----jewelry-contract-boundary';
+  const crlf = '\r\n';
+  const fields = Object.entries(u.fields ?? {}).map(([k, v]) => `--${boundary}${crlf}Content-Disposition: form-data; name="${k}"${crlf}${crlf}${v}${crlf}`);
+  const head = `${fields.join('')}--${boundary}${crlf}Content-Disposition: form-data; name="${u.field ?? 'file'}"; filename="${u.filename}"${crlf}Content-Type: ${u.contentType}${crlf}${crlf}`;
+  const payload = Buffer.concat([Buffer.from(head), uploadFixture(u.fixture), Buffer.from(`${crlf}--${boundary}--${crlf}`)]);
+  return { payload, headers: { 'content-type': `multipart/form-data; boundary=${boundary}` } };
 }

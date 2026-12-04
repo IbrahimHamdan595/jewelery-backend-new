@@ -51,6 +51,7 @@ Test housekeeping:
 - Ack timestamps for stale-rate sales: add a round-trip check (calendar-invalid dates such as 2025-02-30 and years 0–99 must be refused, not rolled over by `Date.UTC`) and record the 422 step against Python (carried from Phase 4's final review).
 
 ### Phase 14 (going live)
+- An import that brings FN- coded items must `setval` each `item_code_*` sequence past the highest code of its prefix (the sequences start at 1; an existing FN-21K-0001 would make the first product create a 23505).
 - The `start` script runs compiled JavaScript (`node dist/server.js`) instead of tsx.
 - A low-privilege runtime database role.
 - Export of the chain head hash to somewhere outside the database.

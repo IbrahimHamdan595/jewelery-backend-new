@@ -274,3 +274,59 @@ describe('discord config', () => {
     expect(() => loadConfig({ ...base, DISCORD_WEBHOOK_URL: 'ftp://x' })).toThrow(/DISCORD_WEBHOOK_URL/);
   });
 });
+
+describe('R2', () => {
+  const r2 = { R2_ACCOUNT_ID: 'acc', R2_ACCESS_KEY_ID: 'kid', R2_SECRET_ACCESS_KEY: 'sec', R2_BUCKET_NAME: 'b', R2_PUBLIC_URL: 'https://cdn.test/' };
+
+  it('R2 all blank → null', () => {
+    expect(loadConfig(base).r2).toBeNull();
+    expect(loadConfig({ ...base, R2_ACCOUNT_ID: '', R2_BUCKET_NAME: '  ' }).r2).toBeNull();
+  });
+
+  it('all five → endpoint derived from the account', () => {
+    expect(loadConfig({ ...base, ...r2 }).r2).toEqual({
+      accountId: 'acc',
+      accessKeyId: 'kid',
+      secretAccessKey: 'sec',
+      bucket: 'b',
+      publicUrl: 'https://cdn.test/',
+      endpoint: 'https://acc.r2.cloudflarestorage.com',
+    });
+  });
+
+  it('R2_ENDPOINT overrides', () => {
+    expect(loadConfig({ ...base, ...r2, R2_ENDPOINT: 'http://127.0.0.1:8098' }).r2?.endpoint).toBe('http://127.0.0.1:8098');
+  });
+
+  it('R2_ENDPOINT ftp:// → throws', () => {
+    expect(() => loadConfig({ ...base, ...r2, R2_ENDPOINT: 'ftp://x.test' })).toThrow(/R2_ENDPOINT must be an http\(s\) URL/);
+    expect(() => loadConfig({ ...base, ...r2, R2_ENDPOINT: 'not a url' })).toThrow(/R2_ENDPOINT/);
+  });
+
+  it('R2_PUBLIC_URL that is not http(s) → throws without echoing it', () => {
+    let message = '';
+    try {
+      loadConfig({ ...base, ...r2, R2_PUBLIC_URL: 'ftp://leaky-value.test' });
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toBe('R2_PUBLIC_URL must be an http(s) URL');
+  });
+
+  it('half configured → throws naming the missing variables', () => {
+    expect(() => loadConfig({ ...base, R2_ACCOUNT_ID: 'acc', R2_BUCKET_NAME: 'b' })).toThrow(
+      'R2 is half configured; set all of R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME, R2_PUBLIC_URL or none (missing: R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PUBLIC_URL)',
+    );
+  });
+
+  it('the message never carries a secret value', () => {
+    let message = '';
+    try {
+      loadConfig({ ...base, R2_SECRET_ACCESS_KEY: 'topsecret' });
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toMatch(/half configured/);
+    expect(message).not.toContain('topsecret');
+  });
+});

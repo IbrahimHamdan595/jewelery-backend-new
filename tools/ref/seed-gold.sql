@@ -1,4 +1,4 @@
--- FAKE gold rates for jewelry_ref or a jewelry_test_* database only. One statement, so psql and db.execute(sql.raw(...)) run it alike;
+-- FAKE gold rates for jewelry_ref or a jewelry_test_* database only. One statement, so psql and runSqlFile (test/helpers/contract.ts) run it alike;
 -- the guard and the INSERT share the block, so a failed guard cannot be followed by the INSERT.
 -- Karats are 24K x 0.917 / 0.875 / 0.750, half-even (Python's quantize), except r2, a legacy row with none.
 DO $$

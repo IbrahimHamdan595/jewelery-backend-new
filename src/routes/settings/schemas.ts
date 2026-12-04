@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { decimalString, textField, type DecimalRule } from '../../core/fields.js';
+import { decimalString, dropNull, textField, type DecimalRule } from '../../core/fields.js';
 import { pydanticParams } from '../../core/http-errors.js';
 
 /** The A5 limits: one rule per NUMERIC column of `settings`. */
@@ -19,8 +19,6 @@ export const SETTINGS_DECIMALS = {
 } satisfies Record<string, DecimalRule>;
 
 const blank = (v: unknown): boolean => v === null || (typeof v === 'string' && v.trim() === '');
-// null alone means "unchanged"; "" is a real value (address, phone) or a type error (the flag)
-const dropNull = (v: unknown): unknown => (v === null ? undefined : v);
 // null or a blank string (a cleared number box) means "unchanged"
 const dropBlank = (v: unknown): unknown => (blank(v) ? undefined : v);
 

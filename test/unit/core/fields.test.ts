@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { decimalString, emailField, maxChars, minChars, passwordField, textField } from '../../../src/core/fields.js';
+import { decimalString, emailField, httpUrlField, instantField, INT4_MAX, intField, maxChars, minChars, parseInstant, passwordField, textField } from '../../../src/core/fields.js';
 
 const vat = { precision: 5, scale: 2, ge: 0, le: 100 };
 const money = { precision: 10, scale: 2 };
@@ -143,5 +143,91 @@ describe('maxChars', () => {
       message: 'String should have at most 500 characters',
       pydantic: { type: 'string_too_long', ctx: { max_length: 500 } },
     });
+  });
+});
+
+describe('intField', () => {
+  const f = intField({ ge: 0, le: INT4_MAX });
+  it.each([0, 5, 2147483647, 4.0])('accepts %j', (v) => {
+    expect(f.parse(v)).toBe(v);
+  });
+  it.each([
+    [-1, 'greater_than_equal', { ge: 0 }],
+    [2147483648, 'less_than_equal', { le: INT4_MAX }],
+    [1.5, 'int_from_float', undefined],
+    ['4', 'int_type', undefined],
+    [true, 'int_type', undefined],
+    [{}, 'int_type', undefined],
+    [null, 'int_type', undefined],
+  ])('refuses %j as %s', (input, type, ctx) => {
+    expect(issueOf(f, input).pydantic).toEqual(ctx ? { type, ctx } : { type });
+  });
+  it('undefined is missing', () => {
+    expect(issueOf(f, undefined).message).toBe('Field required');
+  });
+  it('bounds are optional', () => {
+    expect(intField({}).parse(-7)).toBe(-7);
+    expect(Object.is(intField({ ge: 0 }).parse(-0), 0)).toBe(true); // -0 is 0, never a change
+  });
+});
+
+describe('instantField', () => {
+  it('accepts Z, ±HH:MM and zone-less (UTC); refuses 2026-02-30', () => {
+    expect(instantField.parse('2026-03-01T10:00:00Z')).toBe('2026-03-01T10:00:00Z');
+    expect(instantField.parse('2026-03-01T10:00:00+03:00')).toBe('2026-03-01T10:00:00+03:00');
+    expect(instantField.parse('2026-03-01 10:00')).toBe('2026-03-01T10:00Z');
+    expect(instantField.parse('2026-03-01')).toBe('2026-03-01T00:00:00Z');
+    expect(issueOf(instantField, '2026-02-30').pydantic).toEqual({
+      type: 'datetime_from_date_parsing',
+      ctx: { error: 'invalid datetime' },
+    });
+  });
+  it('parseInstant is null for text that is no date', () => {
+    expect(parseInstant('yesterday')).toBeNull();
+  });
+  it('parseInstant bounds the instant to what Postgres prints as a 4-digit AD year in any zone', () => {
+    for (const v of ['0000-01-01', '0001-01-01T00:00:00+01:00', '9999-12-31T23:59:59-01:00']) expect(parseInstant(v), v).toBeNull();
+    expect(parseInstant('9999-12-31')).toBeNull(); // the bound itself is refused
+    expect(parseInstant('0001-01-02')).toBe('0001-01-02T00:00:00Z');
+    expect(parseInstant('9999-12-30T23:59:59Z')).toBe('9999-12-30T23:59:59Z');
+  });
+});
+
+describe('minChars wording', () => {
+  it('says "1 character" for 1 and "8 characters" for 8', () => {
+    expect(issueOf(minChars(1), '').message).toBe('String should have at least 1 character');
+    expect(issueOf(minChars(8), 'abc').message).toBe('String should have at least 8 characters');
+  });
+});
+
+describe('httpUrlField', () => {
+  it.each(['http://x.test/a.jpg', 'https://x.test/a b?q=1#h', 'HTTPS://X.TEST/A'])('accepts %j as sent', (u) => {
+    expect(httpUrlField.parse(u)).toBe(u);
+  });
+
+  it.each([
+    ['javascript:alert(1)', 'url_scheme', "URL scheme should be 'http' or 'https'"],
+    ['ftp://x.test/a', 'url_scheme', "URL scheme should be 'http' or 'https'"],
+    ['data:text/html,x', 'url_scheme', "URL scheme should be 'http' or 'https'"],
+    ['not a url', 'url_parsing', 'Input should be a valid URL, invalid format'],
+    ['http://', 'url_parsing', 'Input should be a valid URL, invalid format'],
+    ['https://x.test/a\u0000b', 'value_error', 'Value error, URL must not contain control characters or surrounding spaces'],
+    ['\u0000https://x.test/', 'value_error', 'Value error, URL must not contain control characters or surrounding spaces'],
+    [' https://x.test/', 'value_error', 'Value error, URL must not contain control characters or surrounding spaces'],
+    ['https://x.test/ ', 'value_error', 'Value error, URL must not contain control characters or surrounding spaces'],
+    ['https://x.test/a\tb', 'value_error', 'Value error, URL must not contain control characters or surrounding spaces'],
+    ['https://x.test/a\u007fb', 'value_error', 'Value error, URL must not contain control characters or surrounding spaces'],
+  ])('refuses %j as %s', (input, type, message) => {
+    expect(issueOf(httpUrlField, input)).toEqual({ message, pydantic: { type, ...(type === 'url_scheme' ? { ctx: { expected_schemes: "'http' or 'https'" } } : type === 'url_parsing' ? { ctx: { error: 'invalid format' } } : {}) } });
+  });
+
+  it('2048 characters pass, 2049 → string_too_long', () => {
+    const url = (n: number) => `https://x.test/${'a'.repeat(n - 'https://x.test/'.length)}`;
+    expect(httpUrlField.safeParse(url(2048)).success).toBe(true);
+    expect(issueOf(httpUrlField, url(2049)).pydantic).toEqual({ type: 'string_too_long', ctx: { max_length: 2048 } });
+  });
+
+  it('a non-string is refused', () => {
+    expect(httpUrlField.safeParse(5).success).toBe(false);
   });
 });
