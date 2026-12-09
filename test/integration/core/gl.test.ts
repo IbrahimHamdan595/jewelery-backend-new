@@ -8,8 +8,8 @@ import type { GlLineIn } from '../../../src/core/gl-lines.js';
 import { newId } from '../../../src/core/ids.js';
 import { INVENTORY_EVENT, appendInventoryEvent, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import { glAccounts, glJournalChainHead, glJournalEntries, glJournalLines, glPeriods } from '../../../src/db/schema.js';
-import { addUser, adminCookie, ledgerRows, type Harness } from '../../helpers/app.js';
-import { accountingHarness, adminId, glState, hold, openPeriodRow, postManual, release, systemAccountId, untilWaiting } from '../../helpers/gl.js';
+import { addUser, adminCookie, holdRowLock, ledgerRows, waitForLockWaiters, type Harness } from '../../helpers/app.js';
+import { accountingHarness, adminId, glState, openPeriodRow, postManual, systemAccountId } from '../../helpers/gl.js';
 
 let h: Harness;
 let admin: string;
@@ -18,7 +18,6 @@ let rev: string;
 let inv: string;
 let cogs: string;
 let nov: string;
-let probe: pg.Client;
 
 const sale = (amount = '100'): GlLineIn[] => [
   { accountId: cash, baseDebit: amount, moneyDebit: amount },
@@ -48,11 +47,8 @@ beforeAll(async () => {
   ({ CASH: cash, SALES_REVENUE: rev, METAL_INVENTORY: inv, METAL_COGS: cogs } = await systemAccountIds(h.db, ['CASH', 'SALES_REVENUE', 'METAL_INVENTORY', 'METAL_COGS']));
   nov = await openPeriodRow(h.db, 2026, 11);
   await openPeriodRow(h.db, 2026, 12);
-  probe = new pg.Client({ connectionString: h.url });
-  await probe.connect();
 }, 30_000);
 afterAll(async () => {
-  await probe.end();
   await h.close();
 });
 
@@ -211,7 +207,7 @@ describe('postEntry', () => {
 
   it('negative line from a caller → 422, nothing locked or written', async () => {
     const before = await glState(h.db);
-    const holder = await hold(h.url, 'inventory_ledger_chain_head');
+    const holder = await holdRowLock(h.url, 'inventory_ledger_chain_head', '1');
     try {
       // a lock attempt would end in a lock timeout (55P03), not in the 422
       const attempt = (lines: GlLineIn[]) =>
@@ -228,20 +224,19 @@ describe('postEntry', () => {
         detail: 'Amounts cannot be negative (line 2: metal_credit_grams -5).',
       });
     } finally {
-      await release(holder);
+      await holder.release();
     }
     expect(await glState(h.db)).toEqual(before);
   });
 
   it('lock first, then the period check: a month closed while the posting waits refuses it (G4)', async () => {
-    const holder = await hold(h.url, 'inventory_ledger_chain_head');
+    const holder = await holdRowLock(h.url, 'inventory_ledger_chain_head', '1', (c) => c.query(`UPDATE gl_periods SET status = 'CLOSED' WHERE year = 2026 AND period_no = 11`).then(() => undefined));
     let pending: Promise<unknown> | undefined;
     try {
       pending = postManual(h.db, admin, '2026-11-26', sale()).catch((e: unknown) => e);
-      await untilWaiting(probe, 'inventory_ledger_chain_head', 1);
-      await holder.query(`UPDATE gl_periods SET status = 'CLOSED' WHERE year = 2026 AND period_no = 11`);
+      await waitForLockWaiters(h.url, 1, 'inventory_ledger_chain_head');
     } finally {
-      await release(holder);
+      await holder.release();
     }
     expect(await pending).toMatchObject({ status: 422, detail: 'Accounting period 2026-11 is CLOSED.' });
     await h.db.update(glPeriods).set({ status: 'OPEN' }).where(eq(glPeriods.id, nov));
@@ -356,7 +351,7 @@ describe('reverseEntry', () => {
     await held;
     const second = reverse(original.entry.id, '2026-11-23').catch((e: unknown) => e);
     try {
-      await untilWaiting(probe, 'inventory_ledger_chain_head', 1);
+      await waitForLockWaiters(h.url, 1, 'inventory_ledger_chain_head');
     } finally {
       open();
     }
@@ -438,13 +433,13 @@ describe('systemAccountIds', () => {
 describe('races', () => {
   it('20 postings at once on one day → JE-…-001…020 unique and consecutive, chain intact with 20 rows', async () => {
     const before = await verifyGlChain(h.db);
-    const holder = await hold(h.url, 'inventory_ledger_chain_head');
+    const holder = await holdRowLock(h.url, 'inventory_ledger_chain_head', '1');
     let all: Promise<{ entry: { entryNo: string } }[]> | undefined;
     try {
       all = Promise.all(Array.from({ length: 20 }, () => postManual(h.db, admin, '2026-11-27', sale('7'))));
-      await untilWaiting(probe, 'inventory_ledger_chain_head', 10); // the pool's 10 connections all wait on the head
+      await waitForLockWaiters(h.url, 10, 'inventory_ledger_chain_head'); // the pool's 10 connections all wait on the head
     } finally {
-      await release(holder);
+      await holder.release();
     }
     const posted = await all!;
     const expected = Array.from({ length: 20 }, (_, i) => `JE-20261127-${String(i + 1).padStart(3, '0')}`);
@@ -456,13 +451,13 @@ describe('races', () => {
 
   it('two reversals of one entry at once → one entry, one 409, one REVERSAL row, chain intact', async () => {
     const original = await post({ entryDate: '2026-11-28' });
-    const holder = await hold(h.url, 'inventory_ledger_chain_head');
+    const holder = await holdRowLock(h.url, 'inventory_ledger_chain_head', '1');
     let both: Promise<PromiseSettledResult<unknown>[]> | undefined;
     try {
       both = Promise.allSettled([reverse(original.entry.id), reverse(original.entry.id)]);
-      await untilWaiting(probe, 'inventory_ledger_chain_head', 2);
+      await waitForLockWaiters(h.url, 2, 'inventory_ledger_chain_head');
     } finally {
-      await release(holder);
+      await holder.release();
     }
     const results = await both!;
     const won = results.filter((r) => r.status === 'fulfilled');
@@ -475,20 +470,20 @@ describe('races', () => {
   });
 
   it('lock order: inventory head before GL head', async () => {
-    const holder = await hold(h.url, 'gl_journal_chain_head');
+    const holder = await holdRowLock(h.url, 'gl_journal_chain_head', '1');
     const other = new pg.Client({ connectionString: h.url });
     await other.connect();
     let pending: Promise<unknown> | undefined;
     try {
       pending = postManual(h.db, admin, '2026-11-29', sale());
-      await untilWaiting(probe, 'gl_journal_chain_head', 1);
+      await waitForLockWaiters(h.url, 1, 'gl_journal_chain_head');
       // the posting waits on the GL head, so it must already hold the inventory head
       await other.query('BEGIN');
       await expect(other.query('SELECT 1 FROM inventory_ledger_chain_head WHERE id = 1 FOR UPDATE NOWAIT')).rejects.toMatchObject({ code: '55P03' });
       await other.query('ROLLBACK');
     } finally {
       await other.end();
-      await release(holder);
+      await holder.release();
     }
     await expect(pending).resolves.toMatchObject({ entry: { entryNo: 'JE-20261129-001' } });
   });
@@ -496,7 +491,7 @@ describe('races', () => {
   it('a posting, an inventory append and a staff PATCH at once complete without 40P01', async () => {
     const cashier = await addUser(h.db, { email: `gl-race-${newId()}@example.test`, password: 'Cashier-Pass-2026', name: 'Before' });
     const cookie = await adminCookie(h.app);
-    const holder = await hold(h.url, 'inventory_ledger_chain_head');
+    const holder = await holdRowLock(h.url, 'inventory_ledger_chain_head', '1');
     let posting: Promise<unknown> | undefined;
     let patch: Promise<{ statusCode: number }> | undefined;
     let append: Promise<unknown> | undefined;
@@ -504,13 +499,13 @@ describe('races', () => {
       // the posting queues first, so it takes the head first; the PATCH meanwhile holds the user row NO KEY UPDATE,
       // which the posting's KEY SHARE (its actor FK) must not wait on
       posting = postManual(h.db, cashier.id, '2026-11-30', sale());
-      await untilWaiting(probe, 'inventory_ledger_chain_head', 1);
+      await waitForLockWaiters(h.url, 1, 'inventory_ledger_chain_head');
       patch = h.app.inject({ method: 'PATCH', url: `/api/staff/${cashier.id}`, headers: { cookie }, payload: { name: 'After' } });
-      await untilWaiting(probe, 'inventory_ledger_chain_head', 2);
+      await waitForLockWaiters(h.url, 2, 'inventory_ledger_chain_head');
       append = h.db.transaction((tx) => appendInventoryEvent(tx, { eventType: 'TEST_EVENT', actorUserId: cashier.id, refType: 'user', refId: cashier.id, payload: {} }));
-      await untilWaiting(probe, 'inventory_ledger_chain_head', 3);
+      await waitForLockWaiters(h.url, 3, 'inventory_ledger_chain_head');
     } finally {
-      await release(holder);
+      await holder.release();
     }
     await expect(posting).resolves.toMatchObject({ entry: { actorUserId: cashier.id } });
     expect((await patch!).statusCode).toBe(200);

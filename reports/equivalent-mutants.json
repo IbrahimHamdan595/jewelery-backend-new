@@ -1,7 +1,7 @@
 [
   {
     "file": "src/app.ts",
-    "line": 49,
+    "line": 53,
     "mutator": "StringLiteral",
     "reason": "removeContentTypeParser('application/json') turned into removeContentTypeParser(''): no parser is registered under '', and Fastify's addContentTypeParser may replace the built-in JSON parser anyway (existingParser is false while the default is registered), so the next line installs the same single JSON parser either way."
   },
@@ -361,43 +361,43 @@
   },
   {
     "file": "src/routes/products/routes.ts",
-    "line": 30,
+    "line": 31,
     "mutator": "StringLiteral",
     "reason": "the '' default of the status filter turned into text: status is only compared with 'active' and 'inactive', so any other value means no filter."
   },
   {
     "file": "src/routes/products/routes.ts",
-    "line": 60,
+    "line": 61,
     "mutator": "ConditionalExpression",
     "reason": "`pg?.code === '23503'` forced true: the constraint name fk_products_category_id belongs to that foreign key only, so the second test already needs a 23503."
   },
   {
     "file": "src/routes/products/routes.ts",
-    "line": 122,
+    "line": 123,
     "mutator": "StringLiteral",
     "reason": "the message of the 'not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
   },
   {
     "file": "src/routes/products/routes.ts",
-    "line": 158,
+    "line": 159,
     "mutator": "ObjectLiteral",
     "reason": "the select {id: ...} turned into select {}: the row is only tested for existing, and its columns are never read."
   },
   {
     "file": "src/routes/products/routes.ts",
-    "line": 210,
+    "line": 211,
     "mutator": "StringLiteral",
     "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
   },
   {
     "file": "src/routes/products/routes.ts",
-    "line": 222,
+    "line": 223,
     "mutator": "StringLiteral",
     "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
   },
   {
     "file": "src/routes/products/routes.ts",
-    "line": 233,
+    "line": 234,
     "mutator": "ConditionalExpression",
     "reason": "the empty-patch shortcut forced false: applyUpdate then computes an empty diff, writes nothing and returns the same row, so the answer is the same."
   },
@@ -457,7 +457,7 @@
   },
   {
     "file": "src/app.ts",
-    "line": 89,
+    "line": 93,
     "mutator": "StringLiteral",
     "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
   },
@@ -487,7 +487,7 @@
   },
   {
     "file": "src/core/fields.ts",
-    "line": 174,
+    "line": 181,
     "mutator": "StringLiteral",
     "reason": "the '' default for regex group 1: the group is not optional, so a match always has it."
   },
@@ -622,5 +622,89 @@
     "line": 105,
     "mutator": "ArithmeticOperator",
     "reason": "the line_no comparator a - b turned into a + b: the lines already arrive in line_no order, so the sort never reorders."
+  },
+  {
+    "file": "src/core/adjustments.ts",
+    "line": 46,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'adjustment not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/core/reconcile.ts",
+    "line": 87,
+    "mutator": "EqualityOperator",
+    "reason": "the drift sign test `> 0` turned into `>= 0`: unitDriftAlert's only caller passes unitDrifts' rows, whose HAVING keeps stored <> computed, so drift is never 0 and both tests print the same sign."
+  },
+  {
+    "file": "src/core/stock-take.ts",
+    "line": 66,
+    "mutator": "EqualityOperator",
+    "reason": "the id tie-break `a.id < b.id` turned into `<=`: the comparator only compares two different lines, and the line id is the primary key, so a.id === b.id never holds and both pick the same order."
+  },
+  {
+    "file": "src/routes/adjustments/routes.ts",
+    "line": 19,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/adjustments/routes.ts",
+    "line": 34,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/ledger/routes.ts",
+    "line": 57,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/stock-takes/routes.ts",
+    "line": 35,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/stock-takes/routes.ts",
+    "line": 39,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'stock take not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/routes/stock-takes/routes.ts",
+    "line": 52,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/routes/stock-takes/routes.ts",
+    "line": 93,
+    "mutator": "ObjectLiteral",
+    "reason": "onConflictDoNothing({target: [stock_take_id, ref_type, ref_id]}) turned into no target: DO NOTHING without a target skips on any unique conflict, and the only unique key a fresh row (random id) can hit is uq_stock_take_lines_unique_per_take."
+  },
+  {
+    "file": "src/routes/stock-takes/routes.ts",
+    "line": 135,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'stock take vanished under its lock' guard: the UPDATE ... RETURNING targets the take this transaction holds FOR NO KEY UPDATE (lockDraft), and no code deletes a take, so the update cannot miss it."
+  },
+  {
+    "file": "src/routes/stock-takes/routes.ts",
+    "line": 201,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'stock take line vanished under its take lock' guard: lockPendingLine read the line under the take lock of a SUBMITTED take, and the only line delete (the DELETE route) takes that lock first and refuses a non-DRAFT take, so the update cannot miss it."
+  },
+  {
+    "file": "src/routes/zakat/routes.ts",
+    "line": 42,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'zakat snapshot not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/routes/zakat/routes.ts",
+    "line": 32,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
   }
 ]

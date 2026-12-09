@@ -1,4 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
+import pg from 'pg';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { buildApp } from '../../src/app.js';
 import { loadConfig, type Config } from '../../src/config.js';
@@ -166,3 +167,84 @@ export async function roleCookie(app: FastifyInstance, db: Db, role: Role): Prom
 
 /** The Cookie header of a fresh cashier session. */
 export const cashierCookie = (app: FastifyInstance, db: Db): Promise<string> => roleCookie(app, db, 'CASHIER');
+
+/**
+ * Holds `FOR UPDATE` on one row from its own connection until `release`. `before` runs on that connection ahead of
+ * COMMIT (a test's own UPDATE). `table` comes from the test's own code, never from input.
+ * Use as `try { ... } finally { await hold.release() }`: a failing test must not leave the lock held.
+ */
+export async function holdRowLock(
+  url: string,
+  table: 'gold_lots' | 'coin_types' | 'ounce_types' | 'products' | 'stock_takes' | 'inventory_ledger_chain_head' | 'gl_journal_chain_head' | 'users',
+  id: string,
+  before?: (c: pg.Client) => Promise<void>,
+): Promise<{ release(): Promise<void> }> {
+  const c = new pg.Client({ connectionString: url });
+  await c.connect();
+  try {
+    await c.query('BEGIN');
+    await c.query(`SELECT 1 FROM ${table} WHERE id = $1 FOR UPDATE`, [id]);
+  } catch (e) {
+    await c.end();
+    throw e;
+  }
+  let done = false;
+  return {
+    async release() {
+      if (done) return;
+      done = true;
+      try {
+        if (before) await before(c);
+        await c.query('COMMIT');
+      } finally {
+        await c.end();
+      }
+    },
+  };
+}
+
+type Sent = Promise<{ statusCode: number; json(): unknown }>;
+
+/** Holds the row, fires the requests, waits until both wait on a lock, releases (also when a step throws), and returns the replies. */
+export async function race(
+  hd: { db: Db; url: string },
+  table: Parameters<typeof holdRowLock>[1],
+  id: string,
+  send: () => Sent[],
+): Promise<Array<Awaited<Sent>>> {
+  const hold = await holdRowLock(hd.url, table, id);
+  let pending: Sent[];
+  try {
+    pending = send();
+    await waitForLockWaiters(hd.url, 2, table);
+  } finally {
+    await hold.release();
+  }
+  return Promise.all(pending);
+}
+
+/**
+ * Waits until at least `n` backends of this database wait on a lock while running a statement that names `table`; throws
+ * at `timeoutMs`. It polls on its own autocommit connection: inside a transaction pg_stat_activity is a snapshot taken at
+ * its first read, so a new waiter never shows, and a pooled query would queue behind the very waiters it counts.
+ */
+export async function waitForLockWaiters(url: string, n: number, table: string, timeoutMs = 5000): Promise<void> {
+  const probe = new pg.Client({ connectionString: url });
+  await probe.connect();
+  try {
+    const deadline = Date.now() + timeoutMs;
+    let waiting = 0;
+    while (Date.now() < deadline) {
+      const r = await probe.query<{ n: number }>(
+        `SELECT count(*)::int AS n FROM pg_locks l JOIN pg_stat_activity a USING (pid) WHERE NOT l.granted AND a.datname = current_database() AND a.query ILIKE $1`,
+        [`%${table}%`],
+      );
+      waiting = r.rows[0]?.n ?? 0;
+      if (waiting >= n) return;
+      await new Promise((res) => setTimeout(res, 20));
+    }
+    throw new Error(`expected ${n} sessions waiting on ${table}, saw ${waiting} after ${timeoutMs} ms`);
+  } finally {
+    await probe.end();
+  }
+}

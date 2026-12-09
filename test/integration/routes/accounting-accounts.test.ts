@@ -1,11 +1,11 @@
 import { count, eq } from 'drizzle-orm';
-import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { newId } from '../../../src/core/ids.js';
 import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import { glAccounts, users } from '../../../src/db/schema.js';
 import { adminCookie, harness, ledgerRows, roleCookie, type Harness } from '../../helpers/app.js';
-import { accountingHarness, systemAccountId, untilWaiting } from '../../helpers/gl.js';
+import { waitForLockWaiters } from '../../helpers/app.js';
+import { accountingHarness, systemAccountId } from '../../helpers/gl.js';
 
 let h: Harness;
 let admin: string;
@@ -379,13 +379,7 @@ describe('update', () => {
     let finished = false;
     // a no-change PATCH has no UPDATE of its own to wait on: only the explicit row lock can block it
     const blocked = patch(id, { name: (await row(id)).name }).then((r) => ((finished = true), r));
-    const probe = new pg.Client({ connectionString: h.url });
-    await probe.connect();
-    try {
-      await untilWaiting(probe, 'gl_accounts', 1);
-    } finally {
-      await probe.end();
-    }
+    await waitForLockWaiters(h.url, 1, 'gl_accounts');
     expect(finished).toBe(false);
     nku.release();
     await nku.done;

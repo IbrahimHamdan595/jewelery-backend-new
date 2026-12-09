@@ -1,6 +1,7 @@
 import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { productStatusAfter } from '../../core/adjustments.js';
 import { fieldDiff, type DiffValue, type FieldChange } from '../../core/field-diff.js';
 import { textField } from '../../core/fields.js';
 import { HttpError } from '../../core/http-errors.js';
@@ -108,7 +109,7 @@ async function createProduct(db: Db, b: ProductCreate, actorId: string): Promise
         makingCharge: b.making_charge,
         photos: b.photos,
         isActive: true,
-        status: b.on_hand_qty > 0 ? 'AVAILABLE' : 'SOLD',
+        status: productStatusAfter(b.on_hand_qty),
         onHandQty: b.on_hand_qty,
         minStockQty: b.min_stock_qty,
         stoneValueUsd: b.stone_value_usd,

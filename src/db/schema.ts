@@ -652,6 +652,8 @@ export const stockTakeLines = pgTable("stock_take_lines", {
 	refId: varchar("ref_id").notNull(),
 	countedQty: integer("counted_qty").notNull(),
 	expectedQtyAtSubmit: integer("expected_qty_at_submit"),
+	// the system quantity when the line was added or its count edited (I6); null on rows older than the migration
+	expectedQtyAtCount: integer("expected_qty_at_count"),
 	variance: integer(),
 	resolution: stocktakelineresolutionEnum().default('PENDING').notNull(),
 	rejectionReason: varchar("rejection_reason"),

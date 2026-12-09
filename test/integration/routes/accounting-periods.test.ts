@@ -1,5 +1,4 @@
 import { eq } from 'drizzle-orm';
-import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { epochMicros, pydanticJson } from '../../../src/core/datetime-out.js';
 import { lockGlChain, postEntry, systemAccountIds } from '../../../src/core/gl.js';
@@ -9,27 +8,24 @@ import { INVENTORY_EVENT } from '../../../src/core/inventory-ledger.js';
 import { closeYear } from '../../../src/core/period-close.js';
 import type { Db, Tx } from '../../../src/db/client.js';
 import { glJournalEntries, glJournalLines, glPeriods } from '../../../src/db/schema.js';
-import { adminCookie, ledgerRows, roleCookie, type Harness } from '../../helpers/app.js';
-import { accountingHarness, adminId, countQueries, glState, hold, issues, maintain, openPeriodRow, periodsOf, postManual, release, snapshotSelects, untilWaiting } from '../../helpers/gl.js';
+import { adminCookie, holdRowLock, ledgerRows, roleCookie, waitForLockWaiters, type Harness } from '../../helpers/app.js';
+import { accountingHarness, adminId, countQueries, glState, issues, maintain, openPeriodRow, periodsOf, postManual, snapshotSelects } from '../../helpers/gl.js';
 
 const BASE = '/api/accounting';
 const GL_HEAD = 'gl_journal_chain_head';
 const INV_HEAD = 'inventory_ledger_chain_head'; // lockGlChain's first lock: a second request queues here
 type M = 'GET' | 'POST';
 
-type Ctx = { h: Harness; admin: string; adminId: string; cash: string; rev: string; rent: string; probe: pg.Client };
+type Ctx = { h: Harness; admin: string; adminId: string; cash: string; rev: string; rent: string };
 const call = (c: Ctx, method: M, url: string, payload?: unknown, cookie: string | null = c.admin) =>
   c.h.app.inject({ method, url: BASE + url, headers: cookie ? { cookie } : {}, ...(payload === undefined ? {} : { payload: payload as object }) });
 
 async function context(): Promise<Ctx> {
   const h = await accountingHarness();
-  const probe = new pg.Client({ connectionString: h.url });
-  await probe.connect();
   const ids = await systemAccountIds(h.db, ['CASH', 'SALES_REVENUE', 'RENT_EXPENSE']);
-  return { h, admin: await adminCookie(h.app), adminId: await adminId(h.db), cash: ids.CASH, rev: ids.SALES_REVENUE, rent: ids.RENT_EXPENSE, probe };
+  return { h, admin: await adminCookie(h.app), adminId: await adminId(h.db), cash: ids.CASH, rev: ids.SALES_REVENUE, rent: ids.RENT_EXPENSE };
 }
 const dispose = async (c: Ctx) => {
-  await c.probe.end();
   await c.h.close();
 };
 
@@ -282,7 +278,7 @@ describe('close and reopen', () => {
     const holder = lockHolder(c, (tx) => postEntry(tx, { entryDate: '2026-12-02', memo: 'x', sourceType: 'MANUAL', sourceId: null, lines: [m(c.cash, '7'), m(c.rev, '0', '7')], actorId: c.adminId }));
     await holder.held;
     const closing = call(c, 'POST', `/periods/${nov}/close`);
-    await untilWaiting(c.probe, INV_HEAD, 1);
+    await waitForLockWaiters(c.h.url, 1, INV_HEAD);
     holder.go();
     const posted = await holder.done;
     expect((await closing).statusCode).toBe(200);
@@ -400,10 +396,10 @@ describe('races (Review Focus 2)', () => {
   it('double-click close-year → one 200, one 409, exactly one YEAR_CLOSE entry, exactly 12 periods in 2026, chain intact', async () => {
     const c = await fresh();
     await closableYear(c, 2025);
-    const holder = await hold(c.h.url, INV_HEAD);
+    const holder = await holdRowLock(c.h.url, INV_HEAD, '1');
     const both = Promise.all([call(c, 'POST', '/periods/close-year', { year: 2025 }), call(c, 'POST', '/periods/close-year', { year: 2025 })]);
-    await untilWaiting(c.probe, INV_HEAD, 2);
-    await release(holder);
+    await waitForLockWaiters(c.h.url, 2, INV_HEAD);
+    await holder.release();
     const res = await both;
     expect(res.map((r) => r.statusCode).sort()).toEqual([200, 409]);
     expect(res.find((r) => r.statusCode === 409)!.json()).toEqual({ detail: 'Fiscal year 2025 is already closed.' });
@@ -415,10 +411,10 @@ describe('races (Review Focus 2)', () => {
 
   it('two opens of 2026-10 → one 200, one 409, one row', async () => {
     const c = await fresh();
-    const holder = await hold(c.h.url, INV_HEAD);
+    const holder = await holdRowLock(c.h.url, INV_HEAD, '1');
     const both = Promise.all([call(c, 'POST', '/periods', { year: 2026, period_no: 10 }), call(c, 'POST', '/periods', { year: 2026, period_no: 10 })]);
-    await untilWaiting(c.probe, INV_HEAD, 2);
-    await release(holder);
+    await waitForLockWaiters(c.h.url, 2, INV_HEAD);
+    await holder.release();
     const res = await both;
     expect(res.map((r) => r.statusCode).sort()).toEqual([200, 409]);
     expect(res.find((r) => r.statusCode === 409)!.json()).toEqual({ detail: 'Period already exists' });
@@ -430,11 +426,10 @@ describe('lock first, then check (G4, Review Focus 4): each request waits on a h
   it("close: an earlier month opened while the close waits → 422 'Cannot close: earlier period(s) still open: 2026-10'", async () => {
     const c = await fresh();
     const nov = await openPeriodRow(c.h.db, 2026, 11);
-    const holder = await hold(c.h.url, GL_HEAD);
+    const holder = await holdRowLock(c.h.url, GL_HEAD, '1', (c) => c.query(`INSERT INTO gl_periods (id, year, period_no, status) VALUES ('held-oct', 2026, 10, 'OPEN')`).then(() => undefined));
     const waiting = call(c, 'POST', `/periods/${nov}/close`);
-    await untilWaiting(c.probe, GL_HEAD, 1);
-    await holder.query(`INSERT INTO gl_periods (id, year, period_no, status) VALUES ('held-oct', 2026, 10, 'OPEN')`);
-    await release(holder);
+    await waitForLockWaiters(c.h.url, 1, GL_HEAD);
+    await holder.release();
     const res = await waiting;
     // a check before the lock would have seen no earlier month and closed November
     expect(res.statusCode).toBe(422);
@@ -444,11 +439,10 @@ describe('lock first, then check (G4, Review Focus 4): each request waits on a h
 
   it("open: the month inserted while the open waits → 409 'Period already exists', one row", async () => {
     const c = await fresh();
-    const holder = await hold(c.h.url, GL_HEAD);
+    const holder = await holdRowLock(c.h.url, GL_HEAD, '1', (c) => c.query(`INSERT INTO gl_periods (id, year, period_no, status) VALUES ('held-oct', 2026, 10, 'OPEN')`).then(() => undefined));
     const waiting = call(c, 'POST', '/periods', { year: 2026, period_no: 10 });
-    await untilWaiting(c.probe, GL_HEAD, 1);
-    await holder.query(`INSERT INTO gl_periods (id, year, period_no, status) VALUES ('held-oct', 2026, 10, 'OPEN')`);
-    await release(holder);
+    await waitForLockWaiters(c.h.url, 1, GL_HEAD);
+    await holder.release();
     const res = await waiting;
     expect(res.statusCode).toBe(409);
     expect(res.json()).toEqual({ detail: 'Period already exists' });
@@ -461,7 +455,7 @@ describe('lock first, then check (G4, Review Focus 4): each request waits on a h
     const holder = lockHolder(c, (tx) => closeYear(tx, 2025, c.adminId));
     await holder.held;
     const waiting = Promise.all([call(c, 'POST', `/periods/${december}/reopen`), call(c, 'POST', '/periods', { year: 2025, period_no: 7 })]);
-    await untilWaiting(c.probe, INV_HEAD, 2);
+    await waitForLockWaiters(c.h.url, 2, INV_HEAD);
     holder.go();
     await holder.done;
     const res = await waiting;
@@ -480,11 +474,10 @@ describe('lock first, then check (G4, Review Focus 4): each request waits on a h
     await postManual(c.h.db, c.adminId, '2025-06-05', [m(c.cash, '1000'), m(c.rev, '0', '1000')]);
     await c.h.db.update(glPeriods).set({ status: 'CLOSED' }).where(eq(glPeriods.id, june));
     const entries = (await c.h.db.select().from(glJournalEntries)).length;
-    const holder = await hold(c.h.url, GL_HEAD);
+    const holder = await holdRowLock(c.h.url, GL_HEAD, '1', (c) => c.query(`INSERT INTO gl_periods (id, year, period_no, status) VALUES ('held-sep', 2025, 9, 'OPEN')`).then(() => undefined));
     const waiting = call(c, 'POST', '/periods/close-year', { year: 2025 });
-    await untilWaiting(c.probe, GL_HEAD, 1);
-    await holder.query(`INSERT INTO gl_periods (id, year, period_no, status) VALUES ('held-sep', 2025, 9, 'OPEN')`);
-    await release(holder);
+    await waitForLockWaiters(c.h.url, 1, GL_HEAD);
+    await holder.release();
     const res = await waiting;
     // a check before the lock would have seen every month closed and posted the close
     expect(res.statusCode).toBe(422);

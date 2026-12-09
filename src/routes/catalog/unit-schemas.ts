@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { pydanticJsonOrNull } from '../../core/datetime-out.js';
-import { clear, decimalString, keep, httpUrlField, INT4_MAX, intField, minChars, shortTextField, textField, type DecimalRule } from '../../core/fields.js';
-import { HttpError } from '../../core/http-errors.js';
+import { clear, decimalString, keep, httpUrlField, INT4_MAX, intField, minChars, parseChoice, shortTextField, textField, type DecimalRule } from '../../core/fields.js';
 import type { coinTypes } from '../../db/schema.js';
 import type { CurrentRate } from '../../core/gold-rate.js';
 import { money } from '../../core/money.js';
@@ -53,8 +52,7 @@ export type UnitUpdate = z.output<typeof unitUpdateBody>;
 export const unitParams = z.object({ id: textField });
 
 export function parseMarginMode(raw: string): 'USD' | 'PERCENT' {
-  if (raw === 'USD' || raw === 'PERCENT') return raw;
-  throw new HttpError(422, `Invalid margin_mode '${raw}'`);
+  return parseChoice(['USD', 'PERCENT'], raw, `Invalid margin_mode '${raw}'`);
 }
 
 type Row = typeof coinTypes.$inferSelect;

@@ -1,5 +1,4 @@
 import { asc, eq } from 'drizzle-orm';
-import pg from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
 import { lockGlChain, reverseEntry, systemAccountIds, type PostedEntry } from '../../../src/core/gl.js';
 import { verifyGlChain } from '../../../src/core/gl-chain.js';
@@ -9,17 +8,16 @@ import { INVENTORY_EVENT } from '../../../src/core/inventory-ledger.js';
 import { postOpeningBalances } from '../../../src/core/opening-balances.js';
 import type { Db, Tx } from '../../../src/db/client.js';
 import { glEntrySequence, glJournalEntries, ounceTypes, supplierBalances, suppliers } from '../../../src/db/schema.js';
-import { ledgerRows, type Harness } from '../../helpers/app.js';
+import { holdRowLock, ledgerRows, waitForLockWaiters, type Harness } from '../../helpers/app.js';
 import { addLot, addProduct, addUnitType } from '../../helpers/catalog.js';
-import { accountingHarness, adminId, glState, hold, openPeriodRow, release, tbOracle, untilWaiting } from '../../helpers/gl.js';
+import { accountingHarness, adminId, glState, openPeriodRow, tbOracle } from '../../helpers/gl.js';
 
 const INV_HEAD = 'inventory_ledger_chain_head'; // lockGlChain's first lock: a second opening queues here
 
-type Ctx = { h: Harness; db: Db; admin: string; probe: pg.Client; ids: Record<string, string> };
+type Ctx = { h: Harness; db: Db; admin: string; ids: Record<string, string> };
 const opened: Ctx[] = [];
 afterEach(async () => {
   for (const c of opened.splice(0)) {
-    await c.probe.end();
     await c.h.close();
   }
 });
@@ -27,11 +25,9 @@ afterEach(async () => {
 /** A database of its own with 2026-06 OPEN: an opening posts once per database (G4). */
 async function fresh(): Promise<Ctx> {
   const h = await accountingHarness();
-  const probe = new pg.Client({ connectionString: h.url });
-  await probe.connect();
   await openPeriodRow(h.db, 2026, 6);
   const ids = await systemAccountIds(h.db, ['METAL_INVENTORY', 'METAL_AP', 'AP', 'OPENING_BALANCE_EQUITY', 'CASH']);
-  const c = { h, db: h.db, admin: await adminId(h.db), probe, ids };
+  const c = { h, db: h.db, admin: await adminId(h.db), ids };
   opened.push(c);
   return c;
 }
@@ -209,10 +205,10 @@ describe('posted once while it stands (G4)', () => {
   it('race: two at once → one OPENING, one 409, chain intact', async () => {
     const c = await fresh();
     await pythonFixture(c);
-    const holder = await hold(c.h.url, INV_HEAD);
+    const holder = await holdRowLock(c.h.url, INV_HEAD, '1');
     const both = Promise.allSettled([open(c), open(c)]);
-    await untilWaiting(c.probe, INV_HEAD, 2); // both are queued on the lock before either checks
-    await release(holder);
+    await waitForLockWaiters(c.h.url, 2, INV_HEAD); // both are queued on the lock before either checks
+    await holder.release();
     const res = await both;
     expect(res.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected']);
     const lost = res.find((r) => r.status === 'rejected')!;
@@ -240,7 +236,7 @@ describe('posted once while it stands (G4)', () => {
       () => 'posted',
       (e: unknown) => e,
     );
-    await untilWaiting(c.probe, INV_HEAD, 1);
+    await waitForLockWaiters(c.h.url, 1, INV_HEAD);
     go();
     expect((await holder).entry.entryNo).toBe('JE-20260605-001');
     // a check before the lock would have seen no OPENING and posted a second one

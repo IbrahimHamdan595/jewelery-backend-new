@@ -1,0 +1,1 @@
+ALTER TABLE "stock_take_lines" ADD COLUMN "expected_qty_at_count" integer;

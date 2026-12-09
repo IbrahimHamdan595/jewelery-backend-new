@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { pydanticJsonOrNull } from '../../core/datetime-out.js';
-import { decimalString, instantField, textField } from '../../core/fields.js';
-import { HttpError } from '../../core/http-errors.js';
+import { decimalString, instantField, parseChoice, textField } from '../../core/fields.js';
 import { lotsourceEnum } from '../../db/schema.js';
 
 type LotSource = (typeof lotsourceEnum.enumValues)[number];
@@ -10,9 +9,7 @@ export const API_LOT_SOURCES: readonly LotSource[] = ['SEED', 'ADJUSTMENT'];
 
 /** Exact match only, as Python's enum is. */
 export function parseLotSource(raw: string): LotSource {
-  const s = lotsourceEnum.enumValues.find((v) => v === raw);
-  if (!s) throw new HttpError(422, `Invalid source '${raw}'`);
-  return s;
+  return parseChoice(lotsourceEnum.enumValues, raw, `Invalid source '${raw}'`);
 }
 
 // Python's field order; prefault so the default is scaled like a sent value

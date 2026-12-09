@@ -1,12 +1,11 @@
 import { count, desc, eq, sql } from 'drizzle-orm';
-import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { beirutDate } from '../../../src/core/daterange.js';
 import { lockGlChain, RESERVED_SOURCE_TYPES, reverseEntry } from '../../../src/core/gl.js';
 import { INVENTORY_EVENT } from '../../../src/core/inventory-ledger.js';
 import { glJournalChainHead, glJournalEntries, glJournalLines, glPeriods, users } from '../../../src/db/schema.js';
-import { adminCookie, ledgerRows, roleCookie, type Harness } from '../../helpers/app.js';
-import { accountingHarness, glState, hold, type Issue, issues, maintain, openPeriodRow, postManual, release, systemAccountId, untilWaiting } from '../../helpers/gl.js';
+import { adminCookie, holdRowLock, ledgerRows, roleCookie, waitForLockWaiters, type Harness } from '../../helpers/app.js';
+import { accountingHarness, glState, type Issue, issues, maintain, openPeriodRow, postManual, systemAccountId } from '../../helpers/gl.js';
 
 let h: Harness;
 let admin: string;
@@ -14,7 +13,6 @@ let accountant: string;
 let cashier: string;
 let manager: string;
 let accountantId: string;
-let probe: pg.Client;
 let cash: string;
 let rev: string;
 let cogs: string;
@@ -62,11 +60,8 @@ beforeAll(async () => {
   inv = await systemAccountId(h.db, 'METAL_INVENTORY');
   await openPeriodRow(h.db, 2026, 11);
   await openPeriodRow(h.db, 2026, 12);
-  probe = new pg.Client({ connectionString: h.url });
-  await probe.connect();
 }, 30_000);
 afterAll(async () => {
-  await probe.end();
   await h.close();
 });
 
@@ -308,11 +303,10 @@ describe('create', () => {
   it('a closed period → 422, and the period closes while the request waits (lock first, then check)', async () => {
     const period = await openPeriodRow(h.db, 2027, 1);
     const before = await glState(h.db);
-    const holder = await hold(h.url, GL_HEAD);
+    const holder = await holdRowLock(h.url, GL_HEAD, '1', (c) => c.query(`UPDATE gl_periods SET status = 'CLOSED' WHERE id = '${period}'`).then(() => undefined));
     const waiting = post(sale('5', { entry_date: '2027-01-10' }));
-    await untilWaiting(probe, GL_HEAD, 1);
-    await holder.query(`UPDATE gl_periods SET status = 'CLOSED' WHERE id = '${period}'`);
-    await release(holder);
+    await waitForLockWaiters(h.url, 1, GL_HEAD);
+    await holder.release();
     const res = await waiting;
     // a check before the lock would have seen OPEN and posted
     expect(res.statusCode).toBe(422);
@@ -495,7 +489,7 @@ describe('reverse', () => {
     });
     await held;
     const waiting = reverse(original.id);
-    await untilWaiting(probe, GL_HEAD, 1);
+    await waitForLockWaiters(h.url, 1, GL_HEAD);
     gate();
     const winner = await holder;
     const res = await waiting;
@@ -506,10 +500,10 @@ describe('reverse', () => {
 
   it('two reversals at once → one 200, one 409, one REVERSAL row, chain intact', async () => {
     const original = (await post(sale('6'))).json();
-    const holder = await hold(h.url, GL_HEAD);
+    const holder = await holdRowLock(h.url, GL_HEAD, '1');
     const both = Promise.all([reverse(original.id), reverse(original.id)]);
-    await untilWaiting(probe, GL_HEAD, 2);
-    await release(holder);
+    await waitForLockWaiters(h.url, 2, GL_HEAD);
+    await holder.release();
     const codes = (await both).map((r) => r.statusCode).sort();
     expect(codes).toEqual([200, 409]);
     const rows = await h.db.select().from(glJournalEntries).where(eq(glJournalEntries.reversesEntryId, original.id));
@@ -521,10 +515,10 @@ describe('reverse', () => {
     const before = await glState(h.db);
     // a date no other test posts on, so the numbers below do not depend on test order
     expect(await h.db.select().from(glJournalEntries).where(eq(glJournalEntries.entryDate, '2026-11-20'))).toHaveLength(0);
-    const holder = await hold(h.url, GL_HEAD);
+    const holder = await holdRowLock(h.url, GL_HEAD, '1');
     const both = Promise.all([post(sale('8', { entry_date: '2026-11-20' })), post(sale('8', { entry_date: '2026-11-20' }))]);
-    await untilWaiting(probe, GL_HEAD, 2);
-    await release(holder);
+    await waitForLockWaiters(h.url, 2, GL_HEAD);
+    await holder.release();
     const res = await both;
     expect(res.map((r) => r.statusCode)).toEqual([200, 200]);
     expect(res.map((r) => r.json().entry_no).sort()).toEqual(['JE-20261120-001', 'JE-20261120-002']);

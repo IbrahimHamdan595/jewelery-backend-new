@@ -8,6 +8,8 @@ import { hashPassword } from '../../src/core/password.js';
 import type { Db } from '../../src/db/client.js';
 import { users } from '../../src/db/schema.js';
 import {
+  captureVars,
+  fillPath,
   maskCookie,
   multipartBody,
   parseSetCookie,
@@ -68,18 +70,21 @@ export async function replayRecording(
   hooks: { beforeStep?(r: ContractRequest): void | Promise<void> } = {},
 ): Promise<{ name: string; ok: boolean; diff?: string }[]> {
   const jar: CookieJar = new Map();
+  const vars = new Map<string, string>(); // Node's own ids, captured as the recorder captured Python's
   const results: { name: string; ok: boolean; diff?: string }[] = [];
   for (const { name, request, response } of rec.steps) {
     await hooks.beforeStep?.(request);
     const res = await app.inject({
       method: request.method,
-      url: request.path,
+      url: fillPath(request.path, vars),
       headers: requestHeaders(request, jar),
       ...(request.upload ? { payload: multipartBody(request.upload).payload } : request.body !== undefined ? { payload: JSON.stringify(request.body) } : {}),
     });
     const cookies = asList(res.headers['set-cookie']).map(parseSetCookie);
     updateJar(jar, cookies);
-    const actual = comparable(readBody(String(res.headers['content-type'] ?? ''), res.body), res.statusCode, cookies.map(maskCookie));
+    const read = readBody(String(res.headers['content-type'] ?? ''), res.body);
+    captureVars(read.body, request.capture, vars);
+    const actual = comparable(read, res.statusCode, cookies.map(maskCookie));
     const expected = wantedFor(planned[name], response);
     const same = isDeepStrictEqual(actual, expected);
     results.push(same ? { name, ok: true } : { name, ok: false, diff: `expected ${JSON.stringify(expected)}\nactual   ${JSON.stringify(actual)}` });
@@ -127,7 +132,7 @@ export async function runSqlFile(url: string, path: string): Promise<void> {
   }
 }
 
-// A register row must point at a real test line (it/test/describe, an it.each call, or a case row), not a comment and not skipped
+// A register row must point at a real test line (it/test/describe, an it.each call, or a case row). A commented line never pins, and nothing skipped does
 const PINNING_LINE = /\b(it|test|describe)(\.each\(.*\))?\(|^\s*\[/;
 const SKIPPED = /\.(skip\w*|todo|fails|runIf)/;
 
@@ -137,6 +142,6 @@ export function expectPinned(register: { why: string; pinnedBy: string; tests: s
     expect(existsSync(d.pinnedBy), d.pinnedBy).toBe(true);
     expect(d.tests.length, d.why).toBeGreaterThan(0);
     const lines = readFileSync(d.pinnedBy, 'utf8').split('\n');
-    for (const t of d.tests) expect(lines.some((l) => l.includes(t) && PINNING_LINE.test(l) && !SKIPPED.test(l)), `${d.pinnedBy}: ${t}`).toBe(true);
+    for (const t of d.tests) expect(lines.some((l) => l.includes(t) && PINNING_LINE.test(l) && !SKIPPED.test(l) && !/^\s*(\/\/|\*)/.test(l)), `${d.pinnedBy}: ${t}`).toBe(true);
   }
 }

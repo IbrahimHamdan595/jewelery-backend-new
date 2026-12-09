@@ -23,6 +23,9 @@ import { COIN_KIND, OUNCE_KIND, unitTypeRoutes } from './routes/catalog/unit-typ
 import { categoryRoutes } from './routes/categories/routes.js';
 import { goldPriceRoutes } from './routes/gold-price/routes.js';
 import { inventoryRoutes } from './routes/inventory/routes.js';
+import { adjustmentRoutes } from './routes/adjustments/routes.js';
+import { stockTakeRoutes } from './routes/stock-takes/routes.js';
+import { ledgerRoutes } from './routes/ledger/routes.js';
 import { lotRoutes } from './routes/lots/routes.js';
 import { healthRoutes } from './routes/health.js';
 import { productLookupRoutes } from './routes/products/lookup.js';
@@ -31,6 +34,7 @@ import { productUploadRoutes } from './routes/products/upload.js';
 import { settingsRoutes } from './routes/settings/routes.js';
 import { staffRoutes } from './routes/staff/routes.js';
 import { taxRoutes } from './routes/tax/routes.js';
+import { zakatRoutes } from './routes/zakat/routes.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -116,21 +120,28 @@ export async function buildApp(opts: { config: Config; logStream?: Writable }): 
     // preClose runs before the onClose that ends the pool, so a tick in flight never writes to an ended pool
     app.addHook('preClose', async () => {
       await poller.stop();
-      await notify.flush();
     });
   }
+  // reconcile alerts too, so the flush is not tied to the poller; it runs after the poller has stopped
+  app.addHook('preClose', async () => {
+    await notify.flush();
+  });
   await app.register(healthRoutes);
 
   const auth = authHooks(db, jwt);
   app.decorateRequest('user', null);
   await app.register(authRoutes, { prefix: '/api/auth', db, jwt, config, auth });
   await app.register(authAuditRoutes, { prefix: '/api/auth-audit', db, auth });
+  await app.register(ledgerRoutes, { prefix: '/api/ledger', db, auth });
+  await app.register(adjustmentRoutes, { prefix: '/api/adjustments', db, auth });
+  await app.register(stockTakeRoutes, { prefix: '/api/stock-takes', db, auth });
+  await app.register(zakatRoutes, { prefix: '/api/zakat', db, auth, gold: config.gold });
   await app.register(goldPriceRoutes, { prefix: '/api/gold-price', db, auth, gold: config.gold, feed, rates });
   await app.register(settingsRoutes, { prefix: '/api/settings', db, auth });
   await app.register(staffRoutes, { prefix: '/api/staff', db, auth });
   await app.register(categoryRoutes, { prefix: '/api/categories', db, auth });
   await app.register(lotRoutes, { prefix: '/api/lots', db, auth });
-  await app.register(inventoryRoutes, { prefix: '/api/inventory', db, auth });
+  await app.register(inventoryRoutes, { prefix: '/api/inventory', db, auth, notify });
   const images = createImageStore(config.r2, { log: (msg) => app.log.error(msg) });
   await app.register(productRoutes, { prefix: '/api/products', db, auth });
   await app.register(productLookupRoutes, { prefix: '/api/products', db, auth, rates, gold: config.gold });

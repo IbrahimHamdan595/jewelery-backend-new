@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { SECRET_KEY } from '../../src/core/http-errors.js';
 import { assertPhase } from '../phase.js';
 import {
+  captureVars,
+  fillPath,
   maskCookie,
   multipartBody,
   parseSetCookie,
@@ -33,11 +35,11 @@ async function switchFeed(mode: string): Promise<void> {
   if (res?.status !== 204) throw new Error(`feed stub not reachable at ${base}: start npx tsx tools/ref/feed-stub.ts`);
 }
 
-async function recordStep(baseUrl: string, request: ContractRequest, jar: CookieJar): Promise<RecordedStep> {
+async function recordStep(baseUrl: string, request: ContractRequest, jar: CookieJar, vars: Map<string, string>): Promise<RecordedStep> {
   if (!request.path.startsWith('/')) throw new Error(`request "${request.name}": path must start with "/"`);
   if (request.pauseMs) await sleep(request.pauseMs);
   if (request.feed) await switchFeed(request.feed);
-  const res = await fetch(baseUrl + request.path, {
+  const res = await fetch(baseUrl + fillPath(request.path, vars), {
     method: request.method,
     redirect: 'manual',
     headers: requestHeaders(request, jar),
@@ -49,6 +51,7 @@ async function recordStep(baseUrl: string, request: ContractRequest, jar: Cookie
   const cookies = res.headers.getSetCookie().map(parseSetCookie);
   updateJar(jar, cookies);
   const { contentType, body } = readBody(res.headers.get('content-type') ?? '', await res.text());
+  captureVars(body, request.capture, vars);
   // cookies are recorded in maskCookie's form, and tokens in the body are masked by maskTokens
   const setCookies = cookies.length ? { setCookies: cookies.map(maskCookie) } : {};
   return { name: request.name, request, response: { status: res.status, contentType, body: maskTokens(body), ...setCookies } };
@@ -67,8 +70,9 @@ export async function recordPhase(
   });
   const requests = JSON.parse(text) as ContractRequest[];
   const jar: CookieJar = new Map(); // one session across the steps: a login step's cookie goes with the steps after it
+  const vars = new Map<string, string>(); // ids captured from earlier answers, for later paths
   const steps: RecordedStep[] = [];
-  for (const request of requests) steps.push(await recordStep(baseUrl, request, jar));
+  for (const request of requests) steps.push(await recordStep(baseUrl, request, jar, vars));
   const recording: Recording = { phase, recordedAt: new Date().toISOString(), steps };
   await writeFile(`${dir}/recording.json`, JSON.stringify(recording, null, 2) + '\n');
   return recording;

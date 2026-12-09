@@ -3,7 +3,7 @@ import type { Db, Tx } from '../db/client.js';
 import { inventoryLedger, inventoryLedgerChainHead } from '../db/schema.js';
 import type { CanonicalValue } from './canonical.js';
 import { appendChainRow } from './chain-append.js';
-import { stampOrRaw, verifyByLinks, type ChainRow, type VerifyResult } from './chain.js';
+import { chainReport, stampOrRaw, verifyByLinks, type ChainHead, type ChainReport, type ChainRow, type VerifyResult } from './chain.js';
 
 export const INVENTORY_EVENT = {
   STAFF_CREATED: 'STAFF_CREATED',
@@ -33,6 +33,16 @@ export const INVENTORY_EVENT = {
   GL_YEAR_CLOSED: 'GL_YEAR_CLOSED',
   GL_ACCOUNT_CREATED: 'GL_ACCOUNT_CREATED',
   GL_ACCOUNT_UPDATED: 'GL_ACCOUNT_UPDATED',
+  MANUAL_ADJUSTMENT: 'MANUAL_ADJUSTMENT',
+  COIN_STOCK_ADJUSTED: 'COIN_STOCK_ADJUSTED',
+  OUNCE_STOCK_ADJUSTED: 'OUNCE_STOCK_ADJUSTED',
+  PRODUCT_STOCK_ADJUSTED: 'PRODUCT_STOCK_ADJUSTED',
+  STOCK_TAKE_STARTED: 'STOCK_TAKE_STARTED',
+  STOCK_TAKE_SUBMITTED: 'STOCK_TAKE_SUBMITTED',
+  STOCK_TAKE_LINE_APPROVED: 'STOCK_TAKE_LINE_APPROVED',
+  STOCK_TAKE_LINE_REJECTED: 'STOCK_TAKE_LINE_REJECTED',
+  STOCK_TAKE_CLOSED: 'STOCK_TAKE_CLOSED',
+  ZAKAT_SNAPSHOT_CREATED: 'ZAKAT_SNAPSHOT_CREATED',
 } as const;
 
 export type InventoryEvent = {
@@ -73,9 +83,23 @@ export async function appendInventoryEvent(
   return { id, entryHash, occurredAt };
 }
 
-export async function verifyInventoryChain(db: Db): Promise<VerifyResult> {
+const toChainRow = (r: typeof inventoryLedger.$inferSelect): ChainRow => ({
+  id: r.id,
+  prevHash: r.prevHash,
+  entryHash: r.entryHash,
+  fields: {
+    event_type: r.eventType,
+    actor_user_id: r.actorUserId,
+    occurred_at: stampOrRaw(r.occurredAt),
+    ref_type: r.refType,
+    ref_id: r.refId,
+    payload: r.payload as CanonicalValue,
+  },
+});
+
+/** Every row and the head from one snapshot: an append committing between the two reads must not look like tampering. `head` is null on an unseeded database. */
+async function readInventoryChain(db: Db): Promise<{ chain: ChainRow[]; head: ChainHead | null }> {
   // shortcut: loads every row into memory; fine to ~1M rows, stream by prev_hash index beyond that
-  // one snapshot: an append committing between the two reads must not look like tampering
   const { rows, heads } = await db.transaction(
     async (tx) => ({
       rows: await tx.select().from(inventoryLedger).orderBy(inventoryLedger.id),
@@ -83,20 +107,18 @@ export async function verifyInventoryChain(db: Db): Promise<VerifyResult> {
     }),
     { isolationLevel: 'repeatable read', accessMode: 'read only' },
   );
-  const head = heads[0];
-  if (!head) return { ok: false, reason: 'head_mismatch' };
-  const chain: ChainRow[] = rows.map((r) => ({
-    id: r.id,
-    prevHash: r.prevHash,
-    entryHash: r.entryHash,
-    fields: {
-      event_type: r.eventType,
-      actor_user_id: r.actorUserId,
-      occurred_at: stampOrRaw(r.occurredAt),
-      ref_type: r.refType,
-      ref_id: r.refId,
-      payload: r.payload as CanonicalValue,
-    },
-  }));
-  return verifyByLinks(chain, { latestEntryHash: head.latestEntryHash, rowCount: head.rowCount });
+  const h = heads[0];
+  return { chain: rows.map(toChainRow), head: h ? { latestEntryHash: h.latestEntryHash, rowCount: h.rowCount } : null };
+}
+
+export async function verifyInventoryChain(db: Db): Promise<VerifyResult> {
+  const { chain, head } = await readInventoryChain(db);
+  return head ? verifyByLinks(chain, head) : { ok: false, reason: 'head_mismatch' };
+}
+
+/** The body of GET /api/ledger/verify. */
+export async function inventoryChainReport(db: Db): Promise<ChainReport> {
+  const { chain, head } = await readInventoryChain(db);
+  if (!head) throw new Error('inventory_ledger_chain_head row missing; run the seed');
+  return chainReport(chain, head);
 }

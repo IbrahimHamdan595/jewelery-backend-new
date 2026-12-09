@@ -95,39 +95,6 @@ export async function countQueries<T>(fn: () => Promise<T>): Promise<{ result: T
   }
 }
 
-/** A raw connection outside the pool holding a chain head FOR UPDATE, so the code under test waits on a real row lock. */
-export async function hold(url: string, table: 'inventory_ledger_chain_head' | 'gl_journal_chain_head'): Promise<pg.Client> {
-  const c = new pg.Client({ connectionString: url });
-  await c.connect();
-  await c.query('BEGIN');
-  await c.query(`SELECT 1 FROM ${table} WHERE id = 1 FOR UPDATE`);
-  return c;
-}
-
-/** Commits and closes a `hold`. */
-export async function release(c: pg.Client): Promise<void> {
-  await c.query('COMMIT');
-  await c.end();
-}
-
-/**
- * Backends of this database waiting on a lock while running a statement on `table`. `probe` must be an autocommit
- * connection: inside a transaction pg_stat_activity is a snapshot taken at its first read, so a new waiter never shows.
- */
-export async function waiters(probe: pg.Client, table: string): Promise<number> {
-  const { rows } = await probe.query<{ n: number }>(
-    `SELECT count(*)::int AS n FROM pg_locks l JOIN pg_stat_activity a USING (pid) WHERE NOT l.granted AND a.datname = current_database() AND a.query ILIKE $1`,
-    [`%${table}%`],
-  );
-  return rows[0]!.n;
-}
-
-/** Polls (up to ~5 s) until at least `n` backends wait on `table`, then asserts it. */
-export async function untilWaiting(probe: pg.Client, table: string, n: number): Promise<void> {
-  for (let i = 0; i < 250 && (await waiters(probe, table)) < n; i++) await new Promise((r) => setTimeout(r, 20));
-  expect(await waiters(probe, table)).toBeGreaterThanOrEqual(n);
-}
-
 type OraclePair = { debit: Dec; credit: Dec };
 type OracleAccount = Omit<TrialBalanceAccount, 'base_debit' | 'base_credit' | 'money_by_currency' | 'metal_by_karat' | 'net_base'> & {
   base: OraclePair;

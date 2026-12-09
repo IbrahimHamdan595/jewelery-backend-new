@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { startFeedStub } from '../../tools/ref/feed-stub.js';
-import { multipartBody } from '../../tools/record/contract-types.js';
+import { captureVars, fillPath, multipartBody } from '../../tools/record/contract-types.js';
 import { maskTokens, recordPhase } from '../../tools/record/record.js';
+import { replayRecording } from '../helpers/contract.js';
 
 const baseOf = (server: FastifyInstance) => `http://127.0.0.1:${(server.server.address() as { port: number }).port}`;
 
@@ -227,6 +228,59 @@ describe('recordPhase', () => {
       await server.close();
       await stub.close();
     }
+  });
+
+  // each app knows only the ids it made, as Python and Node do
+  const idServer = (prefix: string) => {
+    const app = Fastify();
+    const made = new Set<string>();
+    app.post('/things', async (_req, reply) => {
+      const id = `${prefix}-${made.size + 1}`;
+      made.add(id);
+      return reply.code(201).send({ id, lines: [{ id: `${id}-line` }] });
+    });
+    app.get('/things/:id/lines/:line', async (req, reply) => {
+      const { id, line } = req.params as { id: string; line: string };
+      return made.has(id) && line === `${id}-line` ? { id, found: true } : reply.code(404).send({ detail: 'Not Found' });
+    });
+    return app;
+  };
+
+  it("a captured id fills the next step's path on both sides", async () => {
+    const py = idServer('py');
+    await py.listen({ port: 0, host: '127.0.0.1' });
+    const root = await phaseDir([
+      { name: 'make', method: 'POST', path: '/things', body: {}, capture: { thing: 'id', line: 'lines.0.id' } },
+      { name: 'read', method: 'GET', path: '/things/{thing}/lines/{line}' },
+    ]);
+    const node = idServer('node');
+    try {
+      const rec = await recordPhase('p', baseOf(py), root);
+      expect(rec.steps[1]?.request.path).toBe('/things/{thing}/lines/{line}');
+      expect(rec.steps[1]?.response).toEqual({ status: 200, contentType: 'application/json', body: { id: 'py-1', found: true } });
+      expect(await replayRecording(node, rec)).toEqual([
+        { name: 'make', ok: true },
+        { name: 'read', ok: true },
+      ]);
+    } finally {
+      await py.close();
+      await node.close();
+    }
+  });
+
+  it('an unknown {name} throws', () => {
+    expect(() => fillPath('/x/{nope}', new Map([['other', 'a']]))).toThrow('unknown capture {nope}');
+    expect(fillPath('/x/{a}/{a}', new Map([['a', 'b/c']]))).toBe('/x/b%2Fc/b%2Fc');
+  });
+
+  it('a capture path missing from the body throws', () => {
+    const vars = new Map<string, string>();
+    captureVars({ lines: [{ id: 'l1' }] }, { line: 'lines.0.id' }, vars);
+    expect(vars.get('line')).toBe('l1');
+    for (const body of [{ detail: 'Not Found' }, { lines: [] }, 'text', null]) {
+      expect(() => captureVars(body, { line: 'lines.0.id' }, vars), JSON.stringify(body)).toThrow('capture {line}: no "lines.0.id" in the answer');
+    }
+    expect(() => captureVars({ id: { nested: 1 } }, { x: 'id' }, vars)).toThrow('capture {x}: no "id" in the answer');
   });
 
   it('an unreachable stub fails the recording with the start hint', async () => {

@@ -1,5 +1,4 @@
 import { and, eq } from 'drizzle-orm';
-import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { verifyGlChain } from '../../../src/core/gl-chain.js';
 import { postEntry, reverseEntry, SOURCE, type PostedEntry } from '../../../src/core/gl.js';
@@ -21,24 +20,20 @@ import { newId } from '../../../src/core/ids.js';
 import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import type { Tx } from '../../../src/db/client.js';
 import { glAccounts, glJournalEntries, glJournalLines, glPeriods, settings } from '../../../src/db/schema.js';
-import { ledgerRows, type Harness } from '../../helpers/app.js';
-import { accountingHarness, adminId, glState, hold, openPeriodRow, release, systemAccountId, tbOracle, untilWaiting } from '../../helpers/gl.js';
+import { holdRowLock, ledgerRows, waitForLockWaiters, type Harness } from '../../helpers/app.js';
+import { accountingHarness, adminId, glState, openPeriodRow, systemAccountId, tbOracle } from '../../helpers/gl.js';
 
 const INV_HEAD = 'inventory_ledger_chain_head'; // lockGlChain's first lock: a second posting queues here
 
 let h: Harness;
 let admin: string;
-let probe: pg.Client;
 
 beforeAll(async () => {
   h = await accountingHarness();
   admin = await adminId(h.db);
   await flag(true);
-  probe = new pg.Client({ connectionString: h.url });
-  await probe.connect();
 }, 30_000);
 afterAll(async () => {
-  await probe.end();
   await h.close();
 });
 
@@ -411,15 +406,15 @@ describe('system accounts', () => {
 
 /** Starts each call in turn once the one before it waits on the held inventory head, then releases it: the queue order is the call order. */
 async function queued<T>(calls: (() => Promise<T>)[]): Promise<T[]> {
-  const holder = await hold(h.url, INV_HEAD);
+  const holder = await holdRowLock(h.url, INV_HEAD, '1');
   const pending: Promise<T>[] = [];
   try {
     for (const call of calls) {
       pending.push(call());
-      await untilWaiting(probe, INV_HEAD, pending.length);
+      await waitForLockWaiters(h.url, pending.length, INV_HEAD);
     }
   } finally {
-    await release(holder);
+    await holder.release();
   }
   return Promise.all(pending);
 }

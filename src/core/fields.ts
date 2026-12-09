@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { DATE_SHAPE, isCalendarDate } from './daterange.js';
-import { MISSING, pydanticParams, type Wording } from './http-errors.js';
+import { HttpError, MISSING, pydanticParams, type Wording } from './http-errors.js';
 import { Dec, toScale } from './money.js';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -41,6 +41,13 @@ export const textField = z.string().refine((s) => !s.includes('\0'), {
   message: 'Value error, text must not contain NUL characters',
   params: pydanticParams('value_error'),
 });
+
+/** The member of `values` that `raw` equals exactly (Python's enum is case- and space-exact), else a 422 with `detail`. */
+export function parseChoice<T extends string>(values: readonly T[], raw: string, detail: string): T {
+  const v = values.find((x) => x === raw);
+  if (v === undefined) throw new HttpError(422, detail);
+  return v;
+}
 
 // null alone means "unchanged" for a NOT NULL column (A5); `clear` accepts null as "set to null"
 export const dropNull = (v: unknown): unknown => (v === null ? undefined : v);

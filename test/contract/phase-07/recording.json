@@ -1,0 +1,3212 @@
+{
+  "phase": "phase-07",
+  "recordedAt": "2026-12-04T12:54:07.285Z",
+  "steps": [
+    {
+      "name": "ledger-without-session",
+      "request": {
+        "name": "ledger-without-session",
+        "method": "GET",
+        "path": "/api/ledger",
+        "cookies": "none"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "login-cashier",
+      "request": {
+        "name": "login-cashier",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.40"
+        },
+        "body": {
+          "email": "cashier@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_cashier_000000000000000000001",
+            "email": "cashier@example.com",
+            "name": "Cashier",
+            "role": "CASHIER",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ledger-as-cashier",
+      "request": {
+        "name": "ledger-as-cashier",
+        "method": "GET",
+        "path": "/api/ledger"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "adjust-as-cashier",
+      "request": {
+        "name": "adjust-as-cashier",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "delta": "-1.000",
+          "reason": "LOSS",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "stock-takes-as-cashier",
+      "request": {
+        "name": "stock-takes-as-cashier",
+        "method": "GET",
+        "path": "/api/stock-takes"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "reconcile-as-cashier",
+      "request": {
+        "name": "reconcile-as-cashier",
+        "method": "GET",
+        "path": "/api/inventory/reconcile-units"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "zakat-as-cashier",
+      "request": {
+        "name": "zakat-as-cashier",
+        "method": "GET",
+        "path": "/api/zakat"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "login-admin",
+      "request": {
+        "name": "login-admin",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.41"
+        },
+        "body": {
+          "email": "owner@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_admin_0000000000000000000001",
+            "email": "owner@example.com",
+            "name": "Store Owner",
+            "role": "ADMIN",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ledger-empty",
+      "request": {
+        "name": "ledger-empty",
+        "method": "GET",
+        "path": "/api/ledger"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [],
+          "total": 0,
+          "page": 1,
+          "page_size": 50
+        }
+      }
+    },
+    {
+      "name": "ledger-verify-empty",
+      "request": {
+        "name": "ledger-verify-empty",
+        "method": "GET",
+        "path": "/api/ledger/verify"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "status": "empty",
+          "total_rows": 0,
+          "first_break": null,
+          "head_row_count": 0,
+          "head_latest_hash": "GENESIS",
+          "computed_latest_hash": "GENESIS",
+          "head_matches": true
+        }
+      }
+    },
+    {
+      "name": "ledger-page-size-too-big",
+      "request": {
+        "name": "ledger-page-size-too-big",
+        "method": "GET",
+        "path": "/api/ledger?page_size=500"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "less_than_equal",
+              "loc": [
+                "query",
+                "page_size"
+              ],
+              "msg": "Input should be less than or equal to 200",
+              "input": "500",
+              "ctx": {
+                "le": 200
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ledger-bad-since",
+      "request": {
+        "name": "ledger-bad-since",
+        "method": "GET",
+        "path": "/api/ledger?since=yesterday"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "datetime_from_date_parsing",
+              "loc": [
+                "query",
+                "since"
+              ],
+              "msg": "Input should be a valid datetime or date, input is too short",
+              "input": "yesterday",
+              "ctx": {
+                "error": "input is too short"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "zakat-live",
+      "request": {
+        "name": "zakat-live",
+        "method": "GET",
+        "path": "/api/zakat"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "holdings": {
+            "by_karat": [
+              {
+                "karat": "K18",
+                "grams_by_source": {
+                  "products": "25.200",
+                  "coins": "0.000",
+                  "ounces": "0.000",
+                  "lots": "0.000"
+                },
+                "total_weight_grams": "25.200",
+                "au_grams": "18.900"
+              },
+              {
+                "karat": "K21",
+                "grams_by_source": {
+                  "products": "0.000",
+                  "coins": "32.000",
+                  "ounces": "0.000",
+                  "lots": "83.000"
+                },
+                "total_weight_grams": "115.000",
+                "au_grams": "100.625"
+              },
+              {
+                "karat": "K22",
+                "grams_by_source": {
+                  "products": "0.000",
+                  "coins": "24.000",
+                  "ounces": "0.000",
+                  "lots": "0.000"
+                },
+                "total_weight_grams": "24.000",
+                "au_grams": "22.008"
+              },
+              {
+                "karat": "K24",
+                "grams_by_source": {
+                  "products": "10.000",
+                  "coins": "0.000",
+                  "ounces": "108.863",
+                  "lots": "0.000"
+                },
+                "total_weight_grams": "118.863",
+                "au_grams": "118.744"
+              }
+            ],
+            "total_au_grams": "260.277"
+          },
+          "gold_rate_24k": "100.0",
+          "gold_rate_source": "override",
+          "gold_rate_is_stale": false,
+          "gold_rate_fetched_at": "2026-01-01T00:00:00Z",
+          "nisab_grams": "85.000",
+          "meets_nisab": true,
+          "total_au_value_usd": "26027.70",
+          "zakat_au_grams": "6.507",
+          "zakat_value_usd": "650.70"
+        }
+      }
+    },
+    {
+      "name": "zakat-snapshot",
+      "request": {
+        "name": "zakat-snapshot",
+        "method": "POST",
+        "path": "/api/zakat/snapshots",
+        "body": {
+          "assessment_date": "2026-11-30",
+          "notes": "Contract snapshot"
+        },
+        "capture": {
+          "snap": "id"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "0e82d50491f147f0be14f6613eb10b7d",
+          "taken_at": "2026-12-04T12:54:06.706174Z",
+          "assessment_date": "2026-11-30",
+          "taken_by_user_id": "ref_admin_0000000000000000000001",
+          "notes": "Contract snapshot",
+          "gold_rate_24k_usd_per_gram": "100.00",
+          "gold_rate_source": "override",
+          "nisab_grams_used": "85.000",
+          "total_au_grams": "260.277",
+          "total_au_value_usd": "26027.70",
+          "zakat_au_grams": "6.507",
+          "zakat_value_usd": "650.70",
+          "meets_nisab": true,
+          "breakdown_by_karat": {
+            "K18": {
+              "products": "25.200",
+              "coins": "0.000",
+              "ounces": "0.000",
+              "lots": "0.000",
+              "total_weight_grams": "25.200",
+              "au_grams": "18.900"
+            },
+            "K21": {
+              "products": "0.000",
+              "coins": "32.000",
+              "ounces": "0.000",
+              "lots": "83.000",
+              "total_weight_grams": "115.000",
+              "au_grams": "100.625"
+            },
+            "K22": {
+              "products": "0.000",
+              "coins": "24.000",
+              "ounces": "0.000",
+              "lots": "0.000",
+              "total_weight_grams": "24.000",
+              "au_grams": "22.008"
+            },
+            "K24": {
+              "products": "10.000",
+              "coins": "0.000",
+              "ounces": "108.863",
+              "lots": "0.000",
+              "total_weight_grams": "118.863",
+              "au_grams": "118.744"
+            }
+          },
+          "integrity_hash": "6fe4b183a2be41474d5d21adbd0de9350b442a8739fcfe852959e5f3765d6814",
+          "integrity_ok": false
+        }
+      }
+    },
+    {
+      "name": "zakat-snapshot-get",
+      "request": {
+        "name": "zakat-snapshot-get",
+        "method": "GET",
+        "path": "/api/zakat/snapshots/{snap}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "0e82d50491f147f0be14f6613eb10b7d",
+          "taken_at": "2026-12-04T12:54:06.706174Z",
+          "assessment_date": "2026-11-30",
+          "taken_by_user_id": "ref_admin_0000000000000000000001",
+          "notes": "Contract snapshot",
+          "gold_rate_24k_usd_per_gram": "100.00",
+          "gold_rate_source": "override",
+          "nisab_grams_used": "85.000",
+          "total_au_grams": "260.277",
+          "total_au_value_usd": "26027.70",
+          "zakat_au_grams": "6.507",
+          "zakat_value_usd": "650.70",
+          "meets_nisab": true,
+          "breakdown_by_karat": {
+            "K18": {
+              "products": "25.200",
+              "coins": "0.000",
+              "ounces": "0.000",
+              "lots": "0.000",
+              "total_weight_grams": "25.200",
+              "au_grams": "18.900"
+            },
+            "K21": {
+              "products": "0.000",
+              "coins": "32.000",
+              "ounces": "0.000",
+              "lots": "83.000",
+              "total_weight_grams": "115.000",
+              "au_grams": "100.625"
+            },
+            "K22": {
+              "products": "0.000",
+              "coins": "24.000",
+              "ounces": "0.000",
+              "lots": "0.000",
+              "total_weight_grams": "24.000",
+              "au_grams": "22.008"
+            },
+            "K24": {
+              "products": "10.000",
+              "coins": "0.000",
+              "ounces": "108.863",
+              "lots": "0.000",
+              "total_weight_grams": "118.863",
+              "au_grams": "118.744"
+            }
+          },
+          "integrity_hash": "6fe4b183a2be41474d5d21adbd0de9350b442a8739fcfe852959e5f3765d6814",
+          "integrity_ok": false
+        }
+      }
+    },
+    {
+      "name": "zakat-snapshots",
+      "request": {
+        "name": "zakat-snapshots",
+        "method": "GET",
+        "path": "/api/zakat/snapshots?page_size=200"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "0e82d50491f147f0be14f6613eb10b7d",
+              "taken_at": "2026-12-04T12:54:06.706174Z",
+              "assessment_date": "2026-11-30",
+              "taken_by_user_id": "ref_admin_0000000000000000000001",
+              "notes": "Contract snapshot",
+              "gold_rate_24k_usd_per_gram": "100.00",
+              "gold_rate_source": "override",
+              "nisab_grams_used": "85.000",
+              "total_au_grams": "260.277",
+              "total_au_value_usd": "26027.70",
+              "zakat_au_grams": "6.507",
+              "zakat_value_usd": "650.70",
+              "meets_nisab": true,
+              "breakdown_by_karat": {
+                "K18": {
+                  "products": "25.200",
+                  "coins": "0.000",
+                  "ounces": "0.000",
+                  "lots": "0.000",
+                  "total_weight_grams": "25.200",
+                  "au_grams": "18.900"
+                },
+                "K21": {
+                  "products": "0.000",
+                  "coins": "32.000",
+                  "ounces": "0.000",
+                  "lots": "83.000",
+                  "total_weight_grams": "115.000",
+                  "au_grams": "100.625"
+                },
+                "K22": {
+                  "products": "0.000",
+                  "coins": "24.000",
+                  "ounces": "0.000",
+                  "lots": "0.000",
+                  "total_weight_grams": "24.000",
+                  "au_grams": "22.008"
+                },
+                "K24": {
+                  "products": "10.000",
+                  "coins": "0.000",
+                  "ounces": "108.863",
+                  "lots": "0.000",
+                  "total_weight_grams": "118.863",
+                  "au_grams": "118.744"
+                }
+              },
+              "integrity_hash": "6fe4b183a2be41474d5d21adbd0de9350b442a8739fcfe852959e5f3765d6814",
+              "integrity_ok": false
+            }
+          ],
+          "total": 1
+        }
+      }
+    },
+    {
+      "name": "zakat-snapshots-from",
+      "request": {
+        "name": "zakat-snapshots-from",
+        "method": "GET",
+        "path": "/api/zakat/snapshots?from_date=2026-12-01"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [],
+          "total": 0
+        }
+      }
+    },
+    {
+      "name": "zakat-snapshots-bad-date",
+      "request": {
+        "name": "zakat-snapshots-bad-date",
+        "method": "GET",
+        "path": "/api/zakat/snapshots?to_date=2026-02-30"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "date_from_datetime_parsing",
+              "loc": [
+                "query",
+                "to_date"
+              ],
+              "msg": "Input should be a valid date or datetime, day value is outside expected range",
+              "input": "2026-02-30",
+              "ctx": {
+                "error": "day value is outside expected range"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "zakat-snapshot-bad-month",
+      "request": {
+        "name": "zakat-snapshot-bad-month",
+        "method": "POST",
+        "path": "/api/zakat/snapshots",
+        "body": {
+          "assessment_date": "2026-13-01"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "date_from_datetime_parsing",
+              "loc": [
+                "body",
+                "assessment_date"
+              ],
+              "msg": "Input should be a valid date or datetime, month value is outside expected range of 1-12",
+              "input": "2026-13-01",
+              "ctx": {
+                "error": "month value is outside expected range of 1-12"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "zakat-snapshot-year-zero",
+      "request": {
+        "name": "zakat-snapshot-year-zero",
+        "method": "POST",
+        "path": "/api/zakat/snapshots",
+        "body": {
+          "assessment_date": "0000-06-01"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "date_parsing",
+              "loc": [
+                "body",
+                "assessment_date"
+              ],
+              "msg": "Input should be a valid date in the format YYYY-MM-DD, year 0 is out of range",
+              "input": "0000-06-01",
+              "ctx": {
+                "error": "year 0 is out of range"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "zakat-snapshot-missing-date",
+      "request": {
+        "name": "zakat-snapshot-missing-date",
+        "method": "POST",
+        "path": "/api/zakat/snapshots",
+        "body": {
+          "notes": null
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "assessment_date"
+              ],
+              "msg": "Field required",
+              "input": {
+                "notes": null
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "zakat-snapshot-unknown",
+      "request": {
+        "name": "zakat-snapshot-unknown",
+        "method": "GET",
+        "path": "/api/zakat/snapshots/no-such-snapshot"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Snapshot not found"
+        }
+      }
+    },
+    {
+      "name": "reconcile",
+      "request": {
+        "name": "reconcile",
+        "method": "GET",
+        "path": "/api/inventory/reconcile"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "supplier_balance_drifts": [
+            {
+              "supplier_id": "ref_sup_gold",
+              "unit": "GOLD",
+              "karat": "K21",
+              "stored": "25.000",
+              "computed": "20.000",
+              "drift": "5.000",
+              "supplier_name": "Contract Gold Supplier"
+            },
+            {
+              "supplier_id": "ref_sup_orphan",
+              "unit": "CASH",
+              "karat": null,
+              "stored": "12.500",
+              "computed": "0",
+              "drift": "12.500",
+              "supplier_name": "Contract Orphan Supplier"
+            }
+          ],
+          "drift_count": 2,
+          "discord_alerted": false
+        }
+      }
+    },
+    {
+      "name": "reconcile-alert",
+      "request": {
+        "name": "reconcile-alert",
+        "method": "GET",
+        "path": "/api/inventory/reconcile?alert=true"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "supplier_balance_drifts": [
+            {
+              "supplier_id": "ref_sup_gold",
+              "unit": "GOLD",
+              "karat": "K21",
+              "stored": "25.000",
+              "computed": "20.000",
+              "drift": "5.000",
+              "supplier_name": "Contract Gold Supplier"
+            },
+            {
+              "supplier_id": "ref_sup_orphan",
+              "unit": "CASH",
+              "karat": null,
+              "stored": "12.500",
+              "computed": "0",
+              "drift": "12.500",
+              "supplier_name": "Contract Orphan Supplier"
+            }
+          ],
+          "drift_count": 2,
+          "discord_alerted": true
+        }
+      }
+    },
+    {
+      "name": "reconcile-units",
+      "request": {
+        "name": "reconcile-units",
+        "method": "GET",
+        "path": "/api/inventory/reconcile-units"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "unit_drifts": [
+            {
+              "kind": "COIN",
+              "id": "ref_coin_lira",
+              "code": "REF-COIN-LIRA",
+              "name_en": "Gold Lira",
+              "stored": 3,
+              "computed": 0,
+              "drift": 3
+            },
+            {
+              "kind": "COIN",
+              "id": "ref_coin_half",
+              "code": "REF-COIN-HALF",
+              "name_en": "Half Lira",
+              "stored": 8,
+              "computed": 10,
+              "drift": -2
+            },
+            {
+              "kind": "OUNCE",
+              "id": "ref_oz_bar",
+              "code": "REF-OZ-1",
+              "name_en": "1 oz Bar",
+              "stored": 1,
+              "computed": 0,
+              "drift": 1
+            },
+            {
+              "kind": "OUNCE",
+              "id": "ref_oz_half",
+              "code": "REF-OZ-HALF",
+              "name_en": "Half oz Bar",
+              "stored": 5,
+              "computed": 3,
+              "drift": 2
+            }
+          ],
+          "drift_count": 4,
+          "discord_alerted": false
+        }
+      }
+    },
+    {
+      "name": "reconcile-units-bad-alert",
+      "request": {
+        "name": "reconcile-units-bad-alert",
+        "method": "GET",
+        "path": "/api/inventory/reconcile-units?alert=maybe"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "bool_parsing",
+              "loc": [
+                "query",
+                "alert"
+              ],
+              "msg": "Input should be a valid boolean, unable to interpret input",
+              "input": "maybe"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "adjust-lot-loss",
+      "request": {
+        "name": "adjust-lot-loss",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "delta": "-2.500",
+          "reason": "LOSS",
+          "notes": "Contract loss"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "4b9729dc0a9845ef8f7db332f807faab",
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "delta": "-2.500",
+          "reason": "LOSS",
+          "notes": "Contract loss",
+          "occurred_at": "2026-12-04T12:54:06.864475Z",
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "created_at": "2026-12-04T12:54:06.864475Z"
+        }
+      }
+    },
+    {
+      "name": "adjust-lot-gain",
+      "request": {
+        "name": "adjust-lot-gain",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "delta": "1.250",
+          "reason": "CORRECTION",
+          "notes": "Contract recount"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "8a577f248ab94917a9f0f7a54dc5db08",
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "delta": "1.250",
+          "reason": "CORRECTION",
+          "notes": "Contract recount",
+          "occurred_at": "2026-12-04T12:54:06.896229Z",
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "created_at": "2026-12-04T12:54:06.896229Z"
+        }
+      }
+    },
+    {
+      "name": "adjust-lot-below-zero",
+      "request": {
+        "name": "adjust-lot-below-zero",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "delta": "-500.000",
+          "reason": "LOSS",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Adjustment would push lot remaining below zero: current 78.750, delta -500.000"
+        }
+      }
+    },
+    {
+      "name": "adjust-lot-unknown",
+      "request": {
+        "name": "adjust-lot-unknown",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "LOT",
+          "target_id": "no-such-lot",
+          "delta": "-1.000",
+          "reason": "LOSS",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Lot no-such-lot not found"
+        }
+      }
+    },
+    {
+      "name": "adjust-coin-add",
+      "request": {
+        "name": "adjust-coin-add",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "COIN_STOCK",
+          "target_id": "ref_coin_lira",
+          "delta": "2",
+          "reason": "CORRECTION",
+          "notes": "Found two"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "77ffb267c5d740e18204f4bb9b22ced2",
+          "target_type": "COIN_STOCK",
+          "target_id": "ref_coin_lira",
+          "delta": "2.000",
+          "reason": "CORRECTION",
+          "notes": "Found two",
+          "occurred_at": "2026-12-04T12:54:06.913741Z",
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "created_at": "2026-12-04T12:54:06.913741Z"
+        }
+      }
+    },
+    {
+      "name": "adjust-coin-fraction",
+      "request": {
+        "name": "adjust-coin-fraction",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "COIN_STOCK",
+          "target_id": "ref_coin_lira",
+          "delta": "1.5",
+          "reason": "CORRECTION",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "delta must be an integer for COIN_STOCK / OUNCE_STOCK adjustments"
+        }
+      }
+    },
+    {
+      "name": "adjust-coin-below-zero",
+      "request": {
+        "name": "adjust-coin-below-zero",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "COIN_STOCK",
+          "target_id": "ref_coin_lira",
+          "delta": "-50",
+          "reason": "LOSS",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Adjustment would push on_hand_qty below zero: current 5, delta -50"
+        }
+      }
+    },
+    {
+      "name": "adjust-ounce-remove",
+      "request": {
+        "name": "adjust-ounce-remove",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "OUNCE_STOCK",
+          "target_id": "ref_oz_bar",
+          "delta": "-1",
+          "reason": "THEFT",
+          "notes": "Missing bar"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "0401d1747d01468c96e2b822c8253e16",
+          "target_type": "OUNCE_STOCK",
+          "target_id": "ref_oz_bar",
+          "delta": "-1.000",
+          "reason": "THEFT",
+          "notes": "Missing bar",
+          "occurred_at": "2026-12-04T12:54:06.932991Z",
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "created_at": "2026-12-04T12:54:06.932991Z"
+        }
+      }
+    },
+    {
+      "name": "adjust-ounce-unknown",
+      "request": {
+        "name": "adjust-ounce-unknown",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "OUNCE_STOCK",
+          "target_id": "no-such-bar",
+          "delta": "1",
+          "reason": "CORRECTION",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "ounce_type no-such-bar not found"
+        }
+      }
+    },
+    {
+      "name": "adjust-product-unknown",
+      "request": {
+        "name": "adjust-product-unknown",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "PRODUCT",
+          "target_id": "no-such-product",
+          "delta": "-1",
+          "reason": "THEFT",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Product no-such-product not found"
+        }
+      }
+    },
+    {
+      "name": "adjust-bad-target",
+      "request": {
+        "name": "adjust-bad-target",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "SHELF",
+          "target_id": "ref_lot_seed",
+          "delta": "1",
+          "reason": "LOSS",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid target_type 'SHELF'"
+        }
+      }
+    },
+    {
+      "name": "adjust-bad-reason",
+      "request": {
+        "name": "adjust-bad-reason",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "delta": "1",
+          "reason": "LOST",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid reason 'LOST'"
+        }
+      }
+    },
+    {
+      "name": "adjust-zero",
+      "request": {
+        "name": "adjust-zero",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "delta": "0",
+          "reason": "LOSS",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "delta must be non-zero"
+        }
+      }
+    },
+    {
+      "name": "adjust-empty-notes",
+      "request": {
+        "name": "adjust-empty-notes",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "delta": "1",
+          "reason": "LOSS",
+          "notes": ""
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "string_too_short",
+              "loc": [
+                "body",
+                "notes"
+              ],
+              "msg": "String should have at least 1 character",
+              "input": "",
+              "ctx": {
+                "min_length": 1
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "adjust-missing-delta",
+      "request": {
+        "name": "adjust-missing-delta",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "reason": "LOSS",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "delta"
+              ],
+              "msg": "Field required",
+              "input": {
+                "target_type": "LOT",
+                "target_id": "ref_lot_seed",
+                "reason": "LOSS",
+                "notes": "x"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "adjust-delta-text",
+      "request": {
+        "name": "adjust-delta-text",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "delta": "abc",
+          "reason": "LOSS",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "decimal_parsing",
+              "loc": [
+                "body",
+                "delta"
+              ],
+              "msg": "Input should be a valid decimal",
+              "input": "abc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "adjustments-list",
+      "request": {
+        "name": "adjustments-list",
+        "method": "GET",
+        "path": "/api/adjustments"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "id": "0401d1747d01468c96e2b822c8253e16",
+            "target_type": "OUNCE_STOCK",
+            "target_id": "ref_oz_bar",
+            "delta": "-1.000",
+            "reason": "THEFT",
+            "notes": "Missing bar",
+            "occurred_at": "2026-12-04T12:54:06.932991Z",
+            "actor_user_id": "ref_admin_0000000000000000000001",
+            "created_at": "2026-12-04T12:54:06.932991Z"
+          },
+          {
+            "id": "77ffb267c5d740e18204f4bb9b22ced2",
+            "target_type": "COIN_STOCK",
+            "target_id": "ref_coin_lira",
+            "delta": "2.000",
+            "reason": "CORRECTION",
+            "notes": "Found two",
+            "occurred_at": "2026-12-04T12:54:06.913741Z",
+            "actor_user_id": "ref_admin_0000000000000000000001",
+            "created_at": "2026-12-04T12:54:06.913741Z"
+          },
+          {
+            "id": "8a577f248ab94917a9f0f7a54dc5db08",
+            "target_type": "LOT",
+            "target_id": "ref_lot_seed",
+            "delta": "1.250",
+            "reason": "CORRECTION",
+            "notes": "Contract recount",
+            "occurred_at": "2026-12-04T12:54:06.896229Z",
+            "actor_user_id": "ref_admin_0000000000000000000001",
+            "created_at": "2026-12-04T12:54:06.896229Z"
+          },
+          {
+            "id": "4b9729dc0a9845ef8f7db332f807faab",
+            "target_type": "LOT",
+            "target_id": "ref_lot_seed",
+            "delta": "-2.500",
+            "reason": "LOSS",
+            "notes": "Contract loss",
+            "occurred_at": "2026-12-04T12:54:06.864475Z",
+            "actor_user_id": "ref_admin_0000000000000000000001",
+            "created_at": "2026-12-04T12:54:06.864475Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "adjustments-list-lot",
+      "request": {
+        "name": "adjustments-list-lot",
+        "method": "GET",
+        "path": "/api/adjustments?target_type=LOT"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": [
+          {
+            "id": "8a577f248ab94917a9f0f7a54dc5db08",
+            "target_type": "LOT",
+            "target_id": "ref_lot_seed",
+            "delta": "1.250",
+            "reason": "CORRECTION",
+            "notes": "Contract recount",
+            "occurred_at": "2026-12-04T12:54:06.896229Z",
+            "actor_user_id": "ref_admin_0000000000000000000001",
+            "created_at": "2026-12-04T12:54:06.896229Z"
+          },
+          {
+            "id": "4b9729dc0a9845ef8f7db332f807faab",
+            "target_type": "LOT",
+            "target_id": "ref_lot_seed",
+            "delta": "-2.500",
+            "reason": "LOSS",
+            "notes": "Contract loss",
+            "occurred_at": "2026-12-04T12:54:06.864475Z",
+            "actor_user_id": "ref_admin_0000000000000000000001",
+            "created_at": "2026-12-04T12:54:06.864475Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "adjustments-list-bad-type",
+      "request": {
+        "name": "adjustments-list-bad-type",
+        "method": "GET",
+        "path": "/api/adjustments?target_type=SHELF"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid target_type 'SHELF'"
+        }
+      }
+    },
+    {
+      "name": "ledger-list",
+      "request": {
+        "name": "ledger-list",
+        "method": "GET",
+        "path": "/api/ledger"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ad44038910ac486cbeec2fc4979224ac",
+              "event_type": "OUNCE_STOCK_ADJUSTED",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:06.936725Z",
+              "ref_type": "ounce_type",
+              "ref_id": "ref_oz_bar",
+              "payload": {
+                "adjustment_id": "0401d1747d01468c96e2b822c8253e16",
+                "delta_qty": -1,
+                "reason": "THEFT",
+                "notes": "Missing bar",
+                "qty_before": 1,
+                "qty_after": 0
+              },
+              "created_at": "2026-12-04T12:54:06.932991Z"
+            },
+            {
+              "id": "a0f600d69e6f4bc0b8813bff94307e7b",
+              "event_type": "COIN_STOCK_ADJUSTED",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:06.918236Z",
+              "ref_type": "coin_type",
+              "ref_id": "ref_coin_lira",
+              "payload": {
+                "adjustment_id": "77ffb267c5d740e18204f4bb9b22ced2",
+                "delta_qty": 2,
+                "reason": "CORRECTION",
+                "notes": "Found two",
+                "qty_before": 3,
+                "qty_after": 5
+              },
+              "created_at": "2026-12-04T12:54:06.913741Z"
+            },
+            {
+              "id": "a39a90b28f634454a77120a1287965ab",
+              "event_type": "MANUAL_ADJUSTMENT",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:06.898771Z",
+              "ref_type": "gold_lot",
+              "ref_id": "ref_lot_seed",
+              "payload": {
+                "adjustment_id": "8a577f248ab94917a9f0f7a54dc5db08",
+                "delta_grams": "1.250",
+                "reason": "CORRECTION",
+                "notes": "Contract recount",
+                "remaining_before": "77.500",
+                "remaining_after": "78.750",
+                "is_depleted_after": false
+              },
+              "created_at": "2026-12-04T12:54:06.896229Z"
+            },
+            {
+              "id": "44f7dcffd802435a93fe2e384e1c6f2d",
+              "event_type": "MANUAL_ADJUSTMENT",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:06.878915Z",
+              "ref_type": "gold_lot",
+              "ref_id": "ref_lot_seed",
+              "payload": {
+                "adjustment_id": "4b9729dc0a9845ef8f7db332f807faab",
+                "delta_grams": "-2.500",
+                "reason": "LOSS",
+                "notes": "Contract loss",
+                "remaining_before": "80.000",
+                "remaining_after": "77.500",
+                "is_depleted_after": false
+              },
+              "created_at": "2026-12-04T12:54:06.864475Z"
+            },
+            {
+              "id": "628d84dd6dd248e09f0aa79c14ebe098",
+              "event_type": "ZAKAT_SNAPSHOT_CREATED",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:06.734363Z",
+              "ref_type": "zakat_snapshot",
+              "ref_id": "0e82d50491f147f0be14f6613eb10b7d",
+              "payload": {
+                "assessment_date": "2026-11-30",
+                "total_au_grams": "260.277",
+                "zakat_au_grams": "6.507",
+                "zakat_value_usd": "650.70",
+                "gold_rate_24k": "100.0",
+                "gold_rate_source": "override",
+                "integrity_hash": "6fe4b183a2be41474d5d21adbd0de9350b442a8739fcfe852959e5f3765d6814"
+              },
+              "created_at": "2026-12-04T12:54:06.706174Z"
+            }
+          ],
+          "total": 5,
+          "page": 1,
+          "page_size": 50
+        }
+      }
+    },
+    {
+      "name": "ledger-list-page-2",
+      "request": {
+        "name": "ledger-list-page-2",
+        "method": "GET",
+        "path": "/api/ledger?page=2&page_size=2"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "a39a90b28f634454a77120a1287965ab",
+              "event_type": "MANUAL_ADJUSTMENT",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:06.898771Z",
+              "ref_type": "gold_lot",
+              "ref_id": "ref_lot_seed",
+              "payload": {
+                "adjustment_id": "8a577f248ab94917a9f0f7a54dc5db08",
+                "delta_grams": "1.250",
+                "reason": "CORRECTION",
+                "notes": "Contract recount",
+                "remaining_before": "77.500",
+                "remaining_after": "78.750",
+                "is_depleted_after": false
+              },
+              "created_at": "2026-12-04T12:54:06.896229Z"
+            },
+            {
+              "id": "44f7dcffd802435a93fe2e384e1c6f2d",
+              "event_type": "MANUAL_ADJUSTMENT",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:06.878915Z",
+              "ref_type": "gold_lot",
+              "ref_id": "ref_lot_seed",
+              "payload": {
+                "adjustment_id": "4b9729dc0a9845ef8f7db332f807faab",
+                "delta_grams": "-2.500",
+                "reason": "LOSS",
+                "notes": "Contract loss",
+                "remaining_before": "80.000",
+                "remaining_after": "77.500",
+                "is_depleted_after": false
+              },
+              "created_at": "2026-12-04T12:54:06.864475Z"
+            }
+          ],
+          "total": 5,
+          "page": 2,
+          "page_size": 2
+        }
+      }
+    },
+    {
+      "name": "ledger-list-lot",
+      "request": {
+        "name": "ledger-list-lot",
+        "method": "GET",
+        "path": "/api/ledger?event_type=MANUAL_ADJUSTMENT"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "a39a90b28f634454a77120a1287965ab",
+              "event_type": "MANUAL_ADJUSTMENT",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:06.898771Z",
+              "ref_type": "gold_lot",
+              "ref_id": "ref_lot_seed",
+              "payload": {
+                "adjustment_id": "8a577f248ab94917a9f0f7a54dc5db08",
+                "delta_grams": "1.250",
+                "reason": "CORRECTION",
+                "notes": "Contract recount",
+                "remaining_before": "77.500",
+                "remaining_after": "78.750",
+                "is_depleted_after": false
+              },
+              "created_at": "2026-12-04T12:54:06.896229Z"
+            },
+            {
+              "id": "44f7dcffd802435a93fe2e384e1c6f2d",
+              "event_type": "MANUAL_ADJUSTMENT",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:06.878915Z",
+              "ref_type": "gold_lot",
+              "ref_id": "ref_lot_seed",
+              "payload": {
+                "adjustment_id": "4b9729dc0a9845ef8f7db332f807faab",
+                "delta_grams": "-2.500",
+                "reason": "LOSS",
+                "notes": "Contract loss",
+                "remaining_before": "80.000",
+                "remaining_after": "77.500",
+                "is_depleted_after": false
+              },
+              "created_at": "2026-12-04T12:54:06.864475Z"
+            }
+          ],
+          "total": 2,
+          "page": 1,
+          "page_size": 50
+        }
+      }
+    },
+    {
+      "name": "ledger-verify",
+      "request": {
+        "name": "ledger-verify",
+        "method": "GET",
+        "path": "/api/ledger/verify"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "status": "intact",
+          "total_rows": 5,
+          "first_break": null,
+          "head_row_count": 5,
+          "head_latest_hash": "1444bb9dfe1f38e7a1763fb7a5e8a8c499b82c733ae84e7ebffbc216407057bd",
+          "computed_latest_hash": "1444bb9dfe1f38e7a1763fb7a5e8a8c499b82c733ae84e7ebffbc216407057bd",
+          "head_matches": true
+        }
+      }
+    },
+    {
+      "name": "take-create",
+      "request": {
+        "name": "take-create",
+        "method": "POST",
+        "path": "/api/stock-takes",
+        "body": {
+          "notes": null
+        },
+        "capture": {
+          "take1": "id"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+          "started_at": "2026-12-04T12:54:06.984090Z",
+          "started_by_user_id": "ref_admin_0000000000000000000001",
+          "submitted_at": null,
+          "closed_at": null,
+          "status": "DRAFT",
+          "notes": null,
+          "lines": []
+        }
+      }
+    },
+    {
+      "name": "take-list",
+      "request": {
+        "name": "take-list",
+        "method": "GET",
+        "path": "/api/stock-takes?page_size=50"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+              "started_at": "2026-12-04T12:54:06.984090Z",
+              "started_by_user_id": "ref_admin_0000000000000000000001",
+              "submitted_at": null,
+              "closed_at": null,
+              "status": "DRAFT",
+              "notes": null,
+              "line_count": 0,
+              "variance_line_count": 0,
+              "approved_count": 0,
+              "rejected_count": 0
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "page_size": 50
+        }
+      }
+    },
+    {
+      "name": "take-list-bad-status",
+      "request": {
+        "name": "take-list-bad-status",
+        "method": "GET",
+        "path": "/api/stock-takes?status=OPEN"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid status 'OPEN'"
+        }
+      }
+    },
+    {
+      "name": "take-get",
+      "request": {
+        "name": "take-get",
+        "method": "GET",
+        "path": "/api/stock-takes/{take1}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+          "started_at": "2026-12-04T12:54:06.984090Z",
+          "started_by_user_id": "ref_admin_0000000000000000000001",
+          "submitted_at": null,
+          "closed_at": null,
+          "status": "DRAFT",
+          "notes": null,
+          "lines": []
+        }
+      }
+    },
+    {
+      "name": "take-get-unknown",
+      "request": {
+        "name": "take-get-unknown",
+        "method": "GET",
+        "path": "/api/stock-takes/no-such-take"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Stock-take no-such-take not found"
+        }
+      }
+    },
+    {
+      "name": "line-add-coin",
+      "request": {
+        "name": "line-add-coin",
+        "method": "POST",
+        "path": "/api/stock-takes/{take1}/lines",
+        "body": {
+          "ref_type": "COIN_STOCK",
+          "ref_id": "ref_coin_lira",
+          "counted_qty": 4
+        },
+        "capture": {
+          "line1": "id"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "07a3cc196060487eb3b0d6be4ab8f0e1",
+          "stock_take_id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+          "ref_type": "COIN_STOCK",
+          "ref_id": "ref_coin_lira",
+          "counted_qty": 4,
+          "expected_qty_at_submit": null,
+          "variance": null,
+          "resolution": "PENDING",
+          "rejection_reason": null,
+          "adjustment_id": null,
+          "resolved_at": null,
+          "resolved_by_user_id": null,
+          "created_at": "2026-12-04T12:54:07.032091Z"
+        }
+      }
+    },
+    {
+      "name": "line-add-ounce",
+      "request": {
+        "name": "line-add-ounce",
+        "method": "POST",
+        "path": "/api/stock-takes/{take1}/lines",
+        "body": {
+          "ref_type": "OUNCE_STOCK",
+          "ref_id": "ref_oz_bar",
+          "counted_qty": 0
+        },
+        "capture": {
+          "line2": "id"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "e2edbbd9d4f949549fda5c6e7a5a5eca",
+          "stock_take_id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+          "ref_type": "OUNCE_STOCK",
+          "ref_id": "ref_oz_bar",
+          "counted_qty": 0,
+          "expected_qty_at_submit": null,
+          "variance": null,
+          "resolution": "PENDING",
+          "rejection_reason": null,
+          "adjustment_id": null,
+          "resolved_at": null,
+          "resolved_by_user_id": null,
+          "created_at": "2026-12-04T12:54:07.039353Z"
+        }
+      }
+    },
+    {
+      "name": "line-add-duplicate",
+      "request": {
+        "name": "line-add-duplicate",
+        "method": "POST",
+        "path": "/api/stock-takes/{take1}/lines",
+        "body": {
+          "ref_type": "COIN_STOCK",
+          "ref_id": "ref_coin_lira",
+          "counted_qty": 1
+        }
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "A line for (COIN_STOCK, ref_coin_lira) already exists in this stock-take."
+        }
+      }
+    },
+    {
+      "name": "line-add-bad-ref-type",
+      "request": {
+        "name": "line-add-bad-ref-type",
+        "method": "POST",
+        "path": "/api/stock-takes/{take1}/lines",
+        "body": {
+          "ref_type": "PRODUCT",
+          "ref_id": "ref_prod_chain",
+          "counted_qty": 1
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invalid ref_type 'PRODUCT'; expected COIN_STOCK or OUNCE_STOCK"
+        }
+      }
+    },
+    {
+      "name": "line-add-unknown-ref",
+      "request": {
+        "name": "line-add-unknown-ref",
+        "method": "POST",
+        "path": "/api/stock-takes/{take1}/lines",
+        "body": {
+          "ref_type": "COIN_STOCK",
+          "ref_id": "no-such-coin",
+          "counted_qty": 1
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "COIN_STOCK no-such-coin not found at submit time"
+        }
+      }
+    },
+    {
+      "name": "line-add-negative",
+      "request": {
+        "name": "line-add-negative",
+        "method": "POST",
+        "path": "/api/stock-takes/{take1}/lines",
+        "body": {
+          "ref_type": "COIN_STOCK",
+          "ref_id": "ref_coin_half",
+          "counted_qty": -1
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "greater_than_equal",
+              "loc": [
+                "body",
+                "counted_qty"
+              ],
+              "msg": "Input should be greater than or equal to 0",
+              "input": -1,
+              "ctx": {
+                "ge": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "line-edit",
+      "request": {
+        "name": "line-edit",
+        "method": "PATCH",
+        "path": "/api/stock-takes/{take1}/lines/{line1}",
+        "body": {
+          "counted_qty": 6
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "07a3cc196060487eb3b0d6be4ab8f0e1",
+          "stock_take_id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+          "ref_type": "COIN_STOCK",
+          "ref_id": "ref_coin_lira",
+          "counted_qty": 6,
+          "expected_qty_at_submit": null,
+          "variance": null,
+          "resolution": "PENDING",
+          "rejection_reason": null,
+          "adjustment_id": null,
+          "resolved_at": null,
+          "resolved_by_user_id": null,
+          "created_at": "2026-12-04T12:54:07.032091Z"
+        }
+      }
+    },
+    {
+      "name": "line-edit-unknown",
+      "request": {
+        "name": "line-edit-unknown",
+        "method": "PATCH",
+        "path": "/api/stock-takes/{take1}/lines/no-such-line",
+        "body": {
+          "counted_qty": 6
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Line no-such-line not found"
+        }
+      }
+    },
+    {
+      "name": "line-add-spare",
+      "request": {
+        "name": "line-add-spare",
+        "method": "POST",
+        "path": "/api/stock-takes/{take1}/lines",
+        "body": {
+          "ref_type": "COIN_STOCK",
+          "ref_id": "ref_coin_half",
+          "counted_qty": 8
+        },
+        "capture": {
+          "line3": "id"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "b55f9386bba94b60a3e23c183474b211",
+          "stock_take_id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+          "ref_type": "COIN_STOCK",
+          "ref_id": "ref_coin_half",
+          "counted_qty": 8,
+          "expected_qty_at_submit": null,
+          "variance": null,
+          "resolution": "PENDING",
+          "rejection_reason": null,
+          "adjustment_id": null,
+          "resolved_at": null,
+          "resolved_by_user_id": null,
+          "created_at": "2026-12-04T12:54:07.069239Z"
+        }
+      }
+    },
+    {
+      "name": "line-delete",
+      "request": {
+        "name": "line-delete",
+        "method": "DELETE",
+        "path": "/api/stock-takes/{take1}/lines/{line3}"
+      },
+      "response": {
+        "status": 204,
+        "contentType": "application/json",
+        "body": ""
+      }
+    },
+    {
+      "name": "take-submit",
+      "request": {
+        "name": "take-submit",
+        "method": "POST",
+        "path": "/api/stock-takes/{take1}/submit"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+          "started_at": "2026-12-04T12:54:06.984090Z",
+          "started_by_user_id": "ref_admin_0000000000000000000001",
+          "submitted_at": "2026-12-04T12:54:07.084637Z",
+          "closed_at": null,
+          "status": "SUBMITTED",
+          "notes": null,
+          "lines": [
+            {
+              "id": "07a3cc196060487eb3b0d6be4ab8f0e1",
+              "stock_take_id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+              "ref_type": "COIN_STOCK",
+              "ref_id": "ref_coin_lira",
+              "counted_qty": 6,
+              "expected_qty_at_submit": 5,
+              "variance": 1,
+              "resolution": "PENDING",
+              "rejection_reason": null,
+              "adjustment_id": null,
+              "resolved_at": null,
+              "resolved_by_user_id": null,
+              "created_at": "2026-12-04T12:54:07.032091Z"
+            },
+            {
+              "id": "e2edbbd9d4f949549fda5c6e7a5a5eca",
+              "stock_take_id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+              "ref_type": "OUNCE_STOCK",
+              "ref_id": "ref_oz_bar",
+              "counted_qty": 0,
+              "expected_qty_at_submit": 0,
+              "variance": 0,
+              "resolution": "NO_VARIANCE",
+              "rejection_reason": null,
+              "adjustment_id": null,
+              "resolved_at": "2026-12-04T12:54:07.084631Z",
+              "resolved_by_user_id": "ref_admin_0000000000000000000001",
+              "created_at": "2026-12-04T12:54:07.039353Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "take-submit-again",
+      "request": {
+        "name": "take-submit-again",
+        "method": "POST",
+        "path": "/api/stock-takes/{take1}/submit"
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Cannot submit stock-take in status SUBMITTED"
+        }
+      }
+    },
+    {
+      "name": "line-add-after-submit",
+      "request": {
+        "name": "line-add-after-submit",
+        "method": "POST",
+        "path": "/api/stock-takes/{take1}/lines",
+        "body": {
+          "ref_type": "COIN_STOCK",
+          "ref_id": "ref_coin_half",
+          "counted_qty": 8
+        }
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Cannot add lines to stock-take in status SUBMITTED"
+        }
+      }
+    },
+    {
+      "name": "line-edit-after-submit",
+      "request": {
+        "name": "line-edit-after-submit",
+        "method": "PATCH",
+        "path": "/api/stock-takes/{take1}/lines/{line1}",
+        "body": {
+          "counted_qty": 7
+        }
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Cannot edit lines on stock-take in status SUBMITTED"
+        }
+      }
+    },
+    {
+      "name": "line-delete-after-submit",
+      "request": {
+        "name": "line-delete-after-submit",
+        "method": "DELETE",
+        "path": "/api/stock-takes/{take1}/lines/{line1}"
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Cannot delete lines on stock-take in status SUBMITTED"
+        }
+      }
+    },
+    {
+      "name": "line-reject-short-reason",
+      "request": {
+        "name": "line-reject-short-reason",
+        "method": "POST",
+        "path": "/api/stock-takes/{take1}/lines/{line1}/reject",
+        "body": {
+          "reason": "no"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "string_too_short",
+              "loc": [
+                "body",
+                "reason"
+              ],
+              "msg": "String should have at least 3 characters",
+              "input": "no",
+              "ctx": {
+                "min_length": 3
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "line-approve-no-variance",
+      "request": {
+        "name": "line-approve-no-variance",
+        "method": "POST",
+        "path": "/api/stock-takes/{take1}/lines/{line2}/approve"
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Line is already NO_VARIANCE; cannot approve."
+        }
+      }
+    },
+    {
+      "name": "line-approve",
+      "request": {
+        "name": "line-approve",
+        "method": "POST",
+        "path": "/api/stock-takes/{take1}/lines/{line1}/approve"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "07a3cc196060487eb3b0d6be4ab8f0e1",
+          "stock_take_id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+          "ref_type": "COIN_STOCK",
+          "ref_id": "ref_coin_lira",
+          "counted_qty": 6,
+          "expected_qty_at_submit": 5,
+          "variance": 1,
+          "resolution": "APPROVED",
+          "rejection_reason": null,
+          "adjustment_id": "627aaad8046944de98f5b6ba59dca289",
+          "resolved_at": "2026-12-04T12:54:07.113295Z",
+          "resolved_by_user_id": "ref_admin_0000000000000000000001",
+          "created_at": "2026-12-04T12:54:07.032091Z"
+        }
+      }
+    },
+    {
+      "name": "line-approve-again",
+      "request": {
+        "name": "line-approve-again",
+        "method": "POST",
+        "path": "/api/stock-takes/{take1}/lines/{line1}/approve"
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Cannot approve lines on stock-take in status CLOSED"
+        }
+      }
+    },
+    {
+      "name": "take-get-closed",
+      "request": {
+        "name": "take-get-closed",
+        "method": "GET",
+        "path": "/api/stock-takes/{take1}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+          "started_at": "2026-12-04T12:54:06.984090Z",
+          "started_by_user_id": "ref_admin_0000000000000000000001",
+          "submitted_at": "2026-12-04T12:54:07.084637Z",
+          "closed_at": "2026-12-04T12:54:07.116274Z",
+          "status": "CLOSED",
+          "notes": null,
+          "lines": [
+            {
+              "id": "07a3cc196060487eb3b0d6be4ab8f0e1",
+              "stock_take_id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+              "ref_type": "COIN_STOCK",
+              "ref_id": "ref_coin_lira",
+              "counted_qty": 6,
+              "expected_qty_at_submit": 5,
+              "variance": 1,
+              "resolution": "APPROVED",
+              "rejection_reason": null,
+              "adjustment_id": "627aaad8046944de98f5b6ba59dca289",
+              "resolved_at": "2026-12-04T12:54:07.113295Z",
+              "resolved_by_user_id": "ref_admin_0000000000000000000001",
+              "created_at": "2026-12-04T12:54:07.032091Z"
+            },
+            {
+              "id": "e2edbbd9d4f949549fda5c6e7a5a5eca",
+              "stock_take_id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+              "ref_type": "OUNCE_STOCK",
+              "ref_id": "ref_oz_bar",
+              "counted_qty": 0,
+              "expected_qty_at_submit": 0,
+              "variance": 0,
+              "resolution": "NO_VARIANCE",
+              "rejection_reason": null,
+              "adjustment_id": null,
+              "resolved_at": "2026-12-04T12:54:07.084631Z",
+              "resolved_by_user_id": "ref_admin_0000000000000000000001",
+              "created_at": "2026-12-04T12:54:07.039353Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "take2-create",
+      "request": {
+        "name": "take2-create",
+        "method": "POST",
+        "path": "/api/stock-takes",
+        "body": {
+          "notes": "Second count"
+        },
+        "capture": {
+          "take2": "id"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "a4efaf8e23d744cebe6fea74e214a61a",
+          "started_at": "2026-12-04T12:54:07.128121Z",
+          "started_by_user_id": "ref_admin_0000000000000000000001",
+          "submitted_at": null,
+          "closed_at": null,
+          "status": "DRAFT",
+          "notes": "Second count",
+          "lines": []
+        }
+      }
+    },
+    {
+      "name": "take2-line",
+      "request": {
+        "name": "take2-line",
+        "method": "POST",
+        "path": "/api/stock-takes/{take2}/lines",
+        "body": {
+          "ref_type": "COIN_STOCK",
+          "ref_id": "ref_coin_lira",
+          "counted_qty": 2
+        },
+        "capture": {
+          "line4": "id"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "3c2287284f9b410db0d3d565b51c4f42",
+          "stock_take_id": "a4efaf8e23d744cebe6fea74e214a61a",
+          "ref_type": "COIN_STOCK",
+          "ref_id": "ref_coin_lira",
+          "counted_qty": 2,
+          "expected_qty_at_submit": null,
+          "variance": null,
+          "resolution": "PENDING",
+          "rejection_reason": null,
+          "adjustment_id": null,
+          "resolved_at": null,
+          "resolved_by_user_id": null,
+          "created_at": "2026-12-04T12:54:07.134183Z"
+        }
+      }
+    },
+    {
+      "name": "take2-submit",
+      "request": {
+        "name": "take2-submit",
+        "method": "POST",
+        "path": "/api/stock-takes/{take2}/submit"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "a4efaf8e23d744cebe6fea74e214a61a",
+          "started_at": "2026-12-04T12:54:07.128121Z",
+          "started_by_user_id": "ref_admin_0000000000000000000001",
+          "submitted_at": "2026-12-04T12:54:07.140597Z",
+          "closed_at": null,
+          "status": "SUBMITTED",
+          "notes": "Second count",
+          "lines": [
+            {
+              "id": "3c2287284f9b410db0d3d565b51c4f42",
+              "stock_take_id": "a4efaf8e23d744cebe6fea74e214a61a",
+              "ref_type": "COIN_STOCK",
+              "ref_id": "ref_coin_lira",
+              "counted_qty": 2,
+              "expected_qty_at_submit": 6,
+              "variance": -4,
+              "resolution": "PENDING",
+              "rejection_reason": null,
+              "adjustment_id": null,
+              "resolved_at": null,
+              "resolved_by_user_id": null,
+              "created_at": "2026-12-04T12:54:07.134183Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "take2-reject",
+      "request": {
+        "name": "take2-reject",
+        "method": "POST",
+        "path": "/api/stock-takes/{take2}/lines/{line4}/reject",
+        "body": {
+          "reason": "Recount tomorrow"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "3c2287284f9b410db0d3d565b51c4f42",
+          "stock_take_id": "a4efaf8e23d744cebe6fea74e214a61a",
+          "ref_type": "COIN_STOCK",
+          "ref_id": "ref_coin_lira",
+          "counted_qty": 2,
+          "expected_qty_at_submit": 6,
+          "variance": -4,
+          "resolution": "REJECTED",
+          "rejection_reason": "Recount tomorrow",
+          "adjustment_id": null,
+          "resolved_at": "2026-12-04T12:54:07.147360Z",
+          "resolved_by_user_id": "ref_admin_0000000000000000000001",
+          "created_at": "2026-12-04T12:54:07.134183Z"
+        }
+      }
+    },
+    {
+      "name": "take2-reject-again",
+      "request": {
+        "name": "take2-reject-again",
+        "method": "POST",
+        "path": "/api/stock-takes/{take2}/lines/{line4}/reject",
+        "body": {
+          "reason": "Recount tomorrow"
+        }
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Cannot reject lines on stock-take in status CLOSED"
+        }
+      }
+    },
+    {
+      "name": "take3-create",
+      "request": {
+        "name": "take3-create",
+        "method": "POST",
+        "path": "/api/stock-takes",
+        "body": {
+          "notes": null
+        },
+        "capture": {
+          "take3": "id"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "36a166c488bb442d98fe232ede153479",
+          "started_at": "2026-12-04T12:54:07.157964Z",
+          "started_by_user_id": "ref_admin_0000000000000000000001",
+          "submitted_at": null,
+          "closed_at": null,
+          "status": "DRAFT",
+          "notes": null,
+          "lines": []
+        }
+      }
+    },
+    {
+      "name": "take3-submit-empty",
+      "request": {
+        "name": "take3-submit-empty",
+        "method": "POST",
+        "path": "/api/stock-takes/{take3}/submit"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Cannot submit a stock-take with zero lines"
+        }
+      }
+    },
+    {
+      "name": "take-list-closed",
+      "request": {
+        "name": "take-list-closed",
+        "method": "GET",
+        "path": "/api/stock-takes?status=CLOSED"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "a4efaf8e23d744cebe6fea74e214a61a",
+              "started_at": "2026-12-04T12:54:07.128121Z",
+              "started_by_user_id": "ref_admin_0000000000000000000001",
+              "submitted_at": "2026-12-04T12:54:07.140597Z",
+              "closed_at": "2026-12-04T12:54:07.150371Z",
+              "status": "CLOSED",
+              "notes": "Second count",
+              "line_count": 1,
+              "variance_line_count": 1,
+              "approved_count": 0,
+              "rejected_count": 1
+            },
+            {
+              "id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+              "started_at": "2026-12-04T12:54:06.984090Z",
+              "started_by_user_id": "ref_admin_0000000000000000000001",
+              "submitted_at": "2026-12-04T12:54:07.084637Z",
+              "closed_at": "2026-12-04T12:54:07.116274Z",
+              "status": "CLOSED",
+              "notes": null,
+              "line_count": 2,
+              "variance_line_count": 1,
+              "approved_count": 1,
+              "rejected_count": 0
+            }
+          ],
+          "total": 2,
+          "page": 1,
+          "page_size": 50
+        }
+      }
+    },
+    {
+      "name": "ledger-stock-takes",
+      "request": {
+        "name": "ledger-stock-takes",
+        "method": "GET",
+        "path": "/api/ledger?ref_type=stock_take"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "f36a8112eef8414195fcfff2539f2255",
+              "event_type": "STOCK_TAKE_STARTED",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:07.160034Z",
+              "ref_type": "stock_take",
+              "ref_id": "36a166c488bb442d98fe232ede153479",
+              "payload": {
+                "notes": null
+              },
+              "created_at": "2026-12-04T12:54:07.157964Z"
+            },
+            {
+              "id": "9499f10fbe59430c9b12dcaefce2d0ff",
+              "event_type": "STOCK_TAKE_CLOSED",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:07.151582Z",
+              "ref_type": "stock_take",
+              "ref_id": "a4efaf8e23d744cebe6fea74e214a61a",
+              "payload": {
+                "approved_count": 0,
+                "rejected_count": 1,
+                "no_variance_count": 0
+              },
+              "created_at": "2026-12-04T12:54:07.146165Z"
+            },
+            {
+              "id": "cf03003cb19b4f8485fac0896cb44491",
+              "event_type": "STOCK_TAKE_SUBMITTED",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:07.141846Z",
+              "ref_type": "stock_take",
+              "ref_id": "a4efaf8e23d744cebe6fea74e214a61a",
+              "payload": {
+                "line_count": 1,
+                "variance_count": 1,
+                "total_variance_abs": 4
+              },
+              "created_at": "2026-12-04T12:54:07.138865Z"
+            },
+            {
+              "id": "d843b9e3c16d45f182136c59739ca7dc",
+              "event_type": "STOCK_TAKE_STARTED",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:07.129689Z",
+              "ref_type": "stock_take",
+              "ref_id": "a4efaf8e23d744cebe6fea74e214a61a",
+              "payload": {
+                "notes": "Second count"
+              },
+              "created_at": "2026-12-04T12:54:07.128121Z"
+            },
+            {
+              "id": "8c2103d21b4c47cfad0b9bcf8b889262",
+              "event_type": "STOCK_TAKE_CLOSED",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:07.118689Z",
+              "ref_type": "stock_take",
+              "ref_id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+              "payload": {
+                "approved_count": 1,
+                "rejected_count": 0,
+                "no_variance_count": 1
+              },
+              "created_at": "2026-12-04T12:54:07.108162Z"
+            },
+            {
+              "id": "60b4bc2f758f4a339fee3be0370b6fdd",
+              "event_type": "STOCK_TAKE_SUBMITTED",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:07.086972Z",
+              "ref_type": "stock_take",
+              "ref_id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+              "payload": {
+                "line_count": 2,
+                "variance_count": 1,
+                "total_variance_abs": 1
+              },
+              "created_at": "2026-12-04T12:54:07.080431Z"
+            },
+            {
+              "id": "0562ad51698047789650d82270843d07",
+              "event_type": "STOCK_TAKE_STARTED",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:06.993497Z",
+              "ref_type": "stock_take",
+              "ref_id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+              "payload": {
+                "notes": null
+              },
+              "created_at": "2026-12-04T12:54:06.984090Z"
+            }
+          ],
+          "total": 7,
+          "page": 1,
+          "page_size": 50
+        }
+      }
+    },
+    {
+      "name": "ledger-approvals",
+      "request": {
+        "name": "ledger-approvals",
+        "method": "GET",
+        "path": "/api/ledger?event_type=STOCK_TAKE_LINE_APPROVED"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "73dacf86edfc4782bd7668bbd92505af",
+              "event_type": "STOCK_TAKE_LINE_APPROVED",
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-04T12:54:07.114826Z",
+              "ref_type": "stock_take_line",
+              "ref_id": "07a3cc196060487eb3b0d6be4ab8f0e1",
+              "payload": {
+                "stock_take_id": "79d2c5c9c4224dcf8b6d665cb0facce9",
+                "ref_type": "COIN_STOCK",
+                "ref_id": "ref_coin_lira",
+                "counted_qty": 6,
+                "expected_qty": 5,
+                "variance": 1,
+                "adjustment_id": "627aaad8046944de98f5b6ba59dca289"
+              },
+              "created_at": "2026-12-04T12:54:07.108162Z"
+            }
+          ],
+          "total": 1,
+          "page": 1,
+          "page_size": 50
+        }
+      }
+    },
+    {
+      "name": "ledger-verify-after",
+      "request": {
+        "name": "ledger-verify-after",
+        "method": "GET",
+        "path": "/api/ledger/verify"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "status": "intact",
+          "total_rows": 15,
+          "first_break": null,
+          "head_row_count": 15,
+          "head_latest_hash": "1fb1cf92271857519c6a7d9c60a308c4462aafb964216a0d28e8277f36843425",
+          "computed_latest_hash": "1fb1cf92271857519c6a7d9c60a308c4462aafb964216a0d28e8277f36843425",
+          "head_matches": true
+        }
+      }
+    },
+    {
+      "name": "zakat-live-after",
+      "request": {
+        "name": "zakat-live-after",
+        "method": "GET",
+        "path": "/api/zakat"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "holdings": {
+            "by_karat": [
+              {
+                "karat": "K18",
+                "grams_by_source": {
+                  "products": "25.200",
+                  "coins": "0.000",
+                  "ounces": "0.000",
+                  "lots": "0.000"
+                },
+                "total_weight_grams": "25.200",
+                "au_grams": "18.900"
+              },
+              {
+                "karat": "K21",
+                "grams_by_source": {
+                  "products": "0.000",
+                  "coins": "32.000",
+                  "ounces": "0.000",
+                  "lots": "81.750"
+                },
+                "total_weight_grams": "113.750",
+                "au_grams": "99.531"
+              },
+              {
+                "karat": "K22",
+                "grams_by_source": {
+                  "products": "0.000",
+                  "coins": "48.000",
+                  "ounces": "0.000",
+                  "lots": "0.000"
+                },
+                "total_weight_grams": "48.000",
+                "au_grams": "44.016"
+              },
+              {
+                "karat": "K24",
+                "grams_by_source": {
+                  "products": "10.000",
+                  "coins": "0.000",
+                  "ounces": "77.760",
+                  "lots": "0.000"
+                },
+                "total_weight_grams": "87.760",
+                "au_grams": "87.672"
+              }
+            ],
+            "total_au_grams": "250.119"
+          },
+          "gold_rate_24k": "100.0",
+          "gold_rate_source": "override",
+          "gold_rate_is_stale": false,
+          "gold_rate_fetched_at": "2026-01-01T00:00:00Z",
+          "nisab_grams": "85.000",
+          "meets_nisab": true,
+          "total_au_value_usd": "25011.90",
+          "zakat_au_grams": "6.253",
+          "zakat_value_usd": "625.30"
+        }
+      }
+    },
+    {
+      "name": "reconcile-units-after",
+      "request": {
+        "name": "reconcile-units-after",
+        "method": "GET",
+        "path": "/api/inventory/reconcile-units"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "unit_drifts": [
+            {
+              "kind": "COIN",
+              "id": "ref_coin_half",
+              "code": "REF-COIN-HALF",
+              "name_en": "Half Lira",
+              "stored": 8,
+              "computed": 10,
+              "drift": -2
+            },
+            {
+              "kind": "COIN",
+              "id": "ref_coin_lira",
+              "code": "REF-COIN-LIRA",
+              "name_en": "Gold Lira",
+              "stored": 6,
+              "computed": 3,
+              "drift": 3
+            },
+            {
+              "kind": "OUNCE",
+              "id": "ref_oz_half",
+              "code": "REF-OZ-HALF",
+              "name_en": "Half oz Bar",
+              "stored": 5,
+              "computed": 3,
+              "drift": 2
+            },
+            {
+              "kind": "OUNCE",
+              "id": "ref_oz_bar",
+              "code": "REF-OZ-1",
+              "name_en": "1 oz Bar",
+              "stored": 0,
+              "computed": -1,
+              "drift": 1
+            }
+          ],
+          "drift_count": 4,
+          "discord_alerted": false
+        }
+      }
+    },
+    {
+      "name": "adjust-product-remove",
+      "request": {
+        "name": "adjust-product-remove",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "PRODUCT",
+          "target_id": "ref_prod_chain",
+          "delta": "-1",
+          "reason": "THEFT",
+          "notes": "Missing chain"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "6794545a3bb14932a7308d47e8b684d0",
+          "target_type": "PRODUCT",
+          "target_id": "ref_prod_chain",
+          "delta": "-1.000",
+          "reason": "THEFT",
+          "notes": "Missing chain",
+          "occurred_at": "2026-12-04T12:54:07.197458Z",
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "created_at": "2026-12-04T12:54:07.197458Z"
+        }
+      }
+    },
+    {
+      "name": "adjust-product-restore",
+      "request": {
+        "name": "adjust-product-restore",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "PRODUCT",
+          "target_id": "ref_prod_chain",
+          "delta": "1",
+          "reason": "CORRECTION",
+          "notes": "Found it"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "649b9cad2f634cd28fa264723a467332",
+          "target_type": "PRODUCT",
+          "target_id": "ref_prod_chain",
+          "delta": "1.000",
+          "reason": "CORRECTION",
+          "notes": "Found it",
+          "occurred_at": "2026-12-04T12:54:07.204942Z",
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "created_at": "2026-12-04T12:54:07.204942Z"
+        }
+      }
+    },
+    {
+      "name": "adjust-product-two",
+      "request": {
+        "name": "adjust-product-two",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "PRODUCT",
+          "target_id": "ref_prod_chain",
+          "delta": "2",
+          "reason": "CORRECTION",
+          "notes": "Restock"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "PRODUCT adjustment delta must be -1 (remove) or +1 (restore)"
+        }
+      }
+    },
+    {
+      "name": "adjust-product-half",
+      "request": {
+        "name": "adjust-product-half",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "PRODUCT",
+          "target_id": "ref_prod_chain",
+          "delta": "0.5",
+          "reason": "CORRECTION",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "PRODUCT adjustment delta must be -1 (remove) or +1 (restore)"
+        }
+      }
+    },
+    {
+      "name": "adjust-product-sold-remove",
+      "request": {
+        "name": "adjust-product-sold-remove",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "PRODUCT",
+          "target_id": "ref_prod_sold",
+          "delta": "-1",
+          "reason": "LOSS",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Cannot remove REF-SOLD-0001 from stock — already SOLD. Sold/melted products are immutable."
+        }
+      }
+    },
+    {
+      "name": "adjust-product-sold-restock",
+      "request": {
+        "name": "adjust-product-sold-restock",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "PRODUCT",
+          "target_id": "ref_prod_sold",
+          "delta": "1",
+          "reason": "CORRECTION",
+          "notes": "Returned to stock"
+        }
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Can only restore products currently INACTIVE; REF-SOLD-0001 is SOLD."
+        }
+      }
+    },
+    {
+      "name": "adjust-product-melted",
+      "request": {
+        "name": "adjust-product-melted",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "PRODUCT",
+          "target_id": "ref_prod_melted",
+          "delta": "1",
+          "reason": "CORRECTION",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 409,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Can only restore products currently INACTIVE; REF-MELT-0001 is MELTED."
+        }
+      }
+    },
+    {
+      "name": "adjust-lot-four-places",
+      "request": {
+        "name": "adjust-lot-four-places",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "delta": "-0.0005",
+          "reason": "LOSS",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "2e8f2f6c64fc426a8dfb4f5b43ad3091",
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "delta": "-0.001",
+          "reason": "LOSS",
+          "notes": "x",
+          "occurred_at": "2026-12-04T12:54:07.221439Z",
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "created_at": "2026-12-04T12:54:07.221439Z"
+        }
+      }
+    },
+    {
+      "name": "adjust-lot-huge",
+      "request": {
+        "name": "adjust-lot-huge",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "delta": "99999999999",
+          "reason": "CORRECTION",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "adjust-lot-above-column",
+      "request": {
+        "name": "adjust-lot-above-column",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "LOT",
+          "target_id": "ref_lot_seed",
+          "delta": "9999999.000",
+          "reason": "CORRECTION",
+          "notes": "x"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "line-add-string-qty",
+      "request": {
+        "name": "line-add-string-qty",
+        "method": "POST",
+        "path": "/api/stock-takes/{take3}/lines",
+        "body": {
+          "ref_type": "OUNCE_STOCK",
+          "ref_id": "ref_oz_half",
+          "counted_qty": "5"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "adab89685ce445069f5758bad108fbf8",
+          "stock_take_id": "36a166c488bb442d98fe232ede153479",
+          "ref_type": "OUNCE_STOCK",
+          "ref_id": "ref_oz_half",
+          "counted_qty": 5,
+          "expected_qty_at_submit": null,
+          "variance": null,
+          "resolution": "PENDING",
+          "rejection_reason": null,
+          "adjustment_id": null,
+          "resolved_at": null,
+          "resolved_by_user_id": null,
+          "created_at": "2026-12-04T12:54:07.251651Z"
+        }
+      }
+    },
+    {
+      "name": "take4-create",
+      "request": {
+        "name": "take4-create",
+        "method": "POST",
+        "path": "/api/stock-takes",
+        "body": {
+          "notes": "Count before a sale"
+        },
+        "capture": {
+          "take4": "id"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "a0d03a7697fc454981f8081f6fe2b515",
+          "started_at": "2026-12-04T12:54:07.257051Z",
+          "started_by_user_id": "ref_admin_0000000000000000000001",
+          "submitted_at": null,
+          "closed_at": null,
+          "status": "DRAFT",
+          "notes": "Count before a sale",
+          "lines": []
+        }
+      }
+    },
+    {
+      "name": "take4-line",
+      "request": {
+        "name": "take4-line",
+        "method": "POST",
+        "path": "/api/stock-takes/{take4}/lines",
+        "body": {
+          "ref_type": "COIN_STOCK",
+          "ref_id": "ref_coin_half",
+          "counted_qty": 8
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "50e004f47fe14dbe9ee8f99818d07c81",
+          "stock_take_id": "a0d03a7697fc454981f8081f6fe2b515",
+          "ref_type": "COIN_STOCK",
+          "ref_id": "ref_coin_half",
+          "counted_qty": 8,
+          "expected_qty_at_submit": null,
+          "variance": null,
+          "resolution": "PENDING",
+          "rejection_reason": null,
+          "adjustment_id": null,
+          "resolved_at": null,
+          "resolved_by_user_id": null,
+          "created_at": "2026-12-04T12:54:07.264589Z"
+        }
+      }
+    },
+    {
+      "name": "take4-sale",
+      "request": {
+        "name": "take4-sale",
+        "method": "POST",
+        "path": "/api/adjustments",
+        "body": {
+          "target_type": "COIN_STOCK",
+          "target_id": "ref_coin_half",
+          "delta": "-1",
+          "reason": "CORRECTION",
+          "notes": "Sold during the count"
+        }
+      },
+      "response": {
+        "status": 201,
+        "contentType": "application/json",
+        "body": {
+          "id": "dc6702a5d67940e29effd6b883043773",
+          "target_type": "COIN_STOCK",
+          "target_id": "ref_coin_half",
+          "delta": "-1.000",
+          "reason": "CORRECTION",
+          "notes": "Sold during the count",
+          "occurred_at": "2026-12-04T12:54:07.269051Z",
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "created_at": "2026-12-04T12:54:07.269051Z"
+        }
+      }
+    },
+    {
+      "name": "take4-submit",
+      "request": {
+        "name": "take4-submit",
+        "method": "POST",
+        "path": "/api/stock-takes/{take4}/submit"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "a0d03a7697fc454981f8081f6fe2b515",
+          "started_at": "2026-12-04T12:54:07.257051Z",
+          "started_by_user_id": "ref_admin_0000000000000000000001",
+          "submitted_at": "2026-12-04T12:54:07.275947Z",
+          "closed_at": null,
+          "status": "SUBMITTED",
+          "notes": "Count before a sale",
+          "lines": [
+            {
+              "id": "50e004f47fe14dbe9ee8f99818d07c81",
+              "stock_take_id": "a0d03a7697fc454981f8081f6fe2b515",
+              "ref_type": "COIN_STOCK",
+              "ref_id": "ref_coin_half",
+              "counted_qty": 8,
+              "expected_qty_at_submit": 7,
+              "variance": 1,
+              "resolution": "PENDING",
+              "rejection_reason": null,
+              "adjustment_id": null,
+              "resolved_at": null,
+              "resolved_by_user_id": null,
+              "created_at": "2026-12-04T12:54:07.264589Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ledger-verify-end",
+      "request": {
+        "name": "ledger-verify-end",
+        "method": "GET",
+        "path": "/api/ledger/verify"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "status": "intact",
+          "total_rows": 21,
+          "first_break": null,
+          "head_row_count": 21,
+          "head_latest_hash": "01165d10ee026a028bf9de61c88c6931f04a4d3d7c5ce4d5c41974e1f4100a5f",
+          "computed_latest_hash": "01165d10ee026a028bf9de61c88c6931f04a4d3d7c5ce4d5c41974e1f4100a5f",
+          "head_matches": true
+        }
+      }
+    }
+  ]
+}

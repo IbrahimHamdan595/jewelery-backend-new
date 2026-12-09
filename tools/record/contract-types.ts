@@ -19,6 +19,8 @@ export type ContractRequest = {
   feed?: FeedMode;
   /** A multipart file upload instead of a JSON body; sent by the recorder and the replay with the same bytes (multipartBody). */
   upload?: ContractUpload;
+  /** Recorder and replay: a name → a dot path into this step's JSON answer ("id", "lines.0.id"); a later path's {name} gets that side's own value. */
+  capture?: Record<string, string>;
 };
 
 /** A Set-Cookie as recorded: the value masked (only whether it is empty counts), attribute names lower-cased. */
@@ -32,6 +34,24 @@ export type CookieJar = Map<string, string>;
 
 /** Sent on every step by both sides, so the user_agent columns match. */
 export const DEFAULT_HEADERS: Readonly<Record<string, string>> = { 'user-agent': 'jewelry-contract' };
+
+/** The step's path with each {name} replaced by its captured value; the recording keeps the template, so each side fills it alone. */
+export function fillPath(path: string, vars: Map<string, string>): string {
+  return path.replace(/\{(\w+)\}/g, (_, name: string) => {
+    const v = vars.get(name);
+    if (v === undefined) throw new Error(`unknown capture {${name}}`);
+    return encodeURIComponent(v);
+  });
+}
+
+/** Stores each captured value from a JSON answer; a path the body does not hold throws, so a later step never runs on a stale id. */
+export function captureVars(body: unknown, capture: Record<string, string> | undefined, vars: Map<string, string>): void {
+  for (const [name, path] of Object.entries(capture ?? {})) {
+    const v = path.split('.').reduce<unknown>((o, k) => (o !== null && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), body);
+    if (typeof v !== 'string' && typeof v !== 'number') throw new Error(`capture {${name}}: no "${path}" in the answer`);
+    vars.set(name, String(v));
+  }
+}
 
 /** Splits a response into media type (no charset) and body: parsed JSON, else text. */
 export function readBody(contentTypeHeader: string, text: string): { contentType: string; body: unknown } {

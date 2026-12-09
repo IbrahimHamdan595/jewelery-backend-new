@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { HttpError } from '../../../src/core/http-errors.js';
 import type { z } from 'zod';
-import { dateField, decimalString, emailField, httpUrlField, instantField, INT4_MAX, intField, maxChars, minChars, parseInstant, passwordField, textField } from '../../../src/core/fields.js';
+import { dateField, decimalString, emailField, httpUrlField, instantField, INT4_MAX, intField, maxChars, minChars, parseChoice, parseInstant, passwordField, textField } from '../../../src/core/fields.js';
 
 const vat = { precision: 5, scale: 2, ge: 0, le: 100 };
 const money = { precision: 10, scale: 2 };
@@ -293,5 +294,22 @@ describe('decimalString minusZero refuse', () => {
   it('without the flag "-0" is still "0.00"', () => {
     expect(decimalString({ precision: 18, scale: 2, ge: 0 }).parse('-0')).toBe('0.00');
     expect(decimalString({ precision: 18, scale: 2 }).parse(-0)).toBe('0.00');
+  });
+});
+
+describe('parseChoice', () => {
+  const LOTS = ['LOT', 'COIN'] as const;
+  it("an exact value passes; 'lot' and 'LOT ' → HttpError 422 with the given detail", () => {
+    expect(parseChoice(LOTS, 'LOT', 'bad')).toBe('LOT');
+    for (const raw of ['lot', 'LOT ', '']) {
+      let caught: unknown;
+      try {
+        parseChoice(LOTS, raw, `Invalid kind '${raw}'`);
+      } catch (e) {
+        caught = e;
+      }
+      expect(caught).toBeInstanceOf(HttpError);
+      expect(caught).toMatchObject({ status: 422, detail: `Invalid kind '${raw}'` });
+    }
   });
 });

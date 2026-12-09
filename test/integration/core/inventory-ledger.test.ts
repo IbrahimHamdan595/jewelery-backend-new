@@ -2,11 +2,12 @@ import { eq, sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { entryHash, formatTimestamp } from '../../../src/core/canonical.js';
-import { appendInventoryEvent, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
+import { appendInventoryEvent, inventoryChainReport, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import type { Db } from '../../../src/db/client.js';
 import { inventoryLedger, inventoryLedgerChainHead, users } from '../../../src/db/schema.js';
 import { seedDatabase } from '../../../src/db/seed.js';
 import { createTestDatabase } from '../../helpers/db.js';
+import { countQueries } from '../../helpers/gl.js';
 
 let t: Awaited<ReturnType<typeof createTestDatabase>>;
 let db: Db;
@@ -168,4 +169,103 @@ describe('inventory ledger chain', () => {
       await own.close();
     }
   });
+});
+
+describe('inventoryChainReport', () => {
+  // each test gets its own database: the others edit and delete rows
+  async function withLedger(rows: number, fn: (own: Db, ids: string[]) => Promise<void>): Promise<void> {
+    const own = await createTestDatabase();
+    try {
+      await seedDatabase(own.db, { email: 'report@example.com', password: 'correct-horse-1' });
+      const who = (await own.db.select({ id: users.id }).from(users))[0]!.id;
+      const ids: string[] = [];
+      for (let n = 1; n <= rows; n++) {
+        ids.push((await own.db.transaction((tx) => appendInventoryEvent(tx, { ...ev(n), actorUserId: who }))).id);
+      }
+      await fn(own.db, ids);
+    } finally {
+      await own.close();
+    }
+  }
+  const maintenance = (d: Db, statement: string) =>
+    d.transaction(async (tx) => {
+      await tx.execute(sql`SET LOCAL app.ledger_maintenance='on'`);
+      await tx.execute(sql.raw(statement));
+    });
+
+  it("empty → status 'empty', total_rows 0, head_matches true", () =>
+    withLedger(0, async (d) => {
+      expect(await inventoryChainReport(d)).toEqual({
+        status: 'empty',
+        total_rows: 0,
+        first_break: null,
+        head_row_count: 0,
+        head_latest_hash: 'GENESIS',
+        computed_latest_hash: 'GENESIS',
+        head_matches: true,
+      });
+    }));
+
+  it('three rows → intact, total_rows 3, first_break null', () =>
+    withLedger(3, async (d) => {
+      const last = (await d.select().from(inventoryLedger).orderBy(inventoryLedger.occurredAt)).at(-1)!;
+      expect(await inventoryChainReport(d)).toEqual({
+        status: 'intact',
+        total_rows: 3,
+        first_break: null,
+        head_row_count: 3,
+        head_latest_hash: last.entryHash,
+        computed_latest_hash: last.entryHash,
+        head_matches: true,
+      });
+    }));
+
+  it('a payload edited under app.ledger_maintenance → broken, first_break.id names that row', () =>
+    withLedger(3, async (d, ids) => {
+      await maintenance(d, `UPDATE inventory_ledger SET payload='{"x":1}' WHERE id = '${ids[1]}'`);
+      const r = await inventoryChainReport(d);
+      expect(r.status).toBe('broken');
+      expect(r.first_break).toMatchObject({ id: ids[1] });
+      expect(r.first_break!.expected_entry_hash).not.toBe(r.first_break!.actual_entry_hash);
+    }));
+
+  it('a deleted middle row → broken link at the row after it', () =>
+    withLedger(3, async (d, ids) => {
+      await maintenance(d, `DELETE FROM inventory_ledger WHERE id = '${ids[1]}'`);
+      const r = await inventoryChainReport(d);
+      expect(r).toMatchObject({ status: 'broken', total_rows: 2, head_row_count: 3, head_matches: false });
+      expect(r.first_break).toMatchObject({ id: ids[2] });
+      expect(r.first_break!.expected_prev_hash).toBe(r.computed_latest_hash);
+    }));
+
+  it('a deleted tail row → chain intact, but the head no longer matches', () =>
+    withLedger(3, async (d, ids) => {
+      const [, second] = await d.select().from(inventoryLedger).orderBy(inventoryLedger.occurredAt);
+      await maintenance(d, `DELETE FROM inventory_ledger WHERE id = '${ids[2]}'`);
+      const r = await inventoryChainReport(d);
+      expect(r).toMatchObject({ status: 'intact', total_rows: 2, first_break: null, head_row_count: 3, head_matches: false });
+      expect(r.computed_latest_hash).toBe(second!.entryHash);
+      expect(r.computed_latest_hash).not.toBe(r.head_latest_hash);
+    }));
+
+  it('an unseeded database has no head: the report throws', async () => {
+    const bare = await createTestDatabase();
+    try {
+      await expect(inventoryChainReport(bare.db)).rejects.toThrow(/run the seed/);
+    } finally {
+      await bare.close();
+    }
+  });
+
+  it('verify makes the same number of queries for 3 rows and for 60', () =>
+    withLedger(3, async (d) => {
+      const three = await countQueries(() => inventoryChainReport(d));
+      const who = (await d.select({ id: users.id }).from(users))[0]!.id;
+      for (let n = 4; n <= 60; n++) await d.transaction((tx) => appendInventoryEvent(tx, { ...ev(n), actorUserId: who }));
+      const sixty = await countQueries(() => inventoryChainReport(d));
+      expect(three.result.total_rows).toBe(3);
+      expect(sixty.result.total_rows).toBe(60);
+      expect(three.queries).toBeGreaterThan(0);
+      expect(sixty.queries).toBe(three.queries);
+    }));
 });

@@ -1,6 +1,7 @@
 import { newId } from '../../src/core/ids.js';
 import type { Db } from '../../src/db/client.js';
-import { categories, coinTypes, goldLots, manualAdjustments, orderItems, ounceTypes, orders, products, suppliers, supplierPurchaseItems, supplierPurchases, users, walkinBuybacks } from '../../src/db/schema.js';
+import { categories, coinTypes, goldLots, manualAdjustments, ounceTypes, products, users } from '../../src/db/schema.js';
+import { addBuyback, addOrder, addOrderLine, addPurchase } from './stock.js';
 
 let n = 0;
 export type CategoryRow = typeof categories.$inferSelect;
@@ -66,31 +67,22 @@ export const r2Env = (stub: { endpoint: string; bucket: string }): NodeJS.Proces
 
 export type ReferenceKind = 'order' | 'buyback' | 'purchase' | 'melt-lot' | 'adjustment';
 
-/** Inserts the minimal parent rows and one row that points at the product; the first user (the seeded admin) is the actor. */
-export async function addReference(db: Db, productId: string, kind: ReferenceKind): Promise<void> {
+/** The id of the first user (the seeded admin): the actor of the rows the builders insert. */
+export async function firstUserId(db: Db): Promise<string> {
   const [user] = await db.select({ id: users.id }).from(users).limit(1);
   if (!user) throw new Error('no user to act as');
+  return user.id;
+}
+
+/** Inserts the minimal parent rows and one row that points at the product; the first user (the seeded admin) is the actor. */
+export async function addReference(db: Db, productId: string, kind: ReferenceKind): Promise<void> {
+  const user = { id: await firstUserId(db) };
   if (kind === 'order') {
-    const orderId = newId();
-    await db.insert(orders).values({
-      id: orderId, orderNumber: `ORD-${orderId}`, status: 'COMPLETED', paymentMethod: 'CASH', cashierId: user.id,
-      subtotal: '10.00', vatPercent: '0.00', vatAmount: '0.00', totalUsd: '10.00', totalLbp: '900000.00', lbpExchangeRate: '90000.00',
-    });
-    await db.insert(orderItems).values({
-      id: newId(), orderId, productId, productCode: 'T-REF', productName: 'Ref', karat: 'K18', weightGrams: '1.000',
-      goldRateAtSale: '100.00', marginPercent: '0.00', makingCharge: '0.00', finalPrice: '10.00',
-    });
+    await addOrderLine(db, (await addOrder(db, { cashierId: user.id })).id, { productId });
   } else if (kind === 'buyback') {
-    await db.insert(walkinBuybacks).values({
-      id: newId(), sellerName: 'Seller', sellerPhone: '000', cashierId: user.id, kind: 'USED_PRODUCT', productId,
-      buyPriceUsd: '10.00', goldRateAtBuy: '100.00', priceMode: 'MANUAL',
-    });
+    await addBuyback(db, { cashierId: user.id, productId });
   } else if (kind === 'purchase') {
-    const supplierId = newId();
-    const purchaseId = newId();
-    await db.insert(suppliers).values({ id: supplierId, name: `Supplier ${supplierId}` });
-    await db.insert(supplierPurchases).values({ id: purchaseId, supplierId, paymentMode: 'CASH', createdByUserId: user.id });
-    await db.insert(supplierPurchaseItems).values({ id: newId(), purchaseId, itemKind: 'PRODUCT', productId });
+    await addPurchase(db, { createdByUserId: user.id }, [{ itemKind: 'PRODUCT', productId }]);
   } else if (kind === 'melt-lot') {
     await addLot(db, { source: 'MELT', sourceRefType: 'product', sourceRefId: productId });
   } else {

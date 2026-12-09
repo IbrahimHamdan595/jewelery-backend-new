@@ -71,6 +71,13 @@
       "when": 1796318913596,
       "tag": "0009_gl_entries_occurred_at",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796386466723,
+      "tag": "0010_stock_take_count_time",
+      "breakpoints": true
     }
   ]
 }

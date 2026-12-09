@@ -1,5 +1,5 @@
 import { karatEnum } from '../db/schema.js';
-import { HttpError } from './http-errors.js';
+import { parseChoice } from './fields.js';
 
 export type Karat = (typeof karatEnum.enumValues)[number];
 
@@ -11,7 +11,5 @@ export const KARAT_LABEL: Record<Karat, '18K' | '21K' | '22K' | '24K'> = { K18: 
 
 /** Exact match only ('k21' is refused, as Python's enum is). */
 export function parseKarat(raw: string): Karat {
-  const k = KARATS.find((v) => v === raw);
-  if (!k) throw new HttpError(422, `Invalid karat '${raw}'`);
-  return k;
+  return parseChoice(KARATS, raw, `Invalid karat '${raw}'`);
 }
