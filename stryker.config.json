@@ -4,6 +4,7 @@
   "checkers": ["typescript"],
   "mutate": ["src/**/*.ts", "!src/server.ts", "!src/db/schema.ts", "!src/db/relations.ts"],
   "coverageAnalysis": "perTest",
+  "dryRunTimeoutMinutes": 30,
   "incremental": true,
   "incrementalFile": "reports/mutation/stryker-incremental.json",
   "reporters": ["clear-text", "html", "json"],
