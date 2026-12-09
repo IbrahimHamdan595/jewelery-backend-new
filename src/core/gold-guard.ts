@@ -2,7 +2,8 @@ import { z } from 'zod';
 import type { Tx } from '../db/client.js';
 import { epochMicros, isoformat } from './datetime-out.js';
 import { ageMicros, type CurrentRate } from './gold-rate.js';
-import { HttpError, pydanticParams } from './http-errors.js';
+import { isCalendarDate } from './daterange.js';
+import { HttpError, pydanticParams, type Wording } from './http-errors.js';
 import { appendInventoryEvent, INVENTORY_EVENT } from './inventory-ledger.js';
 import { money } from './money.js';
 
@@ -10,12 +11,43 @@ import { money } from './money.js';
 // Rates are at least 10 minutes apart, so a 1 s window still pins exactly one rate.
 export const ACK_TOLERANCE_MICROS = 1_000_000;
 
-const zoned = z.string().superRefine((s, ctx) => {
-  try {
-    epochMicros(s);
-  } catch {
-    ctx.addIssue({ code: 'custom', message: 'Input should be a valid datetime', params: pydanticParams('datetime_parsing') });
+const ACK_PARTS = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:Z|[+-](\d{2})(?::?(\d{2}))?)?)?/i;
+const asDate = (text: string): Wording => ({ type: 'datetime_from_date_parsing', msg: `Input should be a valid datetime or date, ${text}`, ctx: { error: text } });
+const EXTRA = 'unexpected extra characters at the end of the input';
+
+const outOfRange = (n: string | undefined, max: number): boolean => Number(n ?? 0) > max;
+
+function calendarWording(m: RegExpExecArray): Wording | null {
+  const [, y, mo, d] = m;
+  if (Number(mo) < 1 || Number(mo) > 12) return asDate('month value is outside expected range of 1-12');
+  // year 0 is judged on year 2000's calendar (both leap), as dateField does
+  if (!isCalendarDate(`${y === '0000' ? '2000' : y}-${mo}-${d}`)) return asDate('day value is outside expected range');
+  return null;
+}
+
+/** null when acceptable; else Pydantic's wording, judged in its order: month, day, time (and offset), year 0, then Phase 4's zone rule. */
+export function parseAckInstant(raw: string): Wording | null {
+  const m = ACK_PARTS.exec(raw);
+  if (m) {
+    const [, y, , , h, mi, s, oh, om] = m;
+    const bad = calendarWording(m);
+    if (bad) return bad;
+    if (outOfRange(h, 23) || outOfRange(mi, 59) || outOfRange(s, 59) || outOfRange(oh, 23) || outOfRange(om, 59)) {
+      return asDate(EXTRA);
+    }
+    if (y === '0000') return { type: 'datetime_parsing', msg: 'Input should be a valid datetime, year 0 is out of range', ctx: { error: 'year 0 is out of range' } };
   }
+  try {
+    epochMicros(raw);
+    return null;
+  } catch {
+    return { type: 'datetime_parsing', msg: 'Input should be a valid datetime' };
+  }
+}
+
+const zoned = z.string().superRefine((s, ctx) => {
+  const w = parseAckInstant(s);
+  if (w) ctx.addIssue({ code: 'custom', message: w.msg, params: pydanticParams(w.type, w.ctx) });
 });
 
 export const staleRateAck = z.object({ rate_fetched_at: zoned });

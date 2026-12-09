@@ -1,4 +1,4 @@
-import { epochMicros } from './datetime-out.js';
+import { calendarDate, epochMicros } from './datetime-out.js';
 import { HttpError } from './http-errors.js';
 
 export const BEIRUT_TZ = 'Asia/Beirut';
@@ -6,13 +6,6 @@ export const BEIRUT_TZ = 'Asia/Beirut';
 export type UtcRange = { start: string; end: string };
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
-
-// Date.UTC maps years 0-99 to 1900-1999; setUTCFullYear does not (Ruling 23).
-function calendarDate(y: number, m: number, d: number): Date {
-  const date = new Date(0);
-  date.setUTCFullYear(y, m - 1, d);
-  return date;
-}
 
 function offsetMinutes(utcMs: number, tz: string): number {
   let fmt = formatters.get(tz);

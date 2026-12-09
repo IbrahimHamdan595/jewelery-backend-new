@@ -6,7 +6,7 @@ import { INT4_MAX } from '../../../src/core/fields.js';
 import { newId } from '../../../src/core/ids.js';
 import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import { coinTypes, goldLots, manualAdjustments, orderItems, ounceTypes, products, users } from '../../../src/db/schema.js';
-import { adminCookie, cashierCookie, harness, holdRowLock, ledgerRows, race as raceOn, seedRate, waitForLockWaiters, type Harness } from '../../helpers/app.js';
+import { adminCookie, cashierCookie, childInsert, harness, holdRowLock, ledgerRows, orderLineSql, race as raceOn, seedRate, waitForLockWaiters, type Harness } from '../../helpers/app.js';
 import { addLot, addProduct, addUnitType } from '../../helpers/catalog.js';
 import { addOrder } from '../../helpers/stock.js';
 
@@ -471,20 +471,7 @@ describe('I1 races: the second request waits on the row and sees the first one',
 });
 
 describe('lock mode: FOR NO KEY UPDATE, so a child row can reference the held row', () => {
-  /** Inserts one child row from another connection under lock_timeout 1s: FOR UPDATE on the parent would time out. */
-  async function childInsert(sqlText: string, params: unknown[]): Promise<void> {
-    const c = new pg.Client({ connectionString: h.url });
-    await c.connect();
-    try {
-      await c.query("SET lock_timeout = '1s'");
-      await c.query(sqlText, params);
-    } finally {
-      await c.end();
-    }
-  }
   const order = async () => (await addOrder(h.db, { cashierId: adminId })).id;
-  const ITEM = `INSERT INTO order_items (id, order_id, product_code, product_name, karat, weight_grams, gold_rate_at_sale, margin_percent, making_charge, final_price, item_kind, %COL%)
-    VALUES ($1, $2, 'C', 'C', 'K22', 8, 100, 0, 0, 10, $3, $4)`;
   const a = (targetId: string) => ({ targetId, delta: '1.000', reason: 'CORRECTION' as const, notes: 'n', actorId: adminId });
 
   it('adjustLot: a gold_lot_consumptions row for the lot inserts while the lot is held', async () => {
@@ -492,6 +479,7 @@ describe('lock mode: FOR NO KEY UPDATE, so a child row can reference the held ro
     await h.db.transaction(async (tx) => {
       await adjustLot(tx, a(l.id));
       await childInsert(
+        h.url,
         'INSERT INTO gold_lot_consumptions (id, lot_id, grams, ref_type, ref_id, created_by_user_id) VALUES ($1, $2, 1, $3, $3, $4)',
         [newId(), l.id, 'x', adminId],
       );
@@ -507,7 +495,7 @@ describe('lock mode: FOR NO KEY UPDATE, so a child row can reference the held ro
     const orderId = await order();
     await h.db.transaction(async (tx) => {
       await adjustUnitStock(tx, target, a(unit.id));
-      await childInsert(ITEM.replace('%COL%', col), [newId(), orderId, itemKind, unit.id]);
+      await childInsert(h.url, orderLineSql(col), [newId(), orderId, itemKind, unit.id]);
     });
     expect(await qty(kind, unit.id)).toBe(1);
     expect(await h.db.select().from(orderItems).where(eq(orderItems.orderId, orderId))).toHaveLength(1);
@@ -518,7 +506,7 @@ describe('lock mode: FOR NO KEY UPDATE, so a child row can reference the held ro
     const orderId = await order();
     await h.db.transaction(async (tx) => {
       await adjustProductStock(tx, a(p.id));
-      await childInsert(ITEM.replace('%COL%', 'product_id'), [newId(), orderId, 'PRODUCT', p.id]);
+      await childInsert(h.url, orderLineSql('product_id'), [newId(), orderId, 'PRODUCT', p.id]);
     });
     expect((await h.db.select().from(products).where(eq(products.id, p.id)))[0]!.onHandQty).toBe(2);
     expect(await h.db.select().from(orderItems).where(eq(orderItems.orderId, orderId))).toHaveLength(1);

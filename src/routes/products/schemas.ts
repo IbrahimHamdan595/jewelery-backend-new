@@ -18,12 +18,12 @@ const dec = (k: DecimalKey) => decimalString(PRODUCT_DECIMALS[k]);
 const qty = intField({ ge: 0, le: INT4_MAX });
 
 // order is capped at a safe integer: the ledger's canonical JSON refuses anything larger
-const photosField = z.array(
+export const photosField = z.array(
   z.object({ url: httpUrlField, isHero: z.boolean().optional(), order: intField({ ge: 0, le: Number.MAX_SAFE_INTEGER }).optional() }),
 );
 
 // "" (the form with no category chosen) means none
-const blankToNull = (v: unknown): unknown => (v === '' ? null : v);
+export const blankToNull = (v: unknown): unknown => (v === '' ? null : v);
 
 // Python's field order, which is the order of the 422 list; unknown keys (has_stones, status, code…) are stripped
 export const productCreateBody = z.object({

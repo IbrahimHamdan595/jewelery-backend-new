@@ -11,7 +11,7 @@ import { Dec, roundHalfUp, toScale } from './money.js';
 // Zakat stays gross, as Python's switchpoint (app/core/zakat.py) says: supplier gold debts are not subtracted.
 
 const ZAKAT_RATE = '0.025';
-const ZAKAT_SOURCES = ['products', 'coins', 'ounces', 'lots'] as const;
+const ZAKAT_SOURCES = ['products', 'coins', 'ounces', 'lots', 'used'] as const;
 type ZakatSource = (typeof ZAKAT_SOURCES)[number];
 
 /** Python's RuntimeError text, not Phase 4's NO_RATE_DETAIL (the zakat screen looks for "rate" in either). */
@@ -19,6 +19,7 @@ export const ZAKAT_NO_RATE_DETAIL = 'No gold rate available — run the poller o
 
 export type HoldingRow = { source: ZakatSource; karat: Karat; grams: string };
 
+// R22(a), a planned difference from Python: a pending used piece (bought, not yet polished or melted) counts as `used`.
 // [SCALE] 5: one statement, so one consistent state (Python runs four reads). Python's "still on hand" filters exactly;
 // a RESERVED product and an inactive coin or bar type still count.
 const HOLDINGS_SQL = sql`
@@ -26,7 +27,9 @@ SELECT 'products' AS source, karat, sum(weight_grams * on_hand_qty) AS grams FRO
  WHERE status IN ('AVAILABLE', 'RESERVED') AND on_hand_qty > 0 GROUP BY karat
 UNION ALL SELECT 'coins', karat, sum(weight_grams * on_hand_qty) FROM coin_types WHERE on_hand_qty > 0 GROUP BY karat
 UNION ALL SELECT 'ounces', karat, sum(weight_grams * on_hand_qty) FROM ounce_types WHERE on_hand_qty > 0 GROUP BY karat
-UNION ALL SELECT 'lots', karat, sum(weight_remaining_grams) FROM gold_lots WHERE NOT is_depleted GROUP BY karat`;
+UNION ALL SELECT 'lots', karat, sum(weight_remaining_grams) FROM gold_lots WHERE NOT is_depleted GROUP BY karat
+UNION ALL SELECT 'used', karat, sum(weight_grams) FROM walkin_buybacks
+ WHERE kind = 'USED_PRODUCT' AND product_id IS NULL AND result_lot_id IS NULL AND weight_grams IS NOT NULL AND karat IS NOT NULL GROUP BY karat`;
 
 /** The grams on hand per source and karat (exact numeric sums); a source with nothing on hand has no row. */
 export async function holdingRows(q: DbOrTx): Promise<HoldingRow[]> {
@@ -100,7 +103,7 @@ export function zakatSummary(h: ZakatHoldings, rate: CurrentRate, nisabGrams: st
 
 type BreakdownEntry = Record<ZakatSource | 'total_weight_grams' | 'au_grams', string>;
 
-/** The stored breakdown_by_karat: `{K18: {products, coins, ounces, lots, total_weight_grams, au_grams}, …}` (the json column keeps this order). */
+/** The stored breakdown_by_karat: `{K18: {products, coins, ounces, lots, used, total_weight_grams, au_grams}, …}` (the json column keeps this order). */
 export const breakdownJson = (h: ZakatHoldings): Record<Karat, BreakdownEntry> =>
   Object.fromEntries(
     h.by_karat.map((b) => [b.karat, { ...b.grams_by_source, total_weight_grams: b.total_weight_grams, au_grams: b.au_grams }]),

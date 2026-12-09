@@ -7,6 +7,7 @@ import { INT4_MAX } from './fields.js';
 import { HttpError } from './http-errors.js';
 import { newId } from './ids.js';
 import { INVENTORY_EVENT, appendInventoryEvent } from './inventory-ledger.js';
+import { LOT_GRAMS_MAX } from './lots.js';
 import { postAdjustment } from './gl-postings.js';
 import { Dec, fixedHalfEven, toScale } from './money.js';
 
@@ -14,9 +15,6 @@ type AdjustmentRow = typeof manualAdjustments.$inferSelect;
 export type AdjustmentReason = (typeof adjustmentreasonEnum.enumValues)[number];
 /** `delta` is a non-zero string at scale 3. */
 type AdjustmentIn = { targetId: string; delta: string; reason: AdjustmentReason; notes: string; actorId: string };
-
-/** gold_lots.weight_remaining_grams is numeric(10,3). */
-const LOT_GRAMS_MAX = '9999999.999';
 
 /** The delta as an integer, or 422. */
 export function wholeDelta(delta: string, label: string): number {

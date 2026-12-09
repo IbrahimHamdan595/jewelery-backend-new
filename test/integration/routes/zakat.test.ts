@@ -8,6 +8,7 @@ import { zakatHash, type SnapshotValues } from '../../../src/core/zakat.js';
 import { goldRateHistory, goldRateOverrides, settings, users, zakatSnapshots } from '../../../src/db/schema.js';
 import { adminCookie, cashierCookie, harness, ledgerRows, race, roleCookie, seedRate, testConfig, type Harness } from '../../helpers/app.js';
 import { addLot, addProduct, addUnitType } from '../../helpers/catalog.js';
+import { addBuyback } from '../../helpers/stock.js';
 
 let h: Harness;
 let admin: string;
@@ -65,7 +66,7 @@ const zakatLedger = () => ledgerRows(h.db, INVENTORY_EVENT.ZAKAT_SNAPSHOT_CREATE
 const ledgerCount = async () => (await ledgerRows(h.db)).length;
 const detail0 = (res: { json(): { detail: Array<Record<string, unknown>> } }) => res.json().detail[0]!;
 
-const ZERO = { products: '0.000', coins: '0.000', ounces: '0.000', lots: '0.000' };
+const ZERO = { products: '0.000', coins: '0.000', ounces: '0.000', lots: '0.000', used: '0.000' };
 const HOLDINGS = {
   by_karat: [
     { karat: 'K18', grams_by_source: { ...ZERO, lots: '50.000' }, total_weight_grams: '50.000', au_grams: '37.500' },
@@ -324,13 +325,24 @@ describe('POST /api/zakat/snapshots (I7: read and write agree)', () => {
 
 describe('reading snapshots', () => {
   /** A stored snapshot straight into the table, fingerprinted like the route does. */
-  const insertSnapshot = async (id: string, assessmentDate: string, takenAt: string) => {
+  const insertSnapshot = async (id: string, assessmentDate: string, takenAt: string, breakdownByKarat: object = BREAKDOWN) => {
     const v: SnapshotValues = {
       assessmentDate, goldRate24KUsdPerGram: '2650.40', goldRateSource: 'override', nisabGramsUsed: '85.000', totalAuGrams: '135.486',
-      totalAuValueUsd: '359092.09', zakatAuGrams: '3.387', zakatValueUsd: '8976.90', meetsNisab: true, breakdownByKarat: BREAKDOWN,
+      totalAuValueUsd: '359092.09', zakatAuGrams: '3.387', zakatValueUsd: '8976.90', meetsNisab: true, breakdownByKarat,
     };
     await h.db.insert(zakatSnapshots).values({ id, takenAt, takenByUserId: adminId, notes: null, ...v, integrityHash: zakatHash(v) });
   };
+
+  it('R22(a): a snapshot stored with the old 4-key breakdown still verifies and is returned as stored', async () => {
+    const old = Object.fromEntries(
+      Object.entries(BREAKDOWN).map(([k, e]) => [k, Object.fromEntries(Object.entries(e).filter(([f]) => f !== 'used'))]),
+    );
+    expect(Object.keys(old.K18!)).toEqual(['products', 'coins', 'ounces', 'lots', 'total_weight_grams', 'au_grams']);
+    await insertSnapshot('old-4-key', '2031-01-01', '2031-01-01 10:00:00+00', old);
+    const got = await call('GET', '/api/zakat/snapshots/old-4-key');
+    expect(got.json()).toMatchObject({ breakdown_by_karat: old, integrity_ok: true });
+    expect((await list()).items.find((x) => x.id === 'old-4-key')!.integrity_ok).toBe(true);
+  });
 
   it('a zakat_value_usd edited under app.ledger_maintenance → integrity_ok false on get and list; the other row stays true', async () => {
     const a = (await snap()).json() as Out;
@@ -394,5 +406,54 @@ describe('reading snapshots', () => {
     const unknown = await call('GET', '/api/zakat/snapshots/nope');
     expect(unknown.statusCode).toBe(404);
     expect(unknown.json()).toEqual({ detail: 'Snapshot not found' });
+  });
+});
+
+// R22(a), owner decision 2026-12-04: a planned difference from Python, which ignores a bought used piece until it is polished or melted
+describe('pending used pieces count under `used`', () => {
+  const post = (url: string, payload: object) => h.app.inject({ method: 'POST', url, headers: { cookie: admin }, payload });
+  const live = async () => (await call('GET', '/api/zakat')).json() as { holdings: typeof HOLDINGS; zakat_au_grams: string; total_au_value_usd: string; zakat_value_usd: string };
+  const k22 = async () => (await live()).holdings.by_karat.find((b) => b.karat === 'K22')!;
+  const piece = (over: Parameters<typeof addBuyback>[1] = {}) => addBuyback(h.db, { karat: 'K22', weightGrams: '5.000', buyPriceUsd: '400.00', ...over });
+
+  it('a pending piece counts under its karat in the live figures and in a new snapshot, in the total au and in the zakat figures', async () => {
+    await piece();
+    // K22 coins 20 + used 5 = 25 g × 0.917 = 22.925; the total 135.486 − 18.340 + 22.925 = 140.071; zakat 3.502 g
+    const body = await live();
+    expect(body.holdings.by_karat.find((b) => b.karat === 'K22')).toEqual({
+      karat: 'K22', grams_by_source: { ...ZERO, coins: '20.000', used: '5.000' }, total_weight_grams: '25.000', au_grams: '22.925',
+    });
+    expect(body).toMatchObject({ holdings: { total_au_grams: '140.071' }, total_au_value_usd: '371244.18', zakat_au_grams: '3.502', zakat_value_usd: '9281.70' });
+    const out = (await snap()).json() as Out;
+    expect(out).toMatchObject({ total_au_grams: '140.071', zakat_au_grams: '3.502', zakat_value_usd: '9281.70', integrity_ok: true });
+    expect((out.breakdown_by_karat as Record<string, { used: string }>).K22!.used).toBe('5.000');
+    expect(Object.keys((out.breakdown_by_karat as Record<string, object>).K22!)).toEqual(['products', 'coins', 'ounces', 'lots', 'used', 'total_weight_grams', 'au_grams']);
+  });
+
+  it('a melted piece is counted once, in lots; an undone melt puts it back in used', async () => {
+    const before = await k22();
+    const b = await piece({ weightGrams: '3.000' });
+    expect((await k22()).grams_by_source.used).toBe(String((Number(before.grams_by_source.used) + 3).toFixed(3)));
+    const melt = await post('/api/melts', { walkin_buyback_id: b.id });
+    expect(melt.statusCode).toBe(201);
+    const lotId = melt.json().id as string;
+    expect((await k22()).grams_by_source).toEqual({ ...before.grams_by_source, lots: '3.000' });
+    expect((await post(`/api/melts/${lotId}/undo`, { reason: 'seller came back' })).statusCode).toBe(200);
+    expect((await k22()).grams_by_source).toEqual({ ...before.grams_by_source, used: String((Number(before.grams_by_source.used) + 3).toFixed(3)) });
+  });
+
+  it('a polished piece is counted once, in products', async () => {
+    const before = await k22();
+    const b = await piece({ weightGrams: '2.000' });
+    const res = await post('/api/polish', { walkin_buyback_id: b.id, name_en: 'Polished ring', name_ar: '', category: 'Rings', margin_percent: '12.50', making_charge: '15.00' });
+    expect(res.statusCode).toBe(201);
+    expect((await k22()).grams_by_source).toEqual({ ...before.grams_by_source, products: '2.000' });
+  });
+
+  it('a buyback that is not a used piece never shows in used', async () => {
+    const before = await k22();
+    await piece({ kind: 'COIN', weightGrams: '9.000' });
+    await piece({ weightGrams: null }); // a used piece without a weight cannot be counted
+    expect((await k22()).grams_by_source).toEqual(before.grams_by_source);
   });
 });

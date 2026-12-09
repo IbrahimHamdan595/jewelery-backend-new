@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACK_TOLERANCE_MICROS, ageMinutes, assertRateAcceptable, requiresAck, staleRateAck, staleRateAckField } from '../../../src/core/gold-guard.js';
+import { ACK_TOLERANCE_MICROS, parseAckInstant, ageMinutes, assertRateAcceptable, requiresAck, staleRateAck, staleRateAckField } from '../../../src/core/gold-guard.js';
 import { HttpError } from '../../../src/core/http-errors.js';
 import type { CurrentRate } from '../../../src/core/gold-rate.js';
 
@@ -91,6 +91,67 @@ describe('ageMinutes', () => {
   });
 });
 
+describe('assertRateAcceptable years 1-99', () => {
+  it('an ack of 0099-06-01T00:00:00Z on a 1999 market-closed rate → 409 STALE_RATE_ACK_MISMATCH; 1999 passes', () => {
+    const r = rate({ fetchedAt: '1999-06-01 00:00:00+00' });
+    expect(codeOf(r, ack('0099-06-01T00:00:00Z'))).toBe('STALE_RATE_ACK_MISMATCH');
+    expect(() => assertRateAcceptable(r, ack('1999-06-01T00:00:00Z'), NOW)).not.toThrow();
+  });
+});
+
+describe('parseAckInstant', () => {
+  const DAY = { type: 'datetime_from_date_parsing', msg: 'Input should be a valid datetime or date, day value is outside expected range', ctx: { error: 'day value is outside expected range' } };
+  const MONTH = { type: 'datetime_from_date_parsing', msg: 'Input should be a valid datetime or date, month value is outside expected range of 1-12', ctx: { error: 'month value is outside expected range of 1-12' } };
+  const EXTRA = { type: 'datetime_from_date_parsing', msg: 'Input should be a valid datetime or date, unexpected extra characters at the end of the input', ctx: { error: 'unexpected extra characters at the end of the input' } };
+  const YEAR0 = { type: 'datetime_parsing', msg: 'Input should be a valid datetime, year 0 is out of range', ctx: { error: 'year 0 is out of range' } };
+  const PARSE = { type: 'datetime_parsing', msg: 'Input should be a valid datetime' };
+
+  it.each([
+    ['2025-02-30T10:00:00Z', DAY],
+    ['2025-02-29', DAY],
+    ['2025-13-01T10:00:00Z', MONTH],
+    ['0000-13-01T10:00:00Z', MONTH],
+    ['2025-00-10T10:00:00Z', MONTH],
+    ['0000-02-30T10:00:00Z', DAY],
+    ['0000-06-01T00:00:00Z', YEAR0],
+    ['2025-06-01T25:00:00Z', EXTRA],
+    ['2025-06-01T25:00Z', EXTRA], // no seconds
+    ['2025-06-01T10:61Z', EXTRA],
+    ['2025-06-01T25:00:00', EXTRA], // no zone: the time is judged before the zone rule
+    ['2025-06-01T10:00:00.123+24:00', EXTRA], // a fraction, then a zone
+    ['2025-06-01T10:00:00+24', EXTRA], // an hours-only offset
+    ['2025-06-01T10:00:00+2360', EXTRA], // an offset without its colon
+    ['x2025-02-30T10:00:00Z', PARSE], // anchored at the start
+    ['2025-06-01T10:61:00Z', EXTRA],
+    ['2025-06-01T10:00:60Z', EXTRA],
+    ['2025-06-01T10:00:00+24:00', EXTRA],
+    ['2025-06-01T10:00:00+23:60', EXTRA],
+    ['0000-06-01T25:00:00Z', EXTRA], // the time is judged before year 0
+    ['2025-02-28', PARSE], // Phase 4: a zone is required
+    ['2025-06-01T10:00:00', PARSE],
+    ['nope', PARSE],
+    // Node only (registered in phase-08's contract): trailing text gets the plain wording, Pydantic's extra-characters text
+    ['2025-06-01T10:00:00Zjunk', PARSE],
+    // Node only (registered in phase-08's contract): refused, where Pydantic accepts them
+    ['2025-06-01T10:00Z', PARSE], // no seconds
+    ['2025-06-01t10:00:00z', PARSE], // lowercase t and z
+    ['2025-06-01_10:00:00Z', PARSE], // a '_' separator
+    ['2025-06-01T10:00:00.1234567Z', PARSE], // 7 fraction digits
+    ['1748772000', PARSE], // epoch seconds
+  ])('%s', (raw, want) => {
+    expect(parseAckInstant(raw)).toEqual(want);
+  });
+
+  it.each(['2024-02-29T10:00:00Z', '0099-06-01T00:00:00+00:00', '2026-12-01T09:00:00+23:59', '2025-01-15T10:00:00Z', '2025-12-31T10:00:00Z'])('%s passes', (raw) => {
+    expect(parseAckInstant(raw)).toBeNull();
+  });
+
+  it("an hours-only offset passes, after a T or a space ('+05'); Pydantic refuses it (extra characters)", () => {
+    expect(parseAckInstant('2025-06-01T10:00:00+05')).toBeNull();
+    expect(parseAckInstant('2025-06-01 10:00:00+05')).toBeNull();
+  });
+});
+
 describe('ack schema', () => {
   it('the ack schema refuses a zone-less timestamp', () => {
     const r = staleRateAck.safeParse({ rate_fetched_at: '2026-12-01T09:00:00' });
@@ -98,6 +159,10 @@ describe('ack schema', () => {
     const issue = r.error?.issues[0] as { message: string; params?: { pydantic: { type: string } } };
     expect(issue.message).toBe('Input should be a valid datetime');
     expect(issue.params?.pydantic.type).toBe('datetime_parsing');
+    const day = staleRateAck.safeParse({ rate_fetched_at: '2025-02-30T10:00:00Z' });
+    const dayIssue = day.error?.issues[0] as { message: string; params?: { pydantic: unknown } };
+    expect(dayIssue.message).toBe('Input should be a valid datetime or date, day value is outside expected range');
+    expect(dayIssue.params?.pydantic).toEqual({ type: 'datetime_from_date_parsing', ctx: { error: 'day value is outside expected range' } });
     expect(staleRateAck.safeParse({ rate_fetched_at: 'nope' }).success).toBe(false);
     expect(staleRateAck.safeParse({ rate_fetched_at: 5 }).success).toBe(false);
   });

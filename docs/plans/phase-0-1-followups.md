@@ -48,7 +48,7 @@ Test housekeeping:
 - A strict decimal-string Zod schema for every money and grams input. Today `new Dec('0x10')` is 16. Done in Phase 3: `src/core/fields.ts`.
 
 ### Phase 8
-- Ack timestamps for stale-rate sales: add a round-trip check (calendar-invalid dates such as 2025-02-30 and years 0–99 must be refused, not rolled over by `Date.UTC`) and record the 422 step against Python (carried from Phase 4's final review).
+- Ack timestamps for stale-rate sales: add a round-trip check (calendar-invalid dates such as 2025-02-30 must be refused and years 1–99 parsed as written, not rolled over by `Date.UTC`; year 0 is a 422 with Pydantic's wording (corrected at Phase 8 start: Pydantic accepts years 1–99, which then fail the rate match with 409)) and record the 422 step against Python (carried from Phase 4's final review).
 
 ### Phase 14 (going live)
 - An import that brings FN- coded items must `setval` each `item_code_*` sequence past the highest code of its prefix (the sequences start at 1; an existing FN-21K-0001 would make the first product create a 23505).

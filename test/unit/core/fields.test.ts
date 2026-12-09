@@ -172,6 +172,16 @@ describe('intField', () => {
   });
 });
 
+describe('intField gt', () => {
+  it('intField({gt: 0}): 0 and -0 → greater_than; 1 → 1', () => {
+    const f = intField({ gt: 0 });
+    for (const v of [0, -0]) {
+      expect(issueOf(f, v)).toEqual({ message: 'Input should be greater than 0', pydantic: { type: 'greater_than', ctx: { gt: 0 } } });
+    }
+    expect(f.parse(1)).toBe(1);
+  });
+});
+
 describe('instantField', () => {
   it('accepts Z, ±HH:MM and zone-less (UTC); refuses 2026-02-30', () => {
     expect(instantField.parse('2026-03-01T10:00:00Z')).toBe('2026-03-01T10:00:00Z');

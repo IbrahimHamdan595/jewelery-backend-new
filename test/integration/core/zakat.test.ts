@@ -22,7 +22,7 @@ beforeEach(async () => {
 
 const holdings = async (): Promise<ZakatHoldings> => zakatHoldings(await holdingRows(db));
 const bucket = (h: ZakatHoldings, karat: string) => h.by_karat.find((b) => b.karat === karat)!;
-const ZERO = { products: '0.000', coins: '0.000', ounces: '0.000', lots: '0.000' };
+const ZERO = { products: '0.000', coins: '0.000', ounces: '0.000', lots: '0.000', used: '0.000' };
 
 describe('holdingRows', () => {
   it('filters exclude sold, melted, depleted and zero-quantity rows (port of test_zakat_filters); RESERVED and an inactive coin type count', async () => {

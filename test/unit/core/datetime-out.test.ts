@@ -37,6 +37,14 @@ describe('timestamptz text out, as FastAPI writes it', () => {
   });
 });
 
+describe('epochMicros years 1-99', () => {
+  it("epochMicros('0099-06-01 00:00:00+00') is the true year-99 instant; 2026 unchanged", () => {
+    expect(epochMicros('0099-06-01 00:00:00+00')).toBe(Date.parse('0099-06-01T00:00:00Z') * 1000);
+    expect(epochMicros('0001-01-01 00:00:00+00')).toBe(Date.parse('0001-01-01T00:00:00Z') * 1000);
+    expect(epochMicros('2026-12-01 10:00:00.5+00')).toBe(Date.UTC(2026, 11, 1, 10) * 1000 + 500000);
+  });
+});
+
 describe('epochMicros', () => {
   it('reads Postgres text and ISO forms alike', () => {
     const forms = ['2026-12-01 12:00:00.123456+02', '2026-12-01T10:00:00.123456Z', '2026-12-01T10:00:00.123456+00:00'];

@@ -8,7 +8,7 @@ import {
 
 const row = (source: HoldingRow['source'], karat: HoldingRow['karat'], grams: string): HoldingRow => ({ source, karat, grams });
 const bucket = (h: ZakatHoldings, karat: string) => h.by_karat.find((b) => b.karat === karat)!;
-const ZERO = { products: '0.000', coins: '0.000', ounces: '0.000', lots: '0.000' };
+const ZERO = { products: '0.000', coins: '0.000', ounces: '0.000', lots: '0.000', used: '0.000' };
 
 const rate = (over: Partial<CurrentRate> = {}): CurrentRate => ({
   source: 'override', rate24k: '2650.40', rate22k: '2430.42', rate21k: '2319.10', rate18k: '1987.80',
@@ -48,10 +48,10 @@ describe('zakatHoldings (port of test_zakat_compute; the SQL multiplies and grou
     expect(bucket(h, 'K21')).toEqual({ karat: 'K21', grams_by_source: { ...ZERO, products: '10.000', lots: '20.000' }, total_weight_grams: '30.000', au_grams: '26.250' });
   });
 
-  it('by_karat comes back in K18, K21, K22, K24 order, whatever the row order; grams_by_source in products, coins, ounces, lots order', () => {
+  it('by_karat comes back in K18, K21, K22, K24 order, whatever the row order; grams_by_source in products, coins, ounces, lots, used order', () => {
     const h = zakatHoldings([row('lots', 'K24', '1.000'), row('ounces', 'K22', '1.000'), row('coins', 'K21', '1.000'), row('products', 'K18', '1.000')]);
     expect(h.by_karat.map((b) => b.karat)).toEqual(['K18', 'K21', 'K22', 'K24']);
-    for (const b of h.by_karat) expect(Object.keys(b.grams_by_source)).toEqual(['products', 'coins', 'ounces', 'lots']);
+    for (const b of h.by_karat) expect(Object.keys(b.grams_by_source)).toEqual(['products', 'coins', 'ounces', 'lots', 'used']);
     expect(Object.keys(h.by_karat[0]!)).toEqual(['karat', 'grams_by_source', 'total_weight_grams', 'au_grams']);
   });
 
@@ -172,9 +172,15 @@ describe('the snapshot fingerprint (I7, design §7)', () => {
   it('snapshotValues and breakdownJson build that same vector from the summary (the one object insert and hash share)', () => {
     const h = zakatHoldings([row('lots', 'K18', '50.000'), row('products', 'K21', '20.000'), row('coins', 'K22', '20.000'), row('ounces', 'K24', '62.208')]);
     const v = snapshotValues('2026-11-30', zakatSummary(h, rate(), '85.000'));
-    expect(v).toEqual(VECTOR);
-    expect(Object.keys(breakdownJson(h).K18)).toEqual(['products', 'coins', 'ounces', 'lots', 'total_weight_grams', 'au_grams']);
-    expect(zakatHash(v)).toBe(SHA);
+    // R22(a): new snapshots carry the fifth key; VECTOR stays the old 4-key shape (frozen above, still verifies)
+    const withUsed = clone();
+    for (const k of Object.keys(withUsed.breakdownByKarat as object)) {
+      const e = (withUsed.breakdownByKarat as Record<string, Record<string, string>>)[k]!;
+      (withUsed.breakdownByKarat as Record<string, unknown>)[k] = { products: e.products, coins: e.coins, ounces: e.ounces, lots: e.lots, used: '0.000', total_weight_grams: e.total_weight_grams, au_grams: e.au_grams };
+    }
+    expect(v).toEqual(withUsed);
+    expect(Object.keys(breakdownJson(h).K18)).toEqual(['products', 'coins', 'ounces', 'lots', 'used', 'total_weight_grams', 'au_grams']);
+    expect(zakatHash(v)).not.toBe(SHA);
   });
 
   it('hash is deterministic', () => {

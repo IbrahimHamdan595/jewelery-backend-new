@@ -1,4 +1,5 @@
 import { eq, sql } from 'drizzle-orm';
+import { expect } from 'vitest';
 import pg from 'pg';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { buildApp } from '../../src/app.js';
@@ -175,7 +176,7 @@ export const cashierCookie = (app: FastifyInstance, db: Db): Promise<string> => 
  */
 export async function holdRowLock(
   url: string,
-  table: 'gold_lots' | 'coin_types' | 'ounce_types' | 'products' | 'stock_takes' | 'inventory_ledger_chain_head' | 'gl_journal_chain_head' | 'users',
+  table: 'gold_lots' | 'coin_types' | 'ounce_types' | 'products' | 'stock_takes' | 'inventory_ledger_chain_head' | 'gl_journal_chain_head' | 'users' | 'walkin_buybacks',
   id: string,
   before?: (c: pg.Client) => Promise<void>,
 ): Promise<{ release(): Promise<void> }> {
@@ -203,6 +204,18 @@ export async function holdRowLock(
   };
 }
 
+/** Proves the row is held FOR NO KEY UPDATE by another connection: a FOR UPDATE probe fails (55P03), a FOR KEY SHARE probe (conflicts only with FOR UPDATE) gets through. */
+export async function heldNoKeyUpdate(url: string, table: Parameters<typeof holdRowLock>[1], id: string): Promise<void> {
+  const c = new pg.Client({ connectionString: url });
+  await c.connect();
+  try {
+    await expect(c.query(`SELECT 1 FROM ${table} WHERE id = $1 FOR UPDATE NOWAIT`, [id])).rejects.toMatchObject({ code: '55P03' });
+    expect((await c.query(`SELECT 1 FROM ${table} WHERE id = $1 FOR KEY SHARE NOWAIT`, [id])).rowCount).toBe(1);
+  } finally {
+    await c.end();
+  }
+}
+
 type Sent = Promise<{ statusCode: number; json(): unknown }>;
 
 /** Holds the row, fires the requests, waits until both wait on a lock, releases (also when a step throws), and returns the replies. */
@@ -222,6 +235,48 @@ export async function race(
   }
   return Promise.all(pending);
 }
+
+/**
+ * Ruling 7: holds the row, fires `first`, waits until it queues, then fires `second` and waits for both; releases (also when a step throws).
+ * The queue order is fixed, so a race between two different operations cannot pass by luck.
+ */
+export async function queued<T>(
+  hd: { db: Db; url: string },
+  table: Parameters<typeof holdRowLock>[1],
+  id: string,
+  first: () => Promise<T>,
+  second: () => Promise<T>,
+): Promise<[T, T]> {
+  const hold = await holdRowLock(hd.url, table, id);
+  let a: Promise<T>;
+  let b: Promise<T>;
+  try {
+    a = first();
+    await waitForLockWaiters(hd.url, 1, table);
+    b = second();
+    await waitForLockWaiters(hd.url, 2, table);
+  } finally {
+    await hold.release();
+  }
+  return [await a, await b];
+}
+
+/** Inserts one child row from its own connection under lock_timeout 1s: a FOR UPDATE on the parent makes it fail (55P03) instead of hang. */
+export async function childInsert(url: string, sqlText: string, params: unknown[]): Promise<void> {
+  const c = new pg.Client({ connectionString: url });
+  await c.connect();
+  try {
+    await c.query("SET lock_timeout = '1s'");
+    await c.query(sqlText, params);
+  } finally {
+    await c.end();
+  }
+}
+
+/** childInsert's order line pointing at one parent through `col`: $1 id, $2 order id, $3 item_kind, $4 the parent's id. */
+export const orderLineSql = (col: 'coin_type_id' | 'ounce_type_id' | 'product_id'): string =>
+  `INSERT INTO order_items (id, order_id, product_code, product_name, karat, weight_grams, gold_rate_at_sale, margin_percent, making_charge, final_price, item_kind, ${col})
+    VALUES ($1, $2, 'C', 'C', 'K22', 8, 100, 0, 0, 10, $3, $4)`;
 
 /**
  * Waits until at least `n` backends of this database wait on a lock while running a statement that names `table`; throws

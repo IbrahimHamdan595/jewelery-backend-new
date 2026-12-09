@@ -3,9 +3,8 @@ import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { textField } from '../../core/fields.js';
 import { HttpError } from '../../core/http-errors.js';
-import { newId } from '../../core/ids.js';
-import { INVENTORY_EVENT, appendInventoryEvent } from '../../core/inventory-ledger.js';
 import { parseKarat } from '../../core/karat.js';
+import { createLot } from '../../core/lots.js';
 import { Dec, roundHalfEven } from '../../core/money.js';
 import { readSnapshot, type Db } from '../../db/client.js';
 import { goldLots } from '../../db/schema.js';
@@ -81,29 +80,9 @@ export const lotRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = asy
     }
     const actorId = signedIn(req).id;
     const created = await db.transaction(async (tx) => {
-      const [row] = await tx
-        .insert(goldLots)
-        .values({
-          id: newId(),
-          karat,
-          weightGrams: b.weight_grams,
-          weightRemainingGrams: b.weight_grams,
-          source,
-          costBasisUsd: b.cost_basis_usd,
-          ...(b.acquired_at ? { acquiredAt: b.acquired_at } : {}),
-          notes: b.notes ?? null,
-          isDepleted: false,
-        })
-        .returning();
-      if (!row) throw new Error('lot not inserted');
-      await appendInventoryEvent(tx, {
-        eventType: INVENTORY_EVENT.LOT_CREATED,
-        actorUserId: actorId,
-        refType: 'gold_lot',
-        refId: row.id,
-        payload: { karat: row.karat, weight_grams: row.weightGrams, source: row.source, cost_basis_usd: row.costBasisUsd },
-      });
-      return row;
+      return createLot(
+        tx, { karat, grams: b.weight_grams, cost: b.cost_basis_usd, source, acquiredAt: b.acquired_at ?? undefined, notes: b.notes ?? null }, {}, actorId,
+      );
     });
     return reply.code(201).send(lotOut(created));
   });

@@ -37,6 +37,7 @@ const REDACTION = '422 redaction: a missing field echoes its container in FastAP
 const NO_204_CT = 'a 204 has no content type in Node; Starlette labels it application/json';
 const I7_RATE = "I7: gold_rate_24k prints at 2 places ('100.00'; Python printed its float text '100.0')";
 const I7_OK = "I7: the fingerprint is hashed from the stored column-scale values, so read and write agree (Python: false at a rate ending in 0)";
+const R22A = "R22(a), owner decision 2026-12-04: a pending used piece counts, so every karat gets a fifth source 'used' ('0.000' in this recording; Python has four)";
 const I5 = "I5: an order's quantity less refunded_qty counts unless VOIDED, so Python's false drifts on REF-COIN-HALF (partly refunded) and REF-OZ-HALF (refunded) are gone";
 const SUPPLIER_ORDER = "stable order: supplier drifts sorted by (supplier_id, unit, karat) (Python's came out of a set); amounts at the balance scale ('0.000', Python '0')";
 const I2 = 'I2: a product adjustment moves on_hand_qty by any whole number; 0 reads SOLD, above 0 AVAILABLE, MELTED is refused';
@@ -56,6 +57,17 @@ const supplierDriftsSorted = (r: RecordedResponse) =>
       .sort((x, y) => (key(x) < key(y) ? -1 : 1))
       .map((d) => ({ ...d, computed: d.computed === '0' ? '0.000' : d.computed })),
   }));
+const withUsedKey = (e: Obj): Obj => {
+  const { total_weight_grams, au_grams, ...sources } = e;
+  const src = (e.grams_by_source ?? sources) as Obj;
+  return e.grams_by_source ? { ...e, grams_by_source: { ...src, used: '0.000' } } : { ...sources, used: '0.000', total_weight_grams, au_grams };
+};
+const liveUsed = (r: RecordedResponse) =>
+  withBody(r, (b) => ({ ...b, holdings: { ...(b.holdings as Obj), by_karat: ((b.holdings as { by_karat: Obj[] }).by_karat).map(withUsedKey) } }));
+const snapshotUsed = (b: Obj): Obj => ({
+  ...b,
+  breakdown_by_karat: Object.fromEntries(Object.entries(b.breakdown_by_karat as Record<string, Obj>).map(([k, e]) => [k, withUsedKey(e)])),
+});
 const adjustmentOut = (delta: string, notes: string) => () => withBody(step('adjust-product-restore'), (b) => ({ ...b, delta, notes }));
 
 const planned: PlannedDifferences = {
@@ -73,11 +85,11 @@ const planned: PlannedDifferences = {
       ],
     }),
   },
-  'zakat-live': { why: I7_RATE, expect: (r) => withBody(r, (b) => ({ ...b, gold_rate_24k: '100.00' })) },
-  'zakat-live-after': { why: I7_RATE, expect: (r) => withBody(r, (b) => ({ ...b, gold_rate_24k: '100.00' })) },
-  'zakat-snapshot': { why: I7_OK, expect: (r) => withBody(r, integrityOk) },
-  'zakat-snapshot-get': { why: I7_OK, expect: (r) => withBody(r, integrityOk) },
-  'zakat-snapshots': { why: I7_OK, expect: (r) => withBody(r, (b) => ({ ...b, items: (b.items as Obj[]).map(integrityOk) })) },
+  'zakat-live': { why: `${I7_RATE}; ${R22A}`, expect: (r) => liveUsed(withBody(r, (b) => ({ ...b, gold_rate_24k: '100.00' }))) },
+  'zakat-live-after': { why: `${I7_RATE}; ${R22A}`, expect: (r) => liveUsed(withBody(r, (b) => ({ ...b, gold_rate_24k: '100.00' }))) },
+  'zakat-snapshot': { why: `${I7_OK}; ${R22A}`, expect: (r) => withBody(r, (b) => snapshotUsed(integrityOk(b))) },
+  'zakat-snapshot-get': { why: `${I7_OK}; ${R22A}`, expect: (r) => withBody(r, (b) => snapshotUsed(integrityOk(b))) },
+  'zakat-snapshots': { why: `${I7_OK}; ${R22A}`, expect: (r) => withBody(r, (b) => ({ ...b, items: (b.items as Obj[]).map((i) => snapshotUsed(integrityOk(i))) })) },
   'ledger-list': {
     why: `${I7_RATE}, in the ZAKAT_SNAPSHOT_CREATED payload`,
     expect: (r) =>
@@ -318,6 +330,17 @@ const NOT_IN_THE_RECORDING: { why: string; pinnedBy: string; tests: string[] }[]
   },
 
   // zakat
+  {
+    why: "R22(a): a pending used piece counts under 'used' (live, snapshot, totals), melted and polished pieces count once, an undone melt returns it, a non-USED buyback never counts, and an old 4-key snapshot still verifies",
+    pinnedBy: ZAKAT,
+    tests: [
+      'a pending piece counts under its karat in the live figures and in a new snapshot, in the total au and in the zakat figures',
+      'a melted piece is counted once, in lots; an undone melt puts it back in used',
+      'a polished piece is counted once, in products',
+      'a buyback that is not a used piece never shows in used',
+      'R22(a): a snapshot stored with the old 4-key breakdown still verifies and is returned as stored',
+    ],
+  },
   {
     why: 'I7 at a second rate: 2650.40 also reads integrity_ok true on create, get and list (100.00 is recorded)',
     pinnedBy: ZAKAT,

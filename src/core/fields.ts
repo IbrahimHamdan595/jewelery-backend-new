@@ -53,6 +53,8 @@ export function parseChoice<T extends string>(values: readonly T[], raw: string,
 export const dropNull = (v: unknown): unknown => (v === null ? undefined : v);
 export const keep = <T extends z.ZodType>(s: T) => z.preprocess(dropNull, s.optional());
 export const clear = <T extends z.ZodType>(s: T) => s.nullable().optional();
+// Pydantic's `X | None = None`: absent and null are both null
+export const orNull = <T extends z.ZodType>(s: T) => s.nullable().default(null);
 
 const hasControl = (s: string): boolean => [...s].some((c) => c < ' ' || c === '\u007f');
 
@@ -103,7 +105,7 @@ function readDecimal(input: unknown): Dec | Wording {
 }
 
 /** Bounds come before digit counts, so "1000" for a VAT percent reads "less than or equal to 100". */
-function boundIssue(d: Dec, { gt, ge, le }: DecimalRule): Wording | null {
+function boundIssue(d: Dec, { gt, ge, le }: Pick<DecimalRule, 'gt' | 'ge' | 'le'>): Wording | null {
   if (gt !== undefined && !d.gt(gt)) return { type: 'greater_than', msg: `Input should be greater than ${gt}`, ctx: { gt } };
   if (ge !== undefined && d.lt(ge)) {
     return { type: 'greater_than_equal', msg: `Input should be greater than or equal to ${ge}`, ctx: { ge } };
@@ -153,21 +155,17 @@ export const decimalString = (rule: DecimalRule): z.ZodType<string> =>
 export const INT4_MAX = 2_147_483_647;
 
 /** A strict JSON integer (a string such as "4" is refused, like the strict booleans) within optional bounds. */
-export const intField = ({ ge, le }: { ge?: number; le?: number }): z.ZodType<number> =>
-  z.unknown().transform((input, ctx) => {
-    let fail: Wording | null = null;
+export const intField = ({ gt, ge, le }: { gt?: number; ge?: number; le?: number }): z.ZodType<number> => {
+  return z.unknown().transform((input, ctx) => {
+    let fail: Wording | null;
     if (typeof input !== 'number') fail = input === undefined ? MISSING : { type: 'int_type', msg: 'Input should be a valid integer' };
-    else if (!Number.isInteger(input)) {
-      fail = { type: 'int_from_float', msg: 'Input should be a valid integer, got a number with a fractional part' };
-    } else if (ge !== undefined && input < ge) {
-      fail = { type: 'greater_than_equal', msg: `Input should be greater than or equal to ${ge}`, ctx: { ge } };
-    } else if (le !== undefined && input > le) {
-      fail = { type: 'less_than_equal', msg: `Input should be less than or equal to ${le}`, ctx: { le } };
-    }
+    else if (!Number.isInteger(input)) fail = { type: 'int_from_float', msg: 'Input should be a valid integer, got a number with a fractional part' };
+    else fail = boundIssue(new Dec(input), { gt, ge, le });
     if (!fail) return input === 0 ? 0 : (input as number); // -0 is 0, or a PATCH of 0 looks like a change
     ctx.issues.push({ code: 'custom', input, message: fail.msg, params: pydanticParams(fail.type, fail.ctx) });
     return z.NEVER;
   });
+};
 
 const DATETIME = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?)(Z|[+-]\d{2}:\d{2})?)?$/i;
 

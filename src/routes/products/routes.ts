@@ -56,7 +56,7 @@ const COLUMN: Record<keyof ProductUpdate, keyof Insert> = {
 const DECIMAL_KEYS: ReadonlySet<string> = new Set(Object.keys(PRODUCT_DECIMALS));
 
 /** A foreign key on the category column means the category does not exist. */
-function categoryMissing(e: unknown): HttpError | null {
+export function categoryMissing(e: unknown): HttpError | null {
   const pg = pgError(e);
   return pg?.code === '23503' && pg.constraint === 'fk_products_category_id' ? new HttpError(422, NO_CATEGORY) : null;
 }

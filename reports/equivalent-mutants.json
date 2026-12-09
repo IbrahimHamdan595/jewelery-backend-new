@@ -1,7 +1,7 @@
 [
   {
     "file": "src/app.ts",
-    "line": 53,
+    "line": 56,
     "mutator": "StringLiteral",
     "reason": "removeContentTypeParser('application/json') turned into removeContentTypeParser(''): no parser is registered under '', and Fastify's addContentTypeParser may replace the built-in JSON parser anyway (existingParser is false while the default is registered), so the next line installs the same single JSON parser either way."
   },
@@ -55,13 +55,13 @@
   },
   {
     "file": "src/core/datetime-out.ts",
-    "line": 34,
+    "line": 42,
     "mutator": "StringLiteral",
     "reason": "the '00' minutes default in epochMicros turned into '': Number('') is 0, the same as Number('00')."
   },
   {
     "file": "src/core/fields.ts",
-    "line": 168,
+    "line": 165,
     "mutator": "MethodExpression",
     "reason": "toLowerCase instead of toUpperCase on the zone: JavaScript Date.parse and Postgres both read a lower-case z as the same instant."
   },
@@ -337,25 +337,25 @@
   },
   {
     "file": "src/routes/lots/routes.ts",
-    "line": 29,
+    "line": 28,
     "mutator": "StringLiteral",
     "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
   },
   {
     "file": "src/routes/lots/routes.ts",
-    "line": 75,
+    "line": 74,
     "mutator": "StringLiteral",
     "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
   },
   {
-    "file": "src/routes/lots/routes.ts",
-    "line": 98,
+    "file": "src/core/lots.ts",
+    "line": 35,
     "mutator": "StringLiteral",
     "reason": "the message of the 'not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
   },
   {
     "file": "src/routes/lots/routes.ts",
-    "line": 117,
+    "line": 96,
     "mutator": "ConditionalExpression",
     "reason": "the read in PATCH never taking FOR NO KEY UPDATE: a PATCH with notes still blocks on the row at its UPDATE, so only the read-then-compare of identical notes under a concurrent writer differs, with the same answer."
   },
@@ -457,7 +457,7 @@
   },
   {
     "file": "src/app.ts",
-    "line": 93,
+    "line": 96,
     "mutator": "StringLiteral",
     "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
   },
@@ -469,25 +469,25 @@
   },
   {
     "file": "src/core/daterange.ts",
-    "line": 40,
+    "line": 33,
     "mutator": "ConditionalExpression",
     "reason": "off1 === off2 turned into false: the result is off2 either way, because off1 is off2 whenever the test is true."
   },
   {
     "file": "src/core/daterange.ts",
-    "line": 75,
+    "line": 68,
     "mutator": "ConditionalExpression",
     "reason": "isCalendarDate's round-trip check turned looser: for a month in 1..12 an overflowing day also changes the month, and a month outside 1..12 changes the year, so no input has exactly one of the year, month or day test false; each test alone (or the first two joined by ||) refuses the same dates as all three."
   },
   {
     "file": "src/core/daterange.ts",
-    "line": 75,
+    "line": 68,
     "mutator": "LogicalOperator",
     "reason": "isCalendarDate's round-trip check turned looser: for a month in 1..12 an overflowing day also changes the month, and a month outside 1..12 changes the year, so no input has exactly one of the year, month or day test false; each test alone (or the first two joined by ||) refuses the same dates as all three."
   },
   {
     "file": "src/core/fields.ts",
-    "line": 181,
+    "line": 179,
     "mutator": "StringLiteral",
     "reason": "the '' default for regex group 1: the group is not optional, so a match always has it."
   },
@@ -625,7 +625,7 @@
   },
   {
     "file": "src/core/adjustments.ts",
-    "line": 46,
+    "line": 44,
     "mutator": "StringLiteral",
     "reason": "the message of the 'adjustment not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
   },
@@ -706,5 +706,65 @@
     "line": 32,
     "mutator": "StringLiteral",
     "reason": "the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only."
+  },
+  {
+    "file": "src/core/melts.ts",
+    "line": 169,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'melted product missing' guard: it throws a plain Error that Fastify answers 500 with its generic body, so the text is never visible and no test can see it."
+  },
+  {
+    "file": "src/core/melts.ts",
+    "line": 184,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'melted buyback missing or not pointing at the lot' guard: it throws a plain Error that Fastify answers 500 with its generic body, so the text is never visible and no test can see it."
+  },
+  {
+    "file": "src/core/melts.ts",
+    "line": 211,
+    "mutator": "ObjectLiteral",
+    "reason": "the select {id: ...} of the already-undone check turned into select {}: the row is only tested for existence, so the columns read do not matter."
+  },
+  {
+    "file": "src/core/buybacks.ts",
+    "line": 69,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'buyback not inserted' (INSERT ... RETURNING of one row) guard: it throws a plain Error that Fastify answers 500 with its generic body, so the text is never visible and no test can see it."
+  },
+  {
+    "file": "src/core/polish.ts",
+    "line": 62,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'product not inserted' (INSERT ... RETURNING of one row) guard: it throws a plain Error that Fastify answers 500 with its generic body, so the text is never visible and no test can see it."
+  },
+  {
+    "file": "src/routes/buybacks/routes.ts",
+    "line": 44,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'settings row missing' (Python's 500; the seed always creates the row) guard: it throws a plain Error that Fastify answers 500 with its generic body, so the text is never visible and no test can see it."
+  },
+  {
+    "file": "src/routes/buybacks/routes.ts",
+    "line": 72,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix (prefixTrailingSlash: 'no-slash') both register the same URL."
+  },
+  {
+    "file": "src/routes/buybacks/routes.ts",
+    "line": 104,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix (prefixTrailingSlash: 'no-slash') both register the same URL."
+  },
+  {
+    "file": "src/routes/melts/routes.ts",
+    "line": 10,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix (prefixTrailingSlash: 'no-slash') both register the same URL."
+  },
+  {
+    "file": "src/routes/polish/routes.ts",
+    "line": 9,
+    "mutator": "StringLiteral",
+    "reason": "the route path '' instead of '/': inside its prefix (prefixTrailingSlash: 'no-slash') both register the same URL."
   }
 ]
