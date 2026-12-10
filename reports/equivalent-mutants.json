@@ -808,5 +808,11 @@
     "line": 224,
     "mutator": "StringLiteral",
     "reason": "the '1' last fallback of the receipt rate turned into '': it applies only when the settings row is missing, and the seed always creates it (lbp_exchange_rate is NOT NULL), so no request reaches it."
+  },
+  {
+    "file": "src/routes/ar/schemas.ts",
+    "line": 57,
+    "mutator": "StringLiteral",
+    "reason": "the '' default of the statement's format, or the 'en' default of its lang, turned into other text: the route only compares format with 'pdf' (any other value answers JSON, as '' does) and does not read lang until Phase 14's PDF, so the answer is the same."
   }
 ]

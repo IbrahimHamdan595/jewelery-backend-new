@@ -50,6 +50,14 @@ describe('POST /invoices', () => {
     expect(lines).toMatchObject([{ description: 'Ring', quantity: 2, unitPrice: '100.00', lineTotal: '200.00' }]);
   });
 
+  it("a line with only unit_price stores description '' and quantity 1", async () => {
+    const c = await addCustomer(h.db);
+    const res = await post(body(c.id, { invoice_date: '2026-06-05', vat_percent: '0', lines: [{ unit_price: '5.00' }] }));
+    expect(res.statusCode).toBe(200);
+    const lines = await h.db.select().from(arInvoiceLines).where(eq(arInvoiceLines.invoiceId, (res.json() as { id: string }).id));
+    expect(lines).toMatchObject([{ description: '', quantity: 1, unitPrice: '5.00', lineTotal: '5.00' }]);
+  });
+
   it('an LBP customer with no fx_rate gets the settings rate (89,500) on the invoice', async () => {
     await h.db.update(settings).set({ lbpExchangeRate: '89500.00' }).where(eq(settings.id, 'singleton'));
     const c = await addCustomer(h.db, { currency: 'LBP' });
