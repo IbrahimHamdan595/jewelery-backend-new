@@ -5,6 +5,7 @@ import type { BuybackRow } from './buybacks.js';
 import { pydanticJson } from './datetime-out.js';
 import { KARAT_LABEL } from './karat.js';
 import { Dec, money } from './money.js';
+import type { LoadedOrder } from './orders.js';
 import type { SettingsRow } from './settings.js';
 
 /** ReceiptOut (BUYBACK), in Python's key order. */
@@ -108,5 +109,77 @@ export function buybackReceipt(r: BuybackReceiptRow, s: SettingsRow): ReceiptOut
     },
     payment_method: null,
     notes: r.notes,
+  };
+}
+
+type SaleLine = {
+  description: string;
+  description_ar: null;
+  code: string;
+  karat: string | null;
+  weight_grams: string | null;
+  quantity: string;
+  unit_price: string;
+  stone_value: string | null;
+  line_total: string;
+  refunded_qty: number;
+};
+
+/** SaleReceiptOut: ReceiptOut's keys with type SALE and a customer, then `status` and each line's `refunded_qty` (P6). */
+export type SaleReceiptOut = Omit<ReceiptOut, 'type' | 'party' | 'lines' | 'totals' | 'payment_method'> & {
+  type: 'SALE';
+  party: { role: 'customer'; name: string | null; phone: null };
+  lines: SaleLine[];
+  totals: {
+    subtotal: string;
+    discount_percent: string | null;
+    discount_amount: string | null;
+    vat_percent: string;
+    vat_amount: string;
+    total_usd: string;
+    total_lbp: string;
+    lbp_exchange_rate: string;
+  };
+  payment_method: string;
+  status: string;
+};
+
+const orNull = (v: string): string | null => (new Dec(v).isZero() ? null : v);
+
+/** Python's build_sale_receipt. unit_price goes through money() (a planned difference: Python prints 28 digits). */
+export function saleReceipt(o: LoadedOrder, s: SettingsRow): SaleReceiptOut {
+  return {
+    type: 'SALE',
+    reference: o.orderNumber,
+    issued_at: pydanticJson(o.createdAt),
+    store: storeHeader(s),
+    cashier_name: o.cashier.name,
+    party: { role: 'customer', name: o.customerName, phone: null },
+    lines: o.items.map((i) => ({
+      description: i.productName,
+      description_ar: null,
+      code: i.productCode,
+      karat: KARAT_LABEL[i.karat],
+      weight_grams: i.weightGrams,
+      quantity: String(i.quantity),
+      // Python's `if item.quantity`: a zero quantity prints the price itself
+      unit_price: i.quantity ? money(new Dec(i.finalPrice).div(i.quantity)) : i.finalPrice,
+      stone_value: i.stoneValueAtSale,
+      line_total: i.finalPrice,
+      refunded_qty: i.refundedQty,
+    })),
+    totals: {
+      subtotal: o.subtotal,
+      discount_percent: orNull(o.discountPercent),
+      discount_amount: orNull(o.discountAmount),
+      vat_percent: o.vatPercent,
+      vat_amount: o.vatAmount,
+      total_usd: o.totalUsd,
+      total_lbp: o.totalLbp,
+      lbp_exchange_rate: o.lbpExchangeRate,
+    },
+    payment_method: o.paymentMethod,
+    notes: null,
+    status: o.status,
   };
 }

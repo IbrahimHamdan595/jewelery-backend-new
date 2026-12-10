@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HttpError } from '../../../src/core/http-errors.js';
 import type { z } from 'zod';
-import { dateField, decimalString, emailField, httpUrlField, instantField, INT4_MAX, intField, maxChars, minChars, parseChoice, parseInstant, passwordField, textField } from '../../../src/core/fields.js';
+import { dateField, decimalString, decimalText, emailField, httpUrlField, instantField, INT4_MAX, intField, maxChars, minChars, parseChoice, parseInstant, passwordField, textField } from '../../../src/core/fields.js';
 
 const vat = { precision: 5, scale: 2, ge: 0, le: 100 };
 const money = { precision: 10, scale: 2 };
@@ -321,5 +321,26 @@ describe('parseChoice', () => {
       expect(caught).toBeInstanceOf(HttpError);
       expect(caught).toMatchObject({ status: 422, detail: `Invalid kind '${raw}'` });
     }
+  });
+});
+
+describe('decimalText', () => {
+  it.each([
+    [25, { value: '25', text: '25' }],
+    [25.5, { value: '25.5', text: '25.5' }],
+    ['25.50', { value: '25.5', text: '25.50' }],
+    [1e2, { value: '100', text: '100' }],
+  ])('accepts %j and keeps the text as sent', (input, out) => {
+    expect(decimalText.parse(input)).toEqual(out);
+  });
+
+  it.each([
+    [null, 'decimal_type'],
+    ['abc', 'decimal_parsing'],
+    ['NaN', 'decimal_parsing'],
+    [{}, 'decimal_type'],
+    [JSON.parse('1e400') as number, 'decimal_parsing'], // past the double range: Infinity (Python's finite_number)
+  ])('refuses %j as %s', (input, type) => {
+    expect(issueOf(decimalText, input).pydantic).toMatchObject({ type });
   });
 });

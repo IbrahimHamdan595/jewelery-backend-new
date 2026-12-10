@@ -1,7 +1,7 @@
 [
   {
     "file": "src/app.ts",
-    "line": 57,
+    "line": 58,
     "mutator": "StringLiteral",
     "reason": "removeContentTypeParser('application/json') turned into removeContentTypeParser(''): no parser is registered under '', and Fastify's addContentTypeParser may replace the built-in JSON parser anyway (existingParser is false while the default is registered), so the next line installs the same single JSON parser either way."
   },
@@ -457,7 +457,7 @@
   },
   {
     "file": "src/app.ts",
-    "line": 97,
+    "line": 98,
     "mutator": "StringLiteral",
     "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
   },
@@ -487,7 +487,7 @@
   },
   {
     "file": "src/core/fields.ts",
-    "line": 179,
+    "line": 190,
     "mutator": "StringLiteral",
     "reason": "the '' default for regex group 1: the group is not optional, so a match always has it."
   },
@@ -808,6 +808,54 @@
     "line": 224,
     "mutator": "StringLiteral",
     "reason": "the '1' last fallback of the receipt rate turned into '': it applies only when the settings row is missing, and the seed always creates it (lbp_exchange_rate is NOT NULL), so no request reaches it."
+  },
+  {
+    "file": "src/core/orders.ts",
+    "line": 234,
+    "mutator": "StringLiteral",
+    "reason": "the 'order not inserted' guard message: INSERT ... RETURNING always returns the row; the guard only narrows the type."
+  },
+  {
+    "file": "src/core/orders.ts",
+    "line": 235,
+    "mutator": "MethodExpression",
+    "reason": "the .sort of the RETURNING lines dropped: Postgres returns a multi-row INSERT ... VALUES in the order given, and the sort only guards the SQL standard's unspecified order, so no test can see a difference."
+  },
+  {
+    "file": "src/core/orders.ts",
+    "line": 238,
+    "mutator": "ArithmeticOperator",
+    "reason": "the sort comparator a.lineNo - c.lineNo turned into a sum: the sum is always positive, so V8's sort keeps the incoming order, which already is line order (as for the dropped .sort above)."
+  },
+  {
+    "file": "src/core/orders.ts",
+    "line": 260,
+    "mutator": "ObjectLiteral",
+    "reason": "the select {id: …} of the customer-exists check turned into select {}: only whether a row exists is read, never a column."
+  },
+  {
+    "file": "src/routes/orders/routes.ts",
+    "line": 67,
+    "mutator": "StringLiteral",
+    "reason": "the '0' fallback of total_revenue: the aggregate (coalesce(sum(...), 0), no GROUP BY) always returns one row, so rev is never undefined."
+  },
+  {
+    "file": "src/routes/orders/routes.ts",
+    "line": 68,
+    "mutator": "StringLiteral",
+    "reason": "the '0' fallback of avg_order_value's sum: same aggregate row as line 67, never undefined (and n is 0 when it would apply)."
+  },
+  {
+    "file": "src/routes/orders/schemas.ts",
+    "line": 23,
+    "mutator": "StringLiteral",
+    "reason": "the default discount's text '0' turned into '': text is printed only in the 'Discount x% exceeds the maximum' 422, and a discount of 0 cannot exceed a maximum that settings keep at >= 0."
+  },
+  {
+    "file": "src/routes/orders/routes.ts",
+    "line": 37,
+    "mutator": "StringLiteral",
+    "reason": "app.post('/') turned into app.post(''): under the plugin prefix with prefixTrailingSlash 'no-slash' both register exactly the prefix path (/api/orders)."
   },
   {
     "file": "src/routes/ar/schemas.ts",

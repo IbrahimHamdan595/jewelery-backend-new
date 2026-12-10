@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buybackReceipt, type BuybackReceiptRow } from '../../../src/core/receipt.js';
+import { buybackReceipt, saleReceipt, type BuybackReceiptRow } from '../../../src/core/receipt.js';
+import type { LoadedOrder } from '../../../src/core/orders.js';
 import type { SettingsRow } from '../../../src/core/settings.js';
 
 const s = {
@@ -55,5 +56,60 @@ describe('buybackReceipt', () => {
 
   it('address and phone null → empty strings', () => {
     expect(buybackReceipt(row(), { ...s, address: null, phone: null } as unknown as SettingsRow).store).toMatchObject({ address: '', phone: '' });
+  });
+});
+
+const line = (over: Record<string, unknown> = {}) => ({
+  id: 'i1', quantity: 1, productCode: 'FN-RING', productName: 'Diamond Ring', karat: 'K18', weightGrams: '5.000', finalPrice: '1500.00',
+  stoneValueAtSale: '300.00', refundedQty: 0, ...over,
+});
+const order = (over: Record<string, unknown> = {}, items: unknown[] = [line()]) =>
+  ({
+    orderNumber: 'ORD-1', status: 'COMPLETED', paymentMethod: 'CARD', customerName: 'Jane', createdAt: '2026-06-01 09:00:00+00',
+    cashier: { id: 'u1', name: 'Cora', email: 'c@x.test' }, subtotal: '1500.00', discountPercent: '0.00', discountAmount: '0.00',
+    vatPercent: '11.00', vatAmount: '165.00', totalUsd: '1665.00', totalLbp: '149017500.00', lbpExchangeRate: '89500.00', items, ...over,
+  }) as unknown as LoadedOrder;
+
+// port of the sale half of test_receipt_builders and test_sale_receipt_stone_value_propagated
+describe('saleReceipt', () => {
+  it('shape: keys in order, customer party, status and refunded_qty last, discount fields null', () => {
+    const r = saleReceipt(order(), s);
+    expect(Object.keys(r)).toEqual(['type', 'reference', 'issued_at', 'store', 'cashier_name', 'party', 'lines', 'totals', 'payment_method', 'notes', 'status']);
+    expect(Object.keys(r.lines[0] ?? {}).at(-1)).toBe('refunded_qty');
+    expect(r).toEqual({
+      type: 'SALE', reference: 'ORD-1', issued_at: '2026-06-01T09:00:00Z',
+      store: { name: 'Shop', name_ar: 'متجر', logo_url: null, address: '1 Main St', phone: '01 234', vat_number: 'V1', footer: 'Thanks' },
+      cashier_name: 'Cora', party: { role: 'customer', name: 'Jane', phone: null },
+      lines: [{
+        description: 'Diamond Ring', description_ar: null, code: 'FN-RING', karat: '18K', weight_grams: '5.000', quantity: '1', unit_price: '1500.00',
+        stone_value: '300.00', line_total: '1500.00', refunded_qty: 0,
+      }],
+      totals: {
+        subtotal: '1500.00', discount_percent: null, discount_amount: null, vat_percent: '11.00', vat_amount: '165.00', total_usd: '1665.00',
+        total_lbp: '149017500.00', lbp_exchange_rate: '89500.00',
+      },
+      payment_method: 'CARD', notes: null, status: 'COMPLETED',
+    });
+  });
+
+  it('a line with no stone value prints stone_value null; no customer prints a null name', () => {
+    const r = saleReceipt(order({ customerName: null }, [line({ stoneValueAtSale: null })]), s);
+    expect([r.lines[0]?.stone_value, r.party.name]).toEqual([null, null]);
+  });
+
+  it('a discount prints its percent and amount; none prints null', () => {
+    const d = saleReceipt(order({ discountPercent: '10.00', discountAmount: '100.00' }), s).totals;
+    expect([d.discount_percent, d.discount_amount]).toEqual(['10.00', '100.00']);
+  });
+
+  it("unit_price: 100.00 over 3 → '33.33'; quantity 0 → the price itself", () => {
+    const u = (quantity: number) => saleReceipt(order({}, [line({ quantity, finalPrice: '100.00' })]), s).lines[0];
+    expect([u(3)?.unit_price, u(3)?.quantity, u(0)?.unit_price, u(0)?.quantity]).toEqual(['33.33', '3', '100.00', '0']);
+  });
+
+  it('status and refunded_qty come from the order and the line', () => {
+    const r = saleReceipt(order({ status: 'PARTIALLY_REFUNDED' }, [line({ quantity: 3, refundedQty: 2 }), line({ id: 'i2' })]), s);
+    expect([r.status, r.lines.map((l) => l.refunded_qty)]).toEqual(['PARTIALLY_REFUNDED', [2, 0]]);
+    expect(['REFUNDED', 'VOIDED'].map((status) => saleReceipt(order({ status }), s).status)).toEqual(['REFUNDED', 'VOIDED']);
   });
 });

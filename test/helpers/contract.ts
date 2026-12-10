@@ -51,27 +51,30 @@ export type PlannedDifferences = Record<string, PlannedDifference>;
 
 const asList = (h: unknown): string[] => (Array.isArray(h) ? h.map(String) : h === undefined ? [] : [String(h)]);
 
-const comparable = (r: { contentType: string; body: unknown }, status: number, setCookies: RecordedCookie[]) => ({
+type Mask = (body: unknown) => unknown;
+
+const comparable = (r: { contentType: string; body: unknown }, status: number, setCookies: RecordedCookie[], mask: Mask) => ({
   status,
   contentType: r.contentType,
-  body: maskVolatile(r.body),
+  body: mask(maskVolatile(r.body)),
   setCookies,
 });
 
-const wantedFor = (p: PlannedDifference | undefined, recorded: RecordedResponse) => {
+const wantedFor = (p: PlannedDifference | undefined, recorded: RecordedResponse, mask: Mask) => {
   const want = p?.expect(recorded) ?? recorded;
-  return comparable(want, want.status, want.setCookies ?? []);
+  return comparable(want, want.status, want.setCookies ?? [], mask);
 };
 
 export async function replayRecording(
   app: FastifyInstance,
   rec: Recording,
   planned: PlannedDifferences = {},
-  hooks: { beforeStep?(r: ContractRequest): void | Promise<void> } = {},
+  hooks: { beforeStep?(r: ContractRequest): void | Promise<void>; mask?: Mask } = {},
 ): Promise<{ name: string; ok: boolean; diff?: string }[]> {
   const jar: CookieJar = new Map();
   const vars = new Map<string, string>(); // Node's own ids, captured as the recorder captured Python's
   const results: { name: string; ok: boolean; diff?: string }[] = [];
+  const mask = hooks.mask ?? ((b: unknown) => b); // applied to both sides, after maskVolatile
   for (const { name, request, response } of rec.steps) {
     await hooks.beforeStep?.(request);
     const res = await app.inject({
@@ -84,8 +87,8 @@ export async function replayRecording(
     updateJar(jar, cookies);
     const read = readBody(String(res.headers['content-type'] ?? ''), res.body);
     captureVars(read.body, request.capture, vars);
-    const actual = comparable(read, res.statusCode, cookies.map(maskCookie));
-    const expected = wantedFor(planned[name], response);
+    const actual = comparable(read, res.statusCode, cookies.map(maskCookie), mask);
+    const expected = wantedFor(planned[name], response, mask);
     const same = isDeepStrictEqual(actual, expected);
     results.push(same ? { name, ok: true } : { name, ok: false, diff: `expected ${JSON.stringify(expected)}\nactual   ${JSON.stringify(actual)}` });
   }

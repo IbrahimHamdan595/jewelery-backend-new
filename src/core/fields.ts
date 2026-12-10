@@ -114,14 +114,14 @@ function boundIssue(d: Dec, { gt, ge, le }: Pick<DecimalRule, 'gt' | 'ge' | 'le'
   return null;
 }
 
+const placesIssue = (d: Dec, scale: number): Wording | null =>
+  d.decimalPlaces() > scale
+    ? { type: 'decimal_max_places', msg: `Decimal input should have no more than ${plural(scale, 'decimal place')}`, ctx: { decimal_places: scale } }
+    : null;
+
 function digitIssue(d: Dec, { precision, scale }: DecimalRule): Wording | null {
-  if (d.decimalPlaces() > scale) {
-    return {
-      type: 'decimal_max_places',
-      msg: `Decimal input should have no more than ${plural(scale, 'decimal place')}`,
-      ctx: { decimal_places: scale },
-    };
-  }
+  const places = placesIssue(d, scale);
+  if (places) return places;
   const whole = d.abs().lt(1) ? 0 : d.abs().trunc().toFixed(0).length;
   const maxWhole = precision - scale;
   if (whole > maxWhole) {
@@ -151,6 +151,17 @@ export const decimalString = (rule: DecimalRule): z.ZodType<string> =>
     }
     return toScale(read as Dec, rule.scale);
   });
+
+/** A decimal with no digit or bound limits (but at most `maxPlaces` decimal places, when given): `value` is the exact decimal, `text` the input as sent (`String(n)` for a number). */
+export const decimalTextWith = (maxPlaces?: number): z.ZodType<{ value: string; text: string }> =>
+  z.unknown().transform((input, ctx) => {
+    const read = readDecimal(input);
+    const fail = read instanceof Dec ? (maxPlaces === undefined ? null : placesIssue(read, maxPlaces)) : read;
+    if (!fail) return { value: (read as Dec).toFixed(), text: typeof input === 'string' ? input : String(input) };
+    ctx.issues.push({ code: 'custom', input, message: fail.msg, params: pydanticParams(fail.type, fail.ctx) });
+    return z.NEVER;
+  });
+export const decimalText = decimalTextWith();
 
 export const INT4_MAX = 2_147_483_647;
 
@@ -232,6 +243,16 @@ export const dateField: z.ZodType<string> = z.unknown().transform((input, ctx) =
   ctx.issues.push({ code: 'custom', input, message: got.msg, params: pydanticParams(got.type, got.ctx) });
   return z.NEVER;
 });
+
+/** Pydantic's max_length on a list: `z.array(x).superRefine(atMost(500))`. */
+export const atMost = (max: number) => (items: readonly unknown[], ctx: z.RefinementCtx): void => {
+  if (items.length <= max) return;
+  ctx.addIssue({
+    code: 'custom',
+    message: `List should have at most ${max} items after validation, not ${items.length}`,
+    params: pydanticParams('too_long', { field_type: 'List', max_length: max, actual_length: items.length }),
+  });
+};
 
 /** Pydantic's min_length=1 on a list: `z.array(x).superRefine(nonEmpty)`. */
 export const nonEmpty = (items: readonly unknown[], ctx: z.RefinementCtx): void => {

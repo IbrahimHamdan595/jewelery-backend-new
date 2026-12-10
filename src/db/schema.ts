@@ -872,6 +872,7 @@ export const arInvoices = pgTable("ar_invoices", {
 	fxRate: numeric("fx_rate", { precision: 18, scale:  6 }).default('1').notNull(),
 }, (table) => [
 	index("ix_ar_invoices_customer_status").using("btree", table.customerId.asc().nullsLast().op("text_ops"), table.status.asc().nullsLast().op("text_ops")),
+	index("ix_ar_invoices_order_id").using("btree", table.orderId.asc().nullsLast().op("text_ops")),
 	foreignKey({
 			columns: [table.customerId],
 			foreignColumns: [customers.id],
@@ -1043,7 +1044,9 @@ export const orderItems = pgTable("order_items", {
 	costBasisUsd: numeric("cost_basis_usd", { precision: 12, scale:  2 }),
 	stoneValueAtSale: numeric("stone_value_at_sale", { precision: 12, scale:  2 }),
 	stoneCostAtSale: numeric("stone_cost_at_sale", { precision: 12, scale:  2 }),
+	lineNo: integer("line_no"),
 }, (table) => [
+	index("ix_order_items_order_line").using("btree", table.orderId.asc().nullsLast().op("text_ops"), table.lineNo.asc().nullsLast().op("int4_ops")),
 	foreignKey({
 			columns: [table.orderId],
 			foreignColumns: [orders.id],

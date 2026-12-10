@@ -78,6 +78,13 @@
       "when": 1796386466723,
       "tag": "0010_stock_take_count_time",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796812116537,
+      "tag": "0011_order_lines_and_invoice_order_index",
+      "breakpoints": true
     }
   ]
 }

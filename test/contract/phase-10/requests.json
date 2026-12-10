@@ -1,0 +1,617 @@
+[
+  {
+    "name": "orders-without-session",
+    "method": "GET",
+    "path": "/api/orders",
+    "cookies": "none"
+  },
+  {
+    "name": "login-cashier",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "headers": {
+      "x-forwarded-for": "192.0.2.60"
+    },
+    "body": {
+      "email": "cashier@example.com",
+      "password": "Reference-Pass-2026"
+    }
+  },
+  {
+    "name": "export-as-cashier",
+    "method": "GET",
+    "path": "/api/orders/export"
+  },
+  {
+    "name": "void-as-cashier",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_void/void",
+    "body": {
+      "reason": "x"
+    }
+  },
+  {
+    "name": "refund-as-cashier",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_refund/items/ref_pos_oi_refund/refund",
+    "body": {}
+  },
+  {
+    "name": "checkout-cash",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "item_kind": "PRODUCT",
+          "product_id": "ref_pos_ring",
+          "quantity": 1
+        },
+        {
+          "item_kind": "COIN",
+          "coin_type_id": "ref_coin_lira",
+          "quantity": 1
+        }
+      ],
+      "payment_method": "CASH",
+      "customer_name": "Walk-in",
+      "discount_percent": 10,
+      "stale_rate_ack": null
+    },
+    "capture": {
+      "ord1": "id"
+    }
+  },
+  {
+    "name": "checkout-card",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "item_kind": "PRODUCT",
+          "product_id": "ref_prod_chain",
+          "quantity": 2
+        }
+      ],
+      "payment_method": "CARD",
+      "customer_name": null,
+      "discount_percent": 0
+    }
+  },
+  {
+    "name": "checkout-bar-string-discount",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "item_kind": "OUNCE",
+          "ounce_type_id": "ref_oz_bar",
+          "quantity": 1
+        }
+      ],
+      "payment_method": "MIXED",
+      "discount_percent": "2.50"
+    }
+  },
+  {
+    "name": "checkout-empty",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [],
+      "payment_method": "CASH"
+    }
+  },
+  {
+    "name": "checkout-missing-product-id",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "item_kind": "PRODUCT"
+        }
+      ],
+      "payment_method": "CASH"
+    }
+  },
+  {
+    "name": "checkout-unknown-kind",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "item_kind": "RING",
+          "product_id": "ref_pos_ring"
+        }
+      ],
+      "payment_method": "CASH"
+    }
+  },
+  {
+    "name": "checkout-zero-qty",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "product_id": "ref_pos_ring",
+          "quantity": 0
+        }
+      ],
+      "payment_method": "CASH"
+    }
+  },
+  {
+    "name": "checkout-coin-over-cap",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "item_kind": "COIN",
+          "coin_type_id": "ref_coin_lira",
+          "quantity": 101
+        }
+      ],
+      "payment_method": "CASH"
+    }
+  },
+  {
+    "name": "checkout-unknown-product",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "product_id": "no-such-product"
+        }
+      ],
+      "payment_method": "CASH"
+    }
+  },
+  {
+    "name": "checkout-unknown-coin",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "item_kind": "COIN",
+          "coin_type_id": "no-such-coin"
+        }
+      ],
+      "payment_method": "CASH"
+    }
+  },
+  {
+    "name": "checkout-melted",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "product_id": "ref_prod_melted"
+        }
+      ],
+      "payment_method": "CASH"
+    }
+  },
+  {
+    "name": "checkout-sold",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "product_id": "ref_prod_sold"
+        }
+      ],
+      "payment_method": "CASH"
+    }
+  },
+  {
+    "name": "checkout-twice-in-cart",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "product_id": "ref_prod_spare"
+        },
+        {
+          "product_id": "ref_prod_spare"
+        }
+      ],
+      "payment_method": "CASH"
+    }
+  },
+  {
+    "name": "checkout-second-line-fails",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "product_id": "ref_prod_spare"
+        },
+        {
+          "item_kind": "COIN",
+          "coin_type_id": "ref_coin_lira",
+          "quantity": 50
+        }
+      ],
+      "payment_method": "CASH"
+    }
+  },
+  {
+    "name": "checkout-negative-discount",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "product_id": "ref_prod_spare"
+        }
+      ],
+      "payment_method": "CASH",
+      "discount_percent": -1
+    }
+  },
+  {
+    "name": "checkout-discount-over-cap",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "product_id": "ref_prod_spare"
+        }
+      ],
+      "payment_method": "CASH",
+      "discount_percent": 15
+    }
+  },
+  {
+    "name": "checkout-discount-null",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "product_id": "ref_prod_spare"
+        }
+      ],
+      "payment_method": "CASH",
+      "discount_percent": null
+    }
+  },
+  {
+    "name": "checkout-missing-payment",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "product_id": "ref_prod_spare"
+        }
+      ]
+    }
+  },
+  {
+    "name": "checkout-credit-no-customer",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "product_id": "ref_prod_spare"
+        }
+      ],
+      "payment_method": "CREDIT"
+    }
+  },
+  {
+    "name": "checkout-credit-unknown-customer",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "product_id": "ref_prod_spare"
+        }
+      ],
+      "payment_method": "CREDIT",
+      "customer_id": "no-such-customer"
+    }
+  },
+  {
+    "name": "checkout-credit-over-limit",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "item_kind": "COIN",
+          "coin_type_id": "ref_coin_lira",
+          "quantity": 1
+        }
+      ],
+      "payment_method": "CREDIT",
+      "customer_id": "ref_cust_low"
+    }
+  },
+  {
+    "name": "checkout-credit",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "product_id": "ref_prod_spare"
+        }
+      ],
+      "payment_method": "CREDIT",
+      "customer_id": "ref_cust_1",
+      "customer_name": "Credit Customer"
+    }
+  },
+  {
+    "name": "order-get",
+    "method": "GET",
+    "path": "/api/orders/{ord1}"
+  },
+  {
+    "name": "order-get-missing",
+    "method": "GET",
+    "path": "/api/orders/no-such-order"
+  },
+  {
+    "name": "receipt-new",
+    "method": "GET",
+    "path": "/api/orders/{ord1}/receipt"
+  },
+  {
+    "name": "receipt-partial",
+    "method": "GET",
+    "path": "/api/orders/ref_pos_ord_partial/receipt"
+  },
+  {
+    "name": "receipt-missing",
+    "method": "GET",
+    "path": "/api/orders/no-such-order/receipt"
+  },
+  {
+    "name": "list",
+    "method": "GET",
+    "path": "/api/orders?page_size=100"
+  },
+  {
+    "name": "list-screen-day",
+    "method": "GET",
+    "path": "/api/orders?status=&page=1&granularity=day&date=2026-01-15"
+  },
+  {
+    "name": "list-partial",
+    "method": "GET",
+    "path": "/api/orders?status=PARTIALLY_REFUNDED"
+  },
+  {
+    "name": "list-card",
+    "method": "GET",
+    "path": "/api/orders?payment=CARD"
+  },
+  {
+    "name": "list-cashier",
+    "method": "GET",
+    "path": "/api/orders?cashier=ref_cashier_000000000000000000001&page_size=5&page=2"
+  },
+  {
+    "name": "list-range",
+    "method": "GET",
+    "path": "/api/orders?from_date=2026-01-01T00:00:00&to_date=2026-01-31T23:59:59"
+  },
+  {
+    "name": "list-bad-date",
+    "method": "GET",
+    "path": "/api/orders?granularity=day&date=2026-02-30"
+  },
+  {
+    "name": "list-bad-page",
+    "method": "GET",
+    "path": "/api/orders?page=0"
+  },
+  {
+    "name": "list-bad-status",
+    "method": "GET",
+    "path": "/api/orders?status=BOGUS"
+  },
+  {
+    "name": "login-admin",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "headers": {
+      "x-forwarded-for": "192.0.2.61"
+    },
+    "body": {
+      "email": "owner@example.com",
+      "password": "Reference-Pass-2026"
+    }
+  },
+  {
+    "name": "export-range",
+    "method": "GET",
+    "path": "/api/orders/export?from_date=2026-01-01T00:00:00&to_date=2026-01-31T23:59:59"
+  },
+  {
+    "name": "void-missing-reason",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_void/void",
+    "body": {}
+  },
+  {
+    "name": "void-missing-order",
+    "method": "POST",
+    "path": "/api/orders/no-such-order/void",
+    "body": {
+      "reason": "x"
+    }
+  },
+  {
+    "name": "void",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_void/void",
+    "body": {
+      "reason": "Customer changed mind"
+    }
+  },
+  {
+    "name": "void-again",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_void/void",
+    "body": {
+      "reason": "again"
+    }
+  },
+  {
+    "name": "void-partial",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_partial/void",
+    "body": {
+      "reason": "x"
+    }
+  },
+  {
+    "name": "refund-zero",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_refund/items/ref_pos_oi_refund/refund",
+    "body": {
+      "quantity": 0
+    }
+  },
+  {
+    "name": "refund-over",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_refund/items/ref_pos_oi_refund/refund",
+    "body": {
+      "quantity": 5
+    }
+  },
+  {
+    "name": "refund-wrong-item",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_refund/items/no-such-item/refund",
+    "body": {}
+  },
+  {
+    "name": "refund-one-coin",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_refund/items/ref_pos_oi_refund/refund",
+    "body": {
+      "quantity": 1
+    }
+  },
+  {
+    "name": "refund-rest",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_refund/items/ref_pos_oi_refund/refund",
+    "body": {
+      "quantity": null
+    }
+  },
+  {
+    "name": "refund-again",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_refund/items/ref_pos_oi_refund/refund",
+    "body": {}
+  },
+  {
+    "name": "refund-on-voided",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_void/items/ref_pos_oi_void_ring/refund",
+    "body": {}
+  },
+  {
+    "name": "order-refunded",
+    "method": "GET",
+    "path": "/api/orders/ref_pos_ord_refund"
+  },
+  {
+    "name": "ledger-refunds",
+    "method": "GET",
+    "path": "/api/ledger?event_type=ORDER_ITEM_REFUND"
+  },
+  {
+    "name": "ledger-voids",
+    "method": "GET",
+    "path": "/api/ledger?event_type=ORDER_VOID"
+  },
+  {
+    "name": "ledger-sales",
+    "method": "GET",
+    "path": "/api/ledger?event_type=SALE_COIN"
+  },
+  {
+    "name": "void-credit-open",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_credit_open/void",
+    "body": {
+      "reason": "Credit return"
+    }
+  },
+  {
+    "name": "void-credit-paid",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_credit_paid/void",
+    "body": {
+      "reason": "Paid credit return"
+    }
+  },
+  {
+    "name": "refund-credit",
+    "method": "POST",
+    "path": "/api/orders/ref_pos_ord_credit_refund/items/ref_pos_oi_credit/refund",
+    "body": {}
+  },
+  {
+    "name": "checkout-qty-string",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "item_kind": "COIN",
+          "coin_type_id": "ref_coin_lira",
+          "quantity": "1"
+        }
+      ],
+      "payment_method": "CASH"
+    }
+  },
+  {
+    "name": "checkout-bad-payment",
+    "method": "POST",
+    "path": "/api/orders",
+    "body": {
+      "items": [
+        {
+          "product_id": "ref_pos_ring"
+        }
+      ],
+      "payment_method": "CHEQUE"
+    }
+  },
+  {
+    "name": "whole-order-refund",
+    "method": "POST",
+    "path": "/api/orders/{ord1}/refund"
+  },
+  {
+    "name": "ledger-verify-end",
+    "method": "GET",
+    "path": "/api/ledger/verify"
+  }
+]

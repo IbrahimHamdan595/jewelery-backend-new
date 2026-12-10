@@ -58,3 +58,43 @@ describe('nextDocNo', () => {
     expect(await lastSeq('AR20260805')).toBe(2);
   });
 });
+
+describe('nextDocNo for orders (Phase 10, P2)', () => {
+  it('two calls on one day → ORD-20261208-001 then -002', async () => {
+    expect(await take('ORD', '2026-12-08')).toBe('ORD-20261208-001');
+    expect(await take('ORD', '2026-12-08')).toBe('ORD-20261208-002');
+  });
+
+  it('AR and ORD count apart', async () => {
+    expect(await take('AR', '2026-12-09')).toBe('AR-20261209-001');
+    expect(await take('ORD', '2026-12-09')).toBe('ORD-20261209-001');
+    expect(await take('AR', '2026-12-09')).toBe('AR-20261209-002');
+    expect(await take('ORD', '2026-12-09')).toBe('ORD-20261209-002');
+  });
+
+  it('a JE posted between two orders does not move the ORD count', async () => {
+    expect(await take('ORD', '2026-12-10')).toBe('ORD-20261210-001');
+    await openPeriodRow(h.db, 2026, 12);
+    const posted = await postManual(h.db, await adminId(h.db), '2026-12-10', [
+      { accountId: await systemAccountId(h.db, 'CASH'), baseDebit: '1', moneyDebit: '1' },
+      { accountId: await systemAccountId(h.db, 'SALES_REVENUE'), baseCredit: '1', moneyCredit: '1' },
+    ]);
+    expect(posted.entry.entryNo).toBe('JE-20261210-001');
+    expect(await take('ORD', '2026-12-10')).toBe('ORD-20261210-002');
+  });
+
+  it('the 1000th is ORD-20261211-1000', async () => {
+    await h.db.insert(glEntrySequence).values({ dayKey: 'ORD20261211', lastSeq: 999 }).onConflictDoUpdate({ target: glEntrySequence.dayKey, set: { lastSeq: 999 } });
+    expect(await take('ORD', '2026-12-11')).toBe('ORD-20261211-1000');
+  });
+
+  it('a rolled-back call burns no number', async () => {
+    await expect(
+      h.db.transaction(async (tx) => {
+        expect(await nextDocNo(tx, 'ORD', '2026-12-12')).toBe('ORD-20261212-001');
+        throw new Error('undo');
+      }),
+    ).rejects.toThrow('undo');
+    expect(await take('ORD', '2026-12-12')).toBe('ORD-20261212-001');
+  });
+});

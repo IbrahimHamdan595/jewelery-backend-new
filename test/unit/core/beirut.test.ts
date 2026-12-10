@@ -15,6 +15,10 @@ describe('beirutDate', () => {
     ['fall back, after', '2026-10-24T22:00:00Z', '2026-10-25'],
     ['Postgres text', '2026-11-30 22:30:00.123+00', '2026-12-01'],
     ['Postgres text with a +02 offset', '2026-12-01 00:30:00+02', '2026-12-01'],
+    ['winter (UTC+2), last second', '2026-01-15T21:59:59Z', '2026-01-15'],
+    ['winter (UTC+2), first second', '2026-01-15T22:00:00Z', '2026-01-16'],
+    ['summer (UTC+3), last second', '2026-07-15T20:59:59Z', '2026-07-15'],
+    ['summer (UTC+3), first second', '2026-07-15T21:00:00Z', '2026-07-16'],
     ['six fraction digits', '2026-11-30T21:59:59.999999Z', '2026-11-30'],
   ])('%s: %s', (_name, at, want) => expect(beirutDate(at)).toBe(want));
 

@@ -21,6 +21,7 @@ import { arRoutes } from './routes/ar/routes.js';
 import { authAuditRoutes } from './routes/auth-audit/routes.js';
 import { authRoutes } from './routes/auth/routes.js';
 import { buybackRoutes } from './routes/buybacks/routes.js';
+import { orderRoutes } from './routes/orders/routes.js';
 import { COIN_KIND, OUNCE_KIND, unitTypeRoutes } from './routes/catalog/unit-types.js';
 import { categoryRoutes } from './routes/categories/routes.js';
 import { goldPriceRoutes } from './routes/gold-price/routes.js';
@@ -156,6 +157,7 @@ export async function buildApp(opts: { config: Config; logStream?: Writable }): 
   await app.register(unitTypeRoutes, { prefix: '/api/coins', db, auth, kind: COIN_KIND, rates, gold: config.gold });
   await app.register(unitTypeRoutes, { prefix: '/api/ounces', db, auth, kind: OUNCE_KIND, rates, gold: config.gold });
   await app.register(buybackRoutes, { prefix: '/api/buybacks', db, auth, rates, gold: config.gold });
+  await app.register(orderRoutes, { prefix: '/api/orders', db, auth, gold: config.gold });
   await app.register(meltRoutes, { prefix: '/api/melts', db, auth });
   await app.register(polishRoutes, { prefix: '/api/polish', db, auth });
   return app;
