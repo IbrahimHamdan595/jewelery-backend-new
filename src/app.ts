@@ -17,6 +17,7 @@ import { createDb } from './db/client.js';
 import { goldPoller } from './jobs/gold-poller.js';
 import { authHooks } from './plugins/auth.js';
 import { accountingRoutes } from './routes/accounting/routes.js';
+import { arRoutes } from './routes/ar/routes.js';
 import { authAuditRoutes } from './routes/auth-audit/routes.js';
 import { authRoutes } from './routes/auth/routes.js';
 import { buybackRoutes } from './routes/buybacks/routes.js';
@@ -150,6 +151,7 @@ export async function buildApp(opts: { config: Config; logStream?: Writable }): 
   await app.register(productLookupRoutes, { prefix: '/api/products', db, auth, rates, gold: config.gold });
   await app.register(productUploadRoutes, { prefix: '/api/products', auth, images });
   await app.register(accountingRoutes, { prefix: '/api/accounting', db, auth });
+  await app.register(arRoutes, { prefix: '/api/accounting/ar', db, auth });
   await app.register(taxRoutes, { prefix: '/api/accounting/tax', db, auth });
   await app.register(unitTypeRoutes, { prefix: '/api/coins', db, auth, kind: COIN_KIND, rates, gold: config.gold });
   await app.register(unitTypeRoutes, { prefix: '/api/ounces', db, auth, kind: OUNCE_KIND, rates, gold: config.gold });

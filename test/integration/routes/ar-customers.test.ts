@@ -1,0 +1,183 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { listCustomers, lockCreditCustomer, openBalances } from '../../../src/core/ar.js';
+import { customers } from '../../../src/db/schema.js';
+import { adminCookie, harness, heldNoKeyUpdate, roleCookie, type Harness } from '../../helpers/app.js';
+import { addArInvoice, addArReceipt, addCustomer } from '../../helpers/ar.js';
+import { countQueries, issues } from '../../helpers/gl.js';
+
+const BASE = '/api/accounting/ar';
+let h: Harness;
+let admin: string;
+let accountant: string;
+const call = (method: 'GET' | 'POST', url: string, payload?: unknown, cookie: string | null = accountant) =>
+  h.app.inject({ method, url: BASE + url, headers: cookie ? { cookie } : {}, ...(payload === undefined ? {} : { payload: payload as object }) });
+const create = (payload: unknown) => call('POST', '/customers', payload);
+const balance = (id: string) => h.db.transaction(async (tx) => (await openBalances(tx, id)).get(id));
+const limited = (limit: string | null, name = 'Acme') => addCustomer(h.db, { name, creditLimit: limit });
+const credit = (id: string, add: string) => h.db.transaction((tx) => lockCreditCustomer(tx, id, add));
+
+beforeAll(async () => {
+  h = await harness();
+  admin = await adminCookie(h.app);
+  accountant = await roleCookie(h.app, h.db, 'ACCOUNTANT');
+}, 30_000);
+afterAll(() => h.close());
+
+const ROUTES: Array<['GET' | 'POST', string]> = [
+  ['GET', '/customers'], ['POST', '/customers'], ['GET', '/invoices'], ['POST', '/invoices'], ['POST', '/receipts'],
+  ['GET', '/aging?as_of=2026-06-01'], ['GET', '/customers/x/statement?from=2026-06-01&until=2026-06-30'], ['GET', '/verify'],
+];
+
+describe('access', () => {
+  it('no session → 401 "Not authenticated"', async () => {
+    for (const [m, url] of ROUTES) {
+      const res = await call(m, url, m === 'GET' ? undefined : { name: 'x' }, null);
+      expect(res.statusCode, `${m} ${url}`).toBe(401);
+      expect(res.json()).toEqual({ detail: 'Not authenticated' });
+    }
+  });
+
+  it('a cashier → 403 "Accounting access required"', async () => {
+    const cashier = await roleCookie(h.app, h.db, 'CASHIER');
+    for (const [m, url] of ROUTES) {
+      const res = await call(m, url, m === 'GET' ? undefined : { name: 'x' }, cashier);
+      expect(res.statusCode, `${m} ${url}`).toBe(403);
+      expect(res.json()).toEqual({ detail: 'Accounting access required' });
+    }
+  });
+
+  it('an accountant and an admin → 200', async () => {
+    for (const who of [accountant, admin]) {
+      for (const [m, url] of ROUTES) {
+        const status = (await call(m, url, m === 'GET' ? undefined : { name: 'x' }, who)).statusCode;
+        // a POST with the stub body may fail validation (422), but never on access
+        if (m === 'GET' || url === '/customers') expect(status, `${m} ${url}`).toBe(200);
+        else expect([401, 403], `${m} ${url}`).not.toContain(status);
+      }
+    }
+  });
+});
+
+describe('open balance', () => {
+  it("one OPEN 100.00 invoice → '100.00'", async () => {
+    const inv = await addArInvoice(h.db);
+    expect(await balance(inv.customerId)).toBe('100.00');
+  });
+
+  it("an LBP invoice of 8,950,000 at 89,500 counts 100.00", async () => {
+    const inv = await addArInvoice(h.db, { currency: 'LBP', subtotal: '8950000.00', total: '8950000.00', fxRate: '89500' });
+    expect(await balance(inv.customerId)).toBe('100.00');
+  });
+
+  it('a USD receipt of 10.00 into LBP cash with 10.00 unapplied counts −10.00 (Python −0.00)', async () => {
+    const r = await addArReceipt(h.db, { currency: 'USD', amount: '10.00', unappliedAmount: '10.00', fxRate: '89500' });
+    expect(await balance(r.customerId)).toBe('-10.00');
+  });
+
+  it('an LBP receipt with 895000 unapplied at 89,500 counts −10.00; a zero rate divides as 1', async () => {
+    const r = await addArReceipt(h.db, { currency: 'LBP', amount: '895000.00', unappliedAmount: '895000.00', fxRate: '89500' });
+    expect(await balance(r.customerId)).toBe('-10.00');
+    const z = await addArReceipt(h.db, { currency: 'LBP', amount: '5.00', unappliedAmount: '5.00', fxRate: '0' });
+    expect(await balance(z.customerId)).toBe('-5.00');
+  });
+
+  it('PAID and VOID invoices count nothing; a PARTIAL one counts what is left', async () => {
+    const c = await addCustomer(h.db);
+    await addArInvoice(h.db, { customerId: c.id, status: 'PAID', amountPaid: '100.00' });
+    await addArInvoice(h.db, { customerId: c.id, status: 'VOID' });
+    expect(await balance(c.id)).toBeUndefined();
+    await addArInvoice(h.db, { customerId: c.id, status: 'PARTIAL', amountPaid: '30.00' });
+    expect(await balance(c.id)).toBe('70.00');
+  });
+
+  it('sums per customer then rounds once, half-even: three LBP invoices of 447.50 at 89,500 → 0.02', async () => {
+    const c = await addCustomer(h.db);
+    for (let i = 0; i < 3; i++) await addArInvoice(h.db, { customerId: c.id, currency: 'LBP', subtotal: '447.50', total: '447.50', fxRate: '89500' });
+    expect(await balance(c.id)).toBe('0.02');
+  });
+});
+
+describe('credit limit', () => {
+  it("limit 150: +40 passes; +60 → 422 'Credit limit exceeded for Acme: balance 100.00 + 60.00 > limit 150.00'", async () => {
+    const c = await limited('150.00');
+    await addArInvoice(h.db, { customerId: c.id });
+    expect((await credit(c.id, '40.00')).id).toBe(c.id);
+    await expect(credit(c.id, '60.00')).rejects.toMatchObject({ status: 422, message: 'Credit limit exceeded for Acme: balance 100.00 + 60.00 > limit 150.00' });
+  });
+
+  it('exactly at the limit passes', async () => {
+    const c = await limited('150.00');
+    await addArInvoice(h.db, { customerId: c.id });
+    await expect(credit(c.id, '50.00')).resolves.toBeDefined();
+  });
+
+  it('no limit → anything passes', async () => {
+    const c = await limited(null);
+    await addArInvoice(h.db, { customerId: c.id });
+    await expect(credit(c.id, '999999999.00')).resolves.toBeDefined();
+  });
+
+  it('an unknown customer → 404 Customer not found', async () => {
+    await expect(credit('nope', '1.00')).rejects.toMatchObject({ status: 404, message: 'Customer not found' });
+  });
+
+  it('holds the customer FOR NO KEY UPDATE', async () => {
+    const c = await limited('150.00');
+    await h.db.transaction(async (tx) => {
+      await lockCreditCustomer(tx, c.id, '1.00');
+      await heldNoKeyUpdate(h.url, 'customers', c.id);
+    });
+  });
+});
+
+describe('GET /customers', () => {
+  it('keys in order, ordered by name then id, credit_limit null or "150.00", open_balance "0.00" for none', async () => {
+    const t = await harness();
+    try {
+      const a = await addCustomer(t.db, { id: 'b', name: 'Same', creditLimit: '150.00' });
+      await addCustomer(t.db, { id: 'a', name: 'Same' });
+      await addCustomer(t.db, { id: 'c', name: 'Aaa' });
+      await addArInvoice(t.db, { customerId: a.id });
+      const cookie = await roleCookie(t.app, t.db, 'ACCOUNTANT');
+      const res = await t.app.inject({ method: 'GET', url: `${BASE}/customers`, headers: { cookie } });
+      const items = (res.json() as { items: Array<Record<string, unknown>> }).items;
+      expect(items.map((i) => i.id)).toEqual(['c', 'a', 'b']);
+      expect(Object.keys(items[0]!)).toEqual(['id', 'name', 'phone', 'email', 'currency', 'credit_limit', 'is_active', 'open_balance']);
+      expect(items.map((i) => [i.credit_limit, i.open_balance])).toEqual([[null, '0.00'], [null, '0.00'], ['150.00', '100.00']]);
+    } finally {
+      await t.close();
+    }
+  });
+
+  it('a list of three customers runs 2 queries', async () => {
+    for (let i = 0; i < 3; i++) await addArInvoice(h.db);
+    const { texts } = await countQueries(() => listCustomers(h.db));
+    // BEGIN, SET TRANSACTION and COMMIT are not queries of ours
+    expect(texts.filter((x) => /^\s*(select|with)/.test(x))).toHaveLength(2);
+  });
+});
+
+describe('POST /customers', () => {
+  it("echoes credit_limit '500.00' for '500'; currency defaults to USD; name '' accepted", async () => {
+    const res = await create({ name: '', credit_limit: '500' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ id: expect.any(String), name: '', phone: null, email: null, currency: 'USD', credit_limit: '500.00', is_active: true });
+    expect(await h.db.select().from(customers)).toContainEqual(expect.objectContaining({ id: res.json().id, notes: null }));
+  });
+
+  it("currency 'EUR' → 422 Invalid currency 'EUR'", async () => {
+    const res = await create({ name: 'x', currency: 'EUR' });
+    expect(res.statusCode).toBe(422);
+    expect(res.json()).toEqual({ detail: "Invalid currency 'EUR'" });
+  });
+
+  it('credit_limit -5 → greater_than_equal; 1.001 → decimal_max_places; missing name → missing', async () => {
+    expect(issues(await create({ name: 'x', credit_limit: -5 }))[0]).toMatchObject({ type: 'greater_than_equal', loc: ['body', 'credit_limit'] });
+    expect(issues(await create({ name: 'x', credit_limit: '1.001' }))[0]).toMatchObject({ type: 'decimal_max_places', loc: ['body', 'credit_limit'] });
+    expect(issues(await create({}))[0]).toMatchObject({ type: 'missing', loc: ['body', 'name'] });
+  });
+
+  it('a NUL in name → 422', async () => {
+    expect((await create({ name: 'a\0b' })).statusCode).toBe(422);
+  });
+});

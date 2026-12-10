@@ -12,6 +12,7 @@ import {
 import { appendChainRow } from './chain-append.js';
 import { glChainFields } from './gl-chain.js';
 import { negativeField, normaliseLine, swapLine, total, validateBalanced, type Denomination, type GlLine, type GlLineIn } from './gl-lines.js';
+import { DATE_SHAPE } from './daterange.js';
 import { HttpError } from './http-errors.js';
 import { newId } from './ids.js';
 import { INVENTORY_EVENT, appendInventoryEvent } from './inventory-ledger.js';
@@ -86,6 +87,13 @@ async function nextSequence(tx: Tx, dayKey: string): Promise<number> {
     .onConflictDoUpdate({ target: glEntrySequence.dayKey, set: { lastSeq: sql`${glEntrySequence.lastSeq} + 1` } })
     .returning({ lastSeq: glEntrySequence.lastSeq });
   return row!.lastSeq;
+}
+
+/** `${prefix}-${YYYYMMDD}-${seq}` on the same upsert as the JE number (day key `${prefix}${YYYYMMDD}`); seq is 3 digits, more past 999. */
+export async function nextDocNo(tx: Tx, prefix: string, day: string): Promise<string> {
+  if (!DATE_SHAPE.test(day)) throw new RangeError(`nextDocNo: bad day ${day}`);
+  const ymd = day.replaceAll('-', '');
+  return `${prefix}-${ymd}-${String(await nextSequence(tx, `${prefix}${ymd}`)).padStart(3, '0')}`;
 }
 
 export type EntryIn = {

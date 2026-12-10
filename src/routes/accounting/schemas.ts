@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { pydanticJson, pydanticJsonOrNull } from '../../core/datetime-out.js';
-import { clear, dateField, decimalString, intField, keep, shortTextField, textField } from '../../core/fields.js';
+import { clear, dateField, decimalString, intField, keep, nonEmpty, shortTextField, textField } from '../../core/fields.js';
 import type { PostedEntry } from '../../core/gl.js';
 import { pydanticParams } from '../../core/http-errors.js';
 import { glAccountTypeEnum, glDenominationEnum, glNormalBalanceEnum, karatEnum, type glAccounts, type glPeriods } from '../../db/schema.js';
@@ -77,10 +77,7 @@ export const journalEntryBody = z.object({
   memo: textField.default(''),
   source_type: shortTextField.default('MANUAL'),
   source_id: shortTextField.nullable().default(null),
-  lines: z.array(journalLineBody).refine((l) => l.length >= 1, {
-    message: 'List should have at least 1 item after validation, not 0',
-    params: pydanticParams('too_short', { field_type: 'List', min_length: 1, actual_length: 0 }),
-  }),
+  lines: z.array(journalLineBody).superRefine(nonEmpty),
 });
 export type JournalEntryBody = z.output<typeof journalEntryBody>;
 

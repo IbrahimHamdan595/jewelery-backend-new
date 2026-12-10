@@ -1,0 +1,2565 @@
+{
+  "phase": "phase-09",
+  "recordedAt": "2026-12-09T11:20:32.350Z",
+  "steps": [
+    {
+      "name": "ar-customers-without-session",
+      "request": {
+        "name": "ar-customers-without-session",
+        "method": "GET",
+        "path": "/api/accounting/ar/customers",
+        "cookies": "none"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "login-cashier",
+      "request": {
+        "name": "login-cashier",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.60"
+        },
+        "body": {
+          "email": "cashier@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_cashier_000000000000000000001",
+            "email": "cashier@example.com",
+            "name": "Cashier",
+            "role": "CASHIER",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ar-customers-as-cashier",
+      "request": {
+        "name": "ar-customers-as-cashier",
+        "method": "GET",
+        "path": "/api/accounting/ar/customers"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Accounting access required"
+        }
+      }
+    },
+    {
+      "name": "ar-receipt-as-cashier",
+      "request": {
+        "name": "ar-receipt-as-cashier",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "receipt_date": "2026-12-05",
+          "amount": "1.00"
+        }
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Accounting access required"
+        }
+      }
+    },
+    {
+      "name": "login-admin",
+      "request": {
+        "name": "login-admin",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.61"
+        },
+        "body": {
+          "email": "owner@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_admin_0000000000000000000001",
+            "email": "owner@example.com",
+            "name": "Store Owner",
+            "role": "ADMIN",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seed-coa",
+      "request": {
+        "name": "seed-coa",
+        "method": "POST",
+        "path": "/api/accounting/seed-coa"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "created": 67
+        }
+      }
+    },
+    {
+      "name": "login-accountant",
+      "request": {
+        "name": "login-accountant",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.62"
+        },
+        "body": {
+          "email": "accountant@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_accountant_00000000000000001",
+            "email": "accountant@example.com",
+            "name": "Accountant",
+            "role": "ACCOUNTANT",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "customers-list",
+      "request": {
+        "name": "customers-list",
+        "method": "GET",
+        "path": "/api/accounting/ar/customers"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_cust_a",
+              "name": "Contract Customer A",
+              "phone": "+961 70 100001",
+              "email": "a@example.com",
+              "currency": "USD",
+              "credit_limit": "1000.00",
+              "is_active": true,
+              "open_balance": "450.00"
+            },
+            {
+              "id": "ref_cust_b",
+              "name": "Contract Customer B",
+              "phone": null,
+              "email": null,
+              "currency": "LBP",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "120.00"
+            },
+            {
+              "id": "ref_cust_c",
+              "name": "Contract Customer C",
+              "phone": null,
+              "email": null,
+              "currency": "USD",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "0.00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "customer-create",
+      "request": {
+        "name": "customer-create",
+        "method": "POST",
+        "path": "/api/accounting/ar/customers",
+        "body": {
+          "name": "Contract Customer D",
+          "phone": "+961 70 100004",
+          "email": "d@example.com",
+          "currency": "USD",
+          "credit_limit": "500",
+          "notes": "Contract"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "6d1c41fbf9dc4e899a95022b28883345",
+          "name": "Contract Customer D",
+          "phone": "+961 70 100004",
+          "email": "d@example.com",
+          "currency": "USD",
+          "credit_limit": "500",
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "customer-create-minimal",
+      "request": {
+        "name": "customer-create-minimal",
+        "method": "POST",
+        "path": "/api/accounting/ar/customers",
+        "body": {
+          "name": "Contract Customer E"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "fd97e17df84d4fbf9c0863d688b2d59a",
+          "name": "Contract Customer E",
+          "phone": null,
+          "email": null,
+          "currency": "USD",
+          "credit_limit": null,
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "customer-create-lbp",
+      "request": {
+        "name": "customer-create-lbp",
+        "method": "POST",
+        "path": "/api/accounting/ar/customers",
+        "body": {
+          "name": "Contract Customer F",
+          "currency": "LBP",
+          "credit_limit": null
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "d1ed65bf8568489ea29dd7131dc0943e",
+          "name": "Contract Customer F",
+          "phone": null,
+          "email": null,
+          "currency": "LBP",
+          "credit_limit": null,
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "customer-create-missing-name",
+      "request": {
+        "name": "customer-create-missing-name",
+        "method": "POST",
+        "path": "/api/accounting/ar/customers",
+        "body": {
+          "phone": "1"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "name"
+              ],
+              "msg": "Field required",
+              "input": {
+                "phone": "1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "customers-list-after-create",
+      "request": {
+        "name": "customers-list-after-create",
+        "method": "GET",
+        "path": "/api/accounting/ar/customers"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_cust_a",
+              "name": "Contract Customer A",
+              "phone": "+961 70 100001",
+              "email": "a@example.com",
+              "currency": "USD",
+              "credit_limit": "1000.00",
+              "is_active": true,
+              "open_balance": "450.00"
+            },
+            {
+              "id": "ref_cust_b",
+              "name": "Contract Customer B",
+              "phone": null,
+              "email": null,
+              "currency": "LBP",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "120.00"
+            },
+            {
+              "id": "ref_cust_c",
+              "name": "Contract Customer C",
+              "phone": null,
+              "email": null,
+              "currency": "USD",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "0.00"
+            },
+            {
+              "id": "6d1c41fbf9dc4e899a95022b28883345",
+              "name": "Contract Customer D",
+              "phone": "+961 70 100004",
+              "email": "d@example.com",
+              "currency": "USD",
+              "credit_limit": "500.00",
+              "is_active": true,
+              "open_balance": "0.00"
+            },
+            {
+              "id": "fd97e17df84d4fbf9c0863d688b2d59a",
+              "name": "Contract Customer E",
+              "phone": null,
+              "email": null,
+              "currency": "USD",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "0.00"
+            },
+            {
+              "id": "d1ed65bf8568489ea29dd7131dc0943e",
+              "name": "Contract Customer F",
+              "phone": null,
+              "email": null,
+              "currency": "LBP",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "0.00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "invoices-list",
+      "request": {
+        "name": "invoices-list",
+        "method": "GET",
+        "path": "/api/accounting/ar/invoices"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_inv_b_pick",
+              "invoice_no": "AR-20261120-001",
+              "customer_id": "ref_cust_b",
+              "invoice_date": "2026-11-20",
+              "total": "1790000.00",
+              "amount_paid": "0.00",
+              "status": "OPEN"
+            },
+            {
+              "id": "ref_inv_b_lbp",
+              "invoice_no": "AR-20261110-001",
+              "customer_id": "ref_cust_b",
+              "invoice_date": "2026-11-10",
+              "total": "8950000.00",
+              "amount_paid": "0.00",
+              "status": "OPEN"
+            },
+            {
+              "id": "ref_inv_a_part",
+              "invoice_no": "AR-20261101-001",
+              "customer_id": "ref_cust_a",
+              "invoice_date": "2026-11-01",
+              "total": "200.00",
+              "amount_paid": "50.00",
+              "status": "PARTIAL"
+            },
+            {
+              "id": "ref_inv_a_old",
+              "invoice_no": "AR-20260801-001",
+              "customer_id": "ref_cust_a",
+              "invoice_date": "2026-08-01",
+              "total": "300.00",
+              "amount_paid": "0.00",
+              "status": "OPEN"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "invoices-list-customer",
+      "request": {
+        "name": "invoices-list-customer",
+        "method": "GET",
+        "path": "/api/accounting/ar/invoices?customer_id=ref_cust_a"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_inv_a_part",
+              "invoice_no": "AR-20261101-001",
+              "customer_id": "ref_cust_a",
+              "invoice_date": "2026-11-01",
+              "total": "200.00",
+              "amount_paid": "50.00",
+              "status": "PARTIAL"
+            },
+            {
+              "id": "ref_inv_a_old",
+              "invoice_no": "AR-20260801-001",
+              "customer_id": "ref_cust_a",
+              "invoice_date": "2026-08-01",
+              "total": "300.00",
+              "amount_paid": "0.00",
+              "status": "OPEN"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "invoices-list-empty-filter",
+      "request": {
+        "name": "invoices-list-empty-filter",
+        "method": "GET",
+        "path": "/api/accounting/ar/invoices?customer_id="
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_inv_b_pick",
+              "invoice_no": "AR-20261120-001",
+              "customer_id": "ref_cust_b",
+              "invoice_date": "2026-11-20",
+              "total": "1790000.00",
+              "amount_paid": "0.00",
+              "status": "OPEN"
+            },
+            {
+              "id": "ref_inv_b_lbp",
+              "invoice_no": "AR-20261110-001",
+              "customer_id": "ref_cust_b",
+              "invoice_date": "2026-11-10",
+              "total": "8950000.00",
+              "amount_paid": "0.00",
+              "status": "OPEN"
+            },
+            {
+              "id": "ref_inv_a_part",
+              "invoice_no": "AR-20261101-001",
+              "customer_id": "ref_cust_a",
+              "invoice_date": "2026-11-01",
+              "total": "200.00",
+              "amount_paid": "50.00",
+              "status": "PARTIAL"
+            },
+            {
+              "id": "ref_inv_a_old",
+              "invoice_no": "AR-20260801-001",
+              "customer_id": "ref_cust_a",
+              "invoice_date": "2026-08-01",
+              "total": "300.00",
+              "amount_paid": "0.00",
+              "status": "OPEN"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "invoice-create",
+      "request": {
+        "name": "invoice-create",
+        "method": "POST",
+        "path": "/api/accounting/ar/invoices",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "invoice_date": "2026-12-03",
+          "vat_percent": "11",
+          "memo": "Repair",
+          "lines": [
+            {
+              "description": "Ring repair",
+              "quantity": 2,
+              "unit_price": "100.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "654b5cbcabd646b8b8e21724d58afefd",
+          "invoice_no": "AR-20261203-001",
+          "total": "222.00",
+          "status": "OPEN"
+        }
+      }
+    },
+    {
+      "name": "invoice-create-same-day",
+      "request": {
+        "name": "invoice-create-same-day",
+        "method": "POST",
+        "path": "/api/accounting/ar/invoices",
+        "body": {
+          "customer_id": "ref_cust_c",
+          "invoice_date": "2026-12-03",
+          "lines": [
+            {
+              "unit_price": "40.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "e298af20295449f3911afe1fad5ce47f",
+          "invoice_no": "AR-20261203-002",
+          "total": "40.00",
+          "status": "OPEN"
+        }
+      }
+    },
+    {
+      "name": "invoice-lbp",
+      "request": {
+        "name": "invoice-lbp",
+        "method": "POST",
+        "path": "/api/accounting/ar/invoices",
+        "body": {
+          "customer_id": "ref_cust_b",
+          "invoice_date": "2026-12-03",
+          "due_date": "2027-01-03",
+          "lines": [
+            {
+              "description": "Chain",
+              "unit_price": "895000.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "05077279c86244bcaeb5cba17701cf9f",
+          "invoice_no": "AR-20261203-003",
+          "total": "895000.00",
+          "status": "OPEN"
+        }
+      }
+    },
+    {
+      "name": "invoice-over-limit",
+      "request": {
+        "name": "invoice-over-limit",
+        "method": "POST",
+        "path": "/api/accounting/ar/invoices",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "invoice_date": "2026-12-03",
+          "lines": [
+            {
+              "unit_price": "400.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Credit limit exceeded for Contract Customer A: balance 672.00 + 400.00 > limit 1000.00"
+        }
+      }
+    },
+    {
+      "name": "invoice-unknown-customer",
+      "request": {
+        "name": "invoice-unknown-customer",
+        "method": "POST",
+        "path": "/api/accounting/ar/invoices",
+        "body": {
+          "customer_id": "no-such-customer",
+          "invoice_date": "2026-12-03",
+          "lines": [
+            {
+              "unit_price": "1.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Customer not found"
+        }
+      }
+    },
+    {
+      "name": "invoice-no-lines",
+      "request": {
+        "name": "invoice-no-lines",
+        "method": "POST",
+        "path": "/api/accounting/ar/invoices",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "invoice_date": "2026-12-03",
+          "lines": []
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "too_short",
+              "loc": [
+                "body",
+                "lines"
+              ],
+              "msg": "List should have at least 1 item after validation, not 0",
+              "input": [],
+              "ctx": {
+                "field_type": "List",
+                "min_length": 1,
+                "actual_length": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "invoice-missing-date",
+      "request": {
+        "name": "invoice-missing-date",
+        "method": "POST",
+        "path": "/api/accounting/ar/invoices",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "lines": [
+            {
+              "unit_price": "1.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "invoice_date"
+              ],
+              "msg": "Field required",
+              "input": {
+                "customer_id": "ref_cust_a",
+                "lines": [
+                  {
+                    "unit_price": "1.00"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "invoice-bad-date",
+      "request": {
+        "name": "invoice-bad-date",
+        "method": "POST",
+        "path": "/api/accounting/ar/invoices",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "invoice_date": "2026-02-30",
+          "lines": [
+            {
+              "unit_price": "1.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "date_from_datetime_parsing",
+              "loc": [
+                "body",
+                "invoice_date"
+              ],
+              "msg": "Input should be a valid date or datetime, day value is outside expected range",
+              "input": "2026-02-30",
+              "ctx": {
+                "error": "day value is outside expected range"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "invoice-missing-price",
+      "request": {
+        "name": "invoice-missing-price",
+        "method": "POST",
+        "path": "/api/accounting/ar/invoices",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "invoice_date": "2026-12-03",
+          "lines": [
+            {
+              "description": "x"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "lines",
+                0,
+                "unit_price"
+              ],
+              "msg": "Field required",
+              "input": {
+                "description": "x"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "login-admin-again",
+      "request": {
+        "name": "login-admin-again",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.63"
+        },
+        "body": {
+          "email": "owner@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_admin_0000000000000000000001",
+            "email": "owner@example.com",
+            "name": "Store Owner",
+            "role": "ADMIN",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "settings-auto-post-on",
+      "request": {
+        "name": "settings-auto-post-on",
+        "method": "PATCH",
+        "path": "/api/settings",
+        "body": {
+          "accounting_auto_post_enabled": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "singleton",
+          "store_name": "Fawaz El Namel",
+          "store_name_ar": null,
+          "logo_url": null,
+          "address": "",
+          "phone": "",
+          "vat_number": null,
+          "default_margin_pct": "15.00",
+          "default_making_charge": "25.00",
+          "markup_k18": "0.00",
+          "markup_k21": "0.00",
+          "markup_k24": "0.00",
+          "vat_percent": "11.00",
+          "lbp_exchange_rate": "89500.00",
+          "receipt_footer": null,
+          "gold_refresh_minutes": 15,
+          "default_buyback_margin_mode": "USD_PER_GRAM",
+          "default_buyback_margin_value": "2.0000",
+          "buyback_rate_drift_pct_max": "2.00",
+          "nisab_grams": "85.000",
+          "max_discount_percent": "0.00",
+          "accounting_auto_post_enabled": true,
+          "updated_at": "2026-12-09T11:20:31.017106Z"
+        }
+      }
+    },
+    {
+      "name": "invoice-posted",
+      "request": {
+        "name": "invoice-posted",
+        "method": "POST",
+        "path": "/api/accounting/ar/invoices",
+        "body": {
+          "customer_id": "ref_cust_c",
+          "invoice_date": "2026-12-04",
+          "vat_percent": "11",
+          "memo": "Posted",
+          "lines": [
+            {
+              "description": "Bracelet",
+              "quantity": 1,
+              "unit_price": "500.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "bae0dc9f6e0046f5acac7c5b51d02fdd",
+          "invoice_no": "AR-20261204-001",
+          "total": "555.00",
+          "status": "OPEN"
+        }
+      }
+    },
+    {
+      "name": "invoice-lbp-posted",
+      "request": {
+        "name": "invoice-lbp-posted",
+        "method": "POST",
+        "path": "/api/accounting/ar/invoices",
+        "body": {
+          "customer_id": "ref_cust_b",
+          "invoice_date": "2026-12-04",
+          "fx_rate": "89500",
+          "lines": [
+            {
+              "unit_price": "1790000.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "f438841733be47c6ade347aff888f370",
+          "invoice_no": "AR-20261204-002",
+          "total": "1790000.00",
+          "status": "OPEN"
+        }
+      }
+    },
+    {
+      "name": "invoice-no-period",
+      "request": {
+        "name": "invoice-no-period",
+        "method": "POST",
+        "path": "/api/accounting/ar/invoices",
+        "body": {
+          "customer_id": "ref_cust_c",
+          "invoice_date": "2026-10-01",
+          "lines": [
+            {
+              "unit_price": "10.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "No accounting period for 2026-10. Open it first."
+        }
+      }
+    },
+    {
+      "name": "receipt-fifo",
+      "request": {
+        "name": "receipt-fifo",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "receipt_date": "2026-12-05",
+          "amount": "400.00",
+          "payment_system_key": "CASH",
+          "memo": "FIFO"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "9a82d0e16e5b4aab87c2ab7382a56143",
+          "receipt_no": "RC-20261205-001",
+          "unapplied_amount": "0.00"
+        }
+      }
+    },
+    {
+      "name": "receipt-overpay",
+      "request": {
+        "name": "receipt-overpay",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_c",
+          "receipt_date": "2026-12-05",
+          "amount": "600.00"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "b021779052ee40f5bee895a4155e8013",
+          "receipt_no": "RC-20261205-002",
+          "unapplied_amount": "5.00"
+        }
+      }
+    },
+    {
+      "name": "receipt-lbp-fx",
+      "request": {
+        "name": "receipt-lbp-fx",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_b",
+          "receipt_date": "2026-12-05",
+          "amount": "8950000.00",
+          "currency": "LBP",
+          "payment_system_key": "CASH_LBP",
+          "fx_rate": "92000"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "b99b82dcf49d4668bb1ad1ddeb83f224",
+          "receipt_no": "RC-20261205-003",
+          "unapplied_amount": "0.00"
+        }
+      }
+    },
+    {
+      "name": "receipt-lbp-into-usd-cash",
+      "request": {
+        "name": "receipt-lbp-into-usd-cash",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_b",
+          "receipt_date": "2026-12-05",
+          "amount": "895000.00",
+          "currency": "LBP",
+          "payment_system_key": "CASH"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "cannot settle a LBP document with USD cash; use a LBP cash account"
+        }
+      }
+    },
+    {
+      "name": "receipt-usd-into-lbp-cash",
+      "request": {
+        "name": "receipt-usd-into-lbp-cash",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "receipt_date": "2026-12-05",
+          "amount": "50.00",
+          "payment_system_key": "CASH_LBP"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "2daf55c858a64dae8a1a1854b7785496",
+          "receipt_no": "RC-20261205-004",
+          "unapplied_amount": "0.00"
+        }
+      }
+    },
+    {
+      "name": "receipt-usd-lbp-cash-overpay",
+      "request": {
+        "name": "receipt-usd-lbp-cash-overpay",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_c",
+          "receipt_date": "2026-12-05",
+          "amount": "10.00",
+          "payment_system_key": "CASH_LBP"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "6b68e3f1c558420485b913c9051c1340",
+          "receipt_no": "RC-20261205-005",
+          "unapplied_amount": "10.00"
+        }
+      }
+    },
+    {
+      "name": "receipt-picked",
+      "request": {
+        "name": "receipt-picked",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_b",
+          "receipt_date": "2026-12-06",
+          "amount": "895000.00",
+          "currency": "LBP",
+          "payment_system_key": "CASH_LBP",
+          "allocations": [
+            {
+              "invoice_id": "ref_inv_b_pick",
+              "amount": "895000.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "2ec7881212da45898f9d33749a97e739",
+          "receipt_no": "RC-20261206-001",
+          "unapplied_amount": "0.00"
+        }
+      }
+    },
+    {
+      "name": "receipt-zero",
+      "request": {
+        "name": "receipt-zero",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "receipt_date": "2026-12-06",
+          "amount": "0"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "greater_than",
+              "loc": [
+                "body",
+                "amount"
+              ],
+              "msg": "Input should be greater than 0",
+              "input": "0",
+              "ctx": {
+                "gt": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "receipt-sub-cent",
+      "request": {
+        "name": "receipt-sub-cent",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "receipt_date": "2026-12-06",
+          "amount": "0.001"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "amount must be positive"
+        }
+      }
+    },
+    {
+      "name": "receipt-unknown-key",
+      "request": {
+        "name": "receipt-unknown-key",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "receipt_date": "2026-12-06",
+          "amount": "1.00",
+          "payment_system_key": "NOPE"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "GL account NOPE not seeded"
+        }
+      }
+    },
+    {
+      "name": "receipt-unknown-customer",
+      "request": {
+        "name": "receipt-unknown-customer",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "no-such-customer",
+          "receipt_date": "2026-12-06",
+          "amount": "1.00"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "receipt-pick-missing-key",
+      "request": {
+        "name": "receipt-pick-missing-key",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_b",
+          "receipt_date": "2026-12-06",
+          "amount": "1.00",
+          "currency": "LBP",
+          "payment_system_key": "CASH_LBP",
+          "allocations": [
+            {
+              "x": 1
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "receipt-pick-unknown-invoice",
+      "request": {
+        "name": "receipt-pick-unknown-invoice",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_b",
+          "receipt_date": "2026-12-06",
+          "amount": "1.00",
+          "currency": "LBP",
+          "payment_system_key": "CASH_LBP",
+          "allocations": [
+            {
+              "invoice_id": "no-such-invoice",
+              "amount": "1.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "receipt-missing-date",
+      "request": {
+        "name": "receipt-missing-date",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "amount": "1.00"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "receipt_date"
+              ],
+              "msg": "Field required",
+              "input": {
+                "customer_id": "ref_cust_a",
+                "amount": "1.00"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "customers-list-reads",
+      "request": {
+        "name": "customers-list-reads",
+        "method": "GET",
+        "path": "/api/accounting/ar/customers"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_cust_a",
+              "name": "Contract Customer A",
+              "phone": "+961 70 100001",
+              "email": "a@example.com",
+              "currency": "USD",
+              "credit_limit": "1000.00",
+              "is_active": true,
+              "open_balance": "222.00"
+            },
+            {
+              "id": "ref_cust_b",
+              "name": "Contract Customer B",
+              "phone": null,
+              "email": null,
+              "currency": "LBP",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "40.00"
+            },
+            {
+              "id": "ref_cust_c",
+              "name": "Contract Customer C",
+              "phone": null,
+              "email": null,
+              "currency": "USD",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "-5.00"
+            },
+            {
+              "id": "6d1c41fbf9dc4e899a95022b28883345",
+              "name": "Contract Customer D",
+              "phone": "+961 70 100004",
+              "email": "d@example.com",
+              "currency": "USD",
+              "credit_limit": "500.00",
+              "is_active": true,
+              "open_balance": "0.00"
+            },
+            {
+              "id": "fd97e17df84d4fbf9c0863d688b2d59a",
+              "name": "Contract Customer E",
+              "phone": null,
+              "email": null,
+              "currency": "USD",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "0.00"
+            },
+            {
+              "id": "d1ed65bf8568489ea29dd7131dc0943e",
+              "name": "Contract Customer F",
+              "phone": null,
+              "email": null,
+              "currency": "LBP",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "0.00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "aging-end-of-year",
+      "request": {
+        "name": "aging-end-of-year",
+        "method": "GET",
+        "path": "/api/accounting/ar/aging?as_of=2026-12-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "as_of": "2026-12-31",
+          "totals": {
+            "0_30": "2685222.00",
+            "31_60": "895000.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "by_customer": {
+            "ref_cust_a": {
+              "0_30": "222.00",
+              "31_60": "0.00",
+              "61_90": "0.00",
+              "90_plus": "0.00"
+            },
+            "ref_cust_b": {
+              "0_30": "2685000.00",
+              "31_60": "895000.00",
+              "61_90": "0.00",
+              "90_plus": "0.00"
+            }
+          },
+          "grand_total": "3580222.00"
+        }
+      }
+    },
+    {
+      "name": "aging-before-payment",
+      "request": {
+        "name": "aging-before-payment",
+        "method": "GET",
+        "path": "/api/accounting/ar/aging?as_of=2026-11-03"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "as_of": "2026-11-03",
+          "totals": {
+            "0_30": "3580222.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "by_customer": {
+            "ref_cust_a": {
+              "0_30": "222.00",
+              "31_60": "0.00",
+              "61_90": "0.00",
+              "90_plus": "0.00"
+            },
+            "ref_cust_b": {
+              "0_30": "3580000.00",
+              "31_60": "0.00",
+              "61_90": "0.00",
+              "90_plus": "0.00"
+            }
+          },
+          "grand_total": "3580222.00"
+        }
+      }
+    },
+    {
+      "name": "aging-customer-b",
+      "request": {
+        "name": "aging-customer-b",
+        "method": "GET",
+        "path": "/api/accounting/ar/aging?as_of=2026-12-31&customer_id=ref_cust_b"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "as_of": "2026-12-31",
+          "totals": {
+            "0_30": "2685000.00",
+            "31_60": "895000.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "by_customer": {
+            "ref_cust_b": {
+              "0_30": "2685000.00",
+              "31_60": "895000.00",
+              "61_90": "0.00",
+              "90_plus": "0.00"
+            }
+          },
+          "grand_total": "3580000.00"
+        }
+      }
+    },
+    {
+      "name": "aging-missing-as-of",
+      "request": {
+        "name": "aging-missing-as-of",
+        "method": "GET",
+        "path": "/api/accounting/ar/aging"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "query",
+                "as_of"
+              ],
+              "msg": "Field required",
+              "input": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "aging-bad-date",
+      "request": {
+        "name": "aging-bad-date",
+        "method": "GET",
+        "path": "/api/accounting/ar/aging?as_of=2026-13-01"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "date_from_datetime_parsing",
+              "loc": [
+                "query",
+                "as_of"
+              ],
+              "msg": "Input should be a valid date or datetime, month value is outside expected range of 1-12",
+              "input": "2026-13-01",
+              "ctx": {
+                "error": "month value is outside expected range of 1-12"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "statement-a",
+      "request": {
+        "name": "statement-a",
+        "method": "GET",
+        "path": "/api/accounting/ar/customers/ref_cust_a/statement?from=2026-11-01&until=2026-12-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "from": "2026-11-01",
+          "until": "2026-12-31",
+          "events": [
+            {
+              "date": "2026-11-01",
+              "kind": "invoice",
+              "ref": "AR-20261101-001",
+              "debit": "200.00",
+              "credit": "0.00",
+              "balance": "200.00"
+            },
+            {
+              "date": "2026-11-05",
+              "kind": "receipt",
+              "ref": "RC-20261105-001",
+              "debit": "0.00",
+              "credit": "50.00",
+              "balance": "150.00"
+            },
+            {
+              "date": "2026-12-03",
+              "kind": "invoice",
+              "ref": "AR-20261203-001",
+              "debit": "222.00",
+              "credit": "0.00",
+              "balance": "372.00"
+            },
+            {
+              "date": "2026-12-05",
+              "kind": "receipt",
+              "ref": "RC-20261205-001",
+              "debit": "0.00",
+              "credit": "400.00",
+              "balance": "-28.00"
+            },
+            {
+              "date": "2026-12-05",
+              "kind": "receipt",
+              "ref": "RC-20261205-004",
+              "debit": "0.00",
+              "credit": "50.00",
+              "balance": "-78.00"
+            }
+          ],
+          "closing_balance": "-78.00"
+        }
+      }
+    },
+    {
+      "name": "statement-b",
+      "request": {
+        "name": "statement-b",
+        "method": "GET",
+        "path": "/api/accounting/ar/customers/ref_cust_b/statement?from=2026-12-01&until=2026-12-31&lang=ar"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "customer_id": "ref_cust_b",
+          "from": "2026-12-01",
+          "until": "2026-12-31",
+          "events": [
+            {
+              "date": "2026-12-03",
+              "kind": "invoice",
+              "ref": "AR-20261203-003",
+              "debit": "895000.00",
+              "credit": "0.00",
+              "balance": "895000.00"
+            },
+            {
+              "date": "2026-12-04",
+              "kind": "invoice",
+              "ref": "AR-20261204-002",
+              "debit": "1790000.00",
+              "credit": "0.00",
+              "balance": "2685000.00"
+            },
+            {
+              "date": "2026-12-05",
+              "kind": "receipt",
+              "ref": "RC-20261205-003",
+              "debit": "0.00",
+              "credit": "8950000.00",
+              "balance": "-6265000.00"
+            },
+            {
+              "date": "2026-12-06",
+              "kind": "receipt",
+              "ref": "RC-20261206-001",
+              "debit": "0.00",
+              "credit": "895000.00",
+              "balance": "-7160000.00"
+            }
+          ],
+          "closing_balance": "-7160000.00"
+        }
+      }
+    },
+    {
+      "name": "statement-unknown",
+      "request": {
+        "name": "statement-unknown",
+        "method": "GET",
+        "path": "/api/accounting/ar/customers/no-such-customer/statement?from=2026-01-01&until=2026-12-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "customer_id": "no-such-customer",
+          "from": "2026-01-01",
+          "until": "2026-12-31",
+          "events": [],
+          "closing_balance": "0.00"
+        }
+      }
+    },
+    {
+      "name": "statement-missing-until",
+      "request": {
+        "name": "statement-missing-until",
+        "method": "GET",
+        "path": "/api/accounting/ar/customers/ref_cust_a/statement?from=2026-11-01"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "query",
+                "until"
+              ],
+              "msg": "Field required",
+              "input": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "journal-list",
+      "request": {
+        "name": "journal-list",
+        "method": "GET",
+        "path": "/api/accounting/journal-entries?page_size=200"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "8f133dfe2a4f4d60b3bd0f670b26dda9",
+              "entry_no": "JE-20261206-001",
+              "entry_date": "2026-12-06",
+              "period_id": "ref_period_202612",
+              "memo": "AR receipt ",
+              "source_type": "AR_RECEIPT",
+              "source_id": null,
+              "reverses_entry_id": null,
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-09T11:20:31.668569Z",
+              "prev_hash": "a2f2b26541be4b1bab6f9d2612614bb2c7ef0d3d5ea2b90ae2eb249516182089",
+              "entry_hash": "6cb7e9faa9921d6c532fba3246ed36bb0964bc3fede8bd331f9c435ead6bc996",
+              "lines": [
+                {
+                  "id": "20476abd034747809f80b7df1b078906",
+                  "line_no": 0,
+                  "account_id": "48818046fde44550804c620e4b2c4af3",
+                  "money_debit": "0.00",
+                  "money_credit": "895000.00",
+                  "currency": "LBP",
+                  "fx_rate": "89500.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "10.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "relieve AR"
+                },
+                {
+                  "id": "411b41083a7e4345ae544ef7f63ad895",
+                  "line_no": 1,
+                  "account_id": "675a30b6aec840a6b57349f998c8a364",
+                  "money_debit": "895000.00",
+                  "money_credit": "0.00",
+                  "currency": "LBP",
+                  "fx_rate": "89500.000000",
+                  "base_debit": "10.00",
+                  "base_credit": "0.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "receipt"
+                }
+              ]
+            },
+            {
+              "id": "e4f804a152d245d3858650728164f1b7",
+              "entry_no": "JE-20261205-005",
+              "entry_date": "2026-12-05",
+              "period_id": "ref_period_202612",
+              "memo": "AR receipt ",
+              "source_type": "AR_RECEIPT",
+              "source_id": null,
+              "reverses_entry_id": null,
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-09T11:20:31.608244Z",
+              "prev_hash": "85ba0ffcf64ec6657b51335e022ae2f094d1c1a55b2d02dc8d30bdd3b06ba433",
+              "entry_hash": "a2f2b26541be4b1bab6f9d2612614bb2c7ef0d3d5ea2b90ae2eb249516182089",
+              "lines": [
+                {
+                  "id": "07fdf495ced644b989a09f21dcab5039",
+                  "line_no": 0,
+                  "account_id": "48818046fde44550804c620e4b2c4af3",
+                  "money_debit": "0.00",
+                  "money_credit": "10.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "10.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "relieve AR"
+                },
+                {
+                  "id": "fa4d42c75ba6404cb82646b520944d5b",
+                  "line_no": 1,
+                  "account_id": "675a30b6aec840a6b57349f998c8a364",
+                  "money_debit": "895000.00",
+                  "money_credit": "0.00",
+                  "currency": "LBP",
+                  "fx_rate": "89500.000000",
+                  "base_debit": "10.00",
+                  "base_credit": "0.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "receipt"
+                }
+              ]
+            },
+            {
+              "id": "bd4c847407a549d5a9503380e73b1186",
+              "entry_no": "JE-20261205-004",
+              "entry_date": "2026-12-05",
+              "period_id": "ref_period_202612",
+              "memo": "AR receipt ",
+              "source_type": "AR_RECEIPT",
+              "source_id": null,
+              "reverses_entry_id": null,
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-09T11:20:31.566532Z",
+              "prev_hash": "cab752d0c0e71945b8e3ae3bea471d277e6b8a4a828e14d0e055ff38881cbfca",
+              "entry_hash": "85ba0ffcf64ec6657b51335e022ae2f094d1c1a55b2d02dc8d30bdd3b06ba433",
+              "lines": [
+                {
+                  "id": "ff529ad150fd4a938060eef90ed66ab3",
+                  "line_no": 0,
+                  "account_id": "48818046fde44550804c620e4b2c4af3",
+                  "money_debit": "0.00",
+                  "money_credit": "50.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "50.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "relieve AR"
+                },
+                {
+                  "id": "82feb82023274fe7888231553f46ed63",
+                  "line_no": 1,
+                  "account_id": "675a30b6aec840a6b57349f998c8a364",
+                  "money_debit": "4475000.00",
+                  "money_credit": "0.00",
+                  "currency": "LBP",
+                  "fx_rate": "89500.000000",
+                  "base_debit": "50.00",
+                  "base_credit": "0.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "receipt"
+                }
+              ]
+            },
+            {
+              "id": "14eceb83a1f94b2f9e1b0c3140f9164e",
+              "entry_no": "JE-20261205-003",
+              "entry_date": "2026-12-05",
+              "period_id": "ref_period_202612",
+              "memo": "AR receipt ",
+              "source_type": "AR_RECEIPT",
+              "source_id": null,
+              "reverses_entry_id": null,
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-09T11:20:31.408263Z",
+              "prev_hash": "04711388b27f5c4a5302398dfe5d4b66d66be9251e7d74dab7dea55a1267c2d2",
+              "entry_hash": "cab752d0c0e71945b8e3ae3bea471d277e6b8a4a828e14d0e055ff38881cbfca",
+              "lines": [
+                {
+                  "id": "c954ddb52fc2496f9750b324f0a3dff2",
+                  "line_no": 0,
+                  "account_id": "48818046fde44550804c620e4b2c4af3",
+                  "money_debit": "0.00",
+                  "money_credit": "8950000.00",
+                  "currency": "LBP",
+                  "fx_rate": "89500.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "100.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "relieve AR"
+                },
+                {
+                  "id": "1a3c7bb65d154af9861bff27bda14ac1",
+                  "line_no": 1,
+                  "account_id": "675a30b6aec840a6b57349f998c8a364",
+                  "money_debit": "8950000.00",
+                  "money_credit": "0.00",
+                  "currency": "LBP",
+                  "fx_rate": "92000.000000",
+                  "base_debit": "97.28",
+                  "base_credit": "0.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "receipt"
+                },
+                {
+                  "id": "d25e2b87ad444625aefb6b26a30c60da",
+                  "line_no": 2,
+                  "account_id": "06884e84022447eb9606281b871363bc",
+                  "money_debit": "2.72",
+                  "money_credit": "0.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "2.72",
+                  "base_credit": "0.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "realized FX loss"
+                }
+              ]
+            },
+            {
+              "id": "1aca68380543491ba9e5379e98d8d304",
+              "entry_no": "JE-20261205-002",
+              "entry_date": "2026-12-05",
+              "period_id": "ref_period_202612",
+              "memo": "AR receipt ",
+              "source_type": "AR_RECEIPT",
+              "source_id": null,
+              "reverses_entry_id": null,
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-09T11:20:31.345024Z",
+              "prev_hash": "17629a464da79633daf2bb609dde50db453f1f2e5a9fe20a6dbfda640ca40441",
+              "entry_hash": "04711388b27f5c4a5302398dfe5d4b66d66be9251e7d74dab7dea55a1267c2d2",
+              "lines": [
+                {
+                  "id": "d30deec7ba704076acb763da96e9eac7",
+                  "line_no": 0,
+                  "account_id": "48818046fde44550804c620e4b2c4af3",
+                  "money_debit": "0.00",
+                  "money_credit": "40.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "40.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "relieve AR"
+                },
+                {
+                  "id": "383c84cc789b472ca76fe1f17174ca61",
+                  "line_no": 1,
+                  "account_id": "48818046fde44550804c620e4b2c4af3",
+                  "money_debit": "0.00",
+                  "money_credit": "555.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "555.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "relieve AR"
+                },
+                {
+                  "id": "338932ec38004938998d0fa49998c2f0",
+                  "line_no": 2,
+                  "account_id": "48818046fde44550804c620e4b2c4af3",
+                  "money_debit": "0.00",
+                  "money_credit": "5.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "5.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "relieve AR"
+                },
+                {
+                  "id": "5dd6c2f8131243ffbe74da82a4e4d789",
+                  "line_no": 3,
+                  "account_id": "fae26bf536db4804a9dd80661a2cde63",
+                  "money_debit": "600.00",
+                  "money_credit": "0.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "600.00",
+                  "base_credit": "0.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "receipt"
+                }
+              ]
+            },
+            {
+              "id": "a40b2f047f064ed78cb55fb434c48d1d",
+              "entry_no": "JE-20261205-001",
+              "entry_date": "2026-12-05",
+              "period_id": "ref_period_202612",
+              "memo": "AR receipt FIFO",
+              "source_type": "AR_RECEIPT",
+              "source_id": null,
+              "reverses_entry_id": null,
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-09T11:20:31.261012Z",
+              "prev_hash": "bacf71f1e81060b289c6d6b0e57df7ce034dd26413fe291fdb835fff6e516419",
+              "entry_hash": "17629a464da79633daf2bb609dde50db453f1f2e5a9fe20a6dbfda640ca40441",
+              "lines": [
+                {
+                  "id": "16729b6a83c6404ebbdc2485f164882d",
+                  "line_no": 0,
+                  "account_id": "48818046fde44550804c620e4b2c4af3",
+                  "money_debit": "0.00",
+                  "money_credit": "300.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "300.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "relieve AR"
+                },
+                {
+                  "id": "01c8aa756b2b42edb0f984ab0d88e749",
+                  "line_no": 1,
+                  "account_id": "48818046fde44550804c620e4b2c4af3",
+                  "money_debit": "0.00",
+                  "money_credit": "100.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "100.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "relieve AR"
+                },
+                {
+                  "id": "4ca29c04d91d4ebd874bf8b8b6edfa41",
+                  "line_no": 2,
+                  "account_id": "fae26bf536db4804a9dd80661a2cde63",
+                  "money_debit": "400.00",
+                  "money_credit": "0.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "400.00",
+                  "base_credit": "0.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "receipt"
+                }
+              ]
+            },
+            {
+              "id": "670a4ad8c40f4041881d7c7b682607ba",
+              "entry_no": "JE-20261204-002",
+              "entry_date": "2026-12-04",
+              "period_id": "ref_period_202612",
+              "memo": "AR invoice ",
+              "source_type": "AR_INVOICE",
+              "source_id": null,
+              "reverses_entry_id": null,
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-09T11:20:31.173437Z",
+              "prev_hash": "90b6a789e888e8b95ef6ffe86b7035450809da067d8fee8960901d58cd78d301",
+              "entry_hash": "bacf71f1e81060b289c6d6b0e57df7ce034dd26413fe291fdb835fff6e516419",
+              "lines": [
+                {
+                  "id": "cb0cab7714914aacb6edbdb16dabeaf1",
+                  "line_no": 0,
+                  "account_id": "48818046fde44550804c620e4b2c4af3",
+                  "money_debit": "1790000.00",
+                  "money_credit": "0.00",
+                  "currency": "LBP",
+                  "fx_rate": "89500.000000",
+                  "base_debit": "20.00",
+                  "base_credit": "0.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "AR invoice"
+                },
+                {
+                  "id": "770d830ec2ce4a5f8f0e8169a1522c0c",
+                  "line_no": 1,
+                  "account_id": "3aa4c8c439b04851843376bfa059ca34",
+                  "money_debit": "0.00",
+                  "money_credit": "1790000.00",
+                  "currency": "LBP",
+                  "fx_rate": "89500.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "20.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "revenue"
+                }
+              ]
+            },
+            {
+              "id": "e4f1abf598b949388abd3557030cf276",
+              "entry_no": "JE-20261204-001",
+              "entry_date": "2026-12-04",
+              "period_id": "ref_period_202612",
+              "memo": "AR invoice Posted",
+              "source_type": "AR_INVOICE",
+              "source_id": null,
+              "reverses_entry_id": null,
+              "actor_user_id": "ref_admin_0000000000000000000001",
+              "occurred_at": "2026-12-09T11:20:31.098153Z",
+              "prev_hash": "GENESIS",
+              "entry_hash": "90b6a789e888e8b95ef6ffe86b7035450809da067d8fee8960901d58cd78d301",
+              "lines": [
+                {
+                  "id": "858f747af0554f508fdc21f9f81c7487",
+                  "line_no": 0,
+                  "account_id": "48818046fde44550804c620e4b2c4af3",
+                  "money_debit": "555.00",
+                  "money_credit": "0.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "555.00",
+                  "base_credit": "0.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "AR invoice"
+                },
+                {
+                  "id": "e1f3bfa649b64ef7bc440675864f5e4c",
+                  "line_no": 1,
+                  "account_id": "3aa4c8c439b04851843376bfa059ca34",
+                  "money_debit": "0.00",
+                  "money_credit": "500.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "500.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "revenue"
+                },
+                {
+                  "id": "d139bbf1506c4df694cbc5348fb7aa11",
+                  "line_no": 2,
+                  "account_id": "765709542f924eac8b7b8f0fca0715fa",
+                  "money_debit": "0.00",
+                  "money_credit": "55.00",
+                  "currency": "USD",
+                  "fx_rate": "1.000000",
+                  "base_debit": "0.00",
+                  "base_credit": "55.00",
+                  "metal_debit_grams": "0.000",
+                  "metal_credit_grams": "0.000",
+                  "karat": null,
+                  "memo": "VAT"
+                }
+              ]
+            }
+          ],
+          "total": 8,
+          "page": 1,
+          "page_size": 200
+        }
+      }
+    },
+    {
+      "name": "ar-verify",
+      "request": {
+        "name": "ar-verify",
+        "method": "GET",
+        "path": "/api/accounting/ar/verify"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "gl_ar_balance": "-595.00",
+          "subledger_balance": "257.00",
+          "matches": false
+        }
+      }
+    },
+    {
+      "name": "customer-bad-currency",
+      "request": {
+        "name": "customer-bad-currency",
+        "method": "POST",
+        "path": "/api/accounting/ar/customers",
+        "body": {
+          "name": "x",
+          "currency": "EUR"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "802c991ec594434ba37388a68469404c",
+          "name": "x",
+          "phone": null,
+          "email": null,
+          "currency": "EUR",
+          "credit_limit": null,
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "customer-negative-limit",
+      "request": {
+        "name": "customer-negative-limit",
+        "method": "POST",
+        "path": "/api/accounting/ar/customers",
+        "body": {
+          "name": "x",
+          "credit_limit": "-5"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "448c00580fca4b99b5fb244816ba85bc",
+          "name": "x",
+          "phone": null,
+          "email": null,
+          "currency": "USD",
+          "credit_limit": "-5",
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "invoice-zero-qty",
+      "request": {
+        "name": "invoice-zero-qty",
+        "method": "POST",
+        "path": "/api/accounting/ar/invoices",
+        "body": {
+          "customer_id": "ref_cust_c",
+          "invoice_date": "2026-12-07",
+          "lines": [
+            {
+              "unit_price": "10.00",
+              "quantity": 0
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "f409bb3787fb446188db122be9352dfd",
+          "invoice_no": "AR-20261207-001",
+          "total": "0.00",
+          "status": "OPEN"
+        }
+      }
+    },
+    {
+      "name": "receipt-into-revenue",
+      "request": {
+        "name": "receipt-into-revenue",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_a",
+          "receipt_date": "2026-12-07",
+          "amount": "1.00",
+          "payment_system_key": "SALES_REVENUE"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "e976114c09194c3d928c35b570385aeb",
+          "receipt_no": "RC-20261207-001",
+          "unapplied_amount": "0.00"
+        }
+      }
+    },
+    {
+      "name": "receipt-pick-over",
+      "request": {
+        "name": "receipt-pick-over",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_b",
+          "receipt_date": "2026-12-07",
+          "amount": "100.00",
+          "currency": "LBP",
+          "payment_system_key": "CASH_LBP",
+          "allocations": [
+            {
+              "invoice_id": "ref_inv_b_pick",
+              "amount": "2000000.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "847b1aae678a478f80c7c65036ea2eab",
+          "receipt_no": "RC-20261207-002",
+          "unapplied_amount": "-894900.00"
+        }
+      }
+    },
+    {
+      "name": "receipt-pick-other-customer",
+      "request": {
+        "name": "receipt-pick-other-customer",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_c",
+          "receipt_date": "2026-12-07",
+          "amount": "100.00",
+          "currency": "LBP",
+          "payment_system_key": "CASH_LBP",
+          "allocations": [
+            {
+              "invoice_id": "ref_inv_b_pick",
+              "amount": "100.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "8d8b548d20ab4986b822826f6147bce9",
+          "receipt_no": "RC-20261207-003",
+          "unapplied_amount": "100.00"
+        }
+      }
+    },
+    {
+      "name": "receipt-pick-negative",
+      "request": {
+        "name": "receipt-pick-negative",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_b",
+          "receipt_date": "2026-12-07",
+          "amount": "100.00",
+          "currency": "LBP",
+          "payment_system_key": "CASH_LBP",
+          "allocations": [
+            {
+              "invoice_id": "ref_inv_b_pick",
+              "amount": "-5.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "c39837685c734d27a1578981935ee7ee",
+          "receipt_no": "RC-20261207-004",
+          "unapplied_amount": "100.00"
+        }
+      }
+    },
+    {
+      "name": "receipt-pick-twice",
+      "request": {
+        "name": "receipt-pick-twice",
+        "method": "POST",
+        "path": "/api/accounting/ar/receipts",
+        "body": {
+          "customer_id": "ref_cust_b",
+          "receipt_date": "2026-12-07",
+          "amount": "200.00",
+          "currency": "LBP",
+          "payment_system_key": "CASH_LBP",
+          "allocations": [
+            {
+              "invoice_id": "ref_inv_b_pick",
+              "amount": "100.00"
+            },
+            {
+              "invoice_id": "ref_inv_b_pick",
+              "amount": "100.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "4ed8f6cc4b5b4629911cf10809a790fc",
+          "receipt_no": "RC-20261207-005",
+          "unapplied_amount": "195.00"
+        }
+      }
+    },
+    {
+      "name": "customers-list-end",
+      "request": {
+        "name": "customers-list-end",
+        "method": "GET",
+        "path": "/api/accounting/ar/customers"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_cust_a",
+              "name": "Contract Customer A",
+              "phone": "+961 70 100001",
+              "email": "a@example.com",
+              "currency": "USD",
+              "credit_limit": "1000.00",
+              "is_active": true,
+              "open_balance": "221.00"
+            },
+            {
+              "id": "ref_cust_b",
+              "name": "Contract Customer B",
+              "phone": null,
+              "email": null,
+              "currency": "LBP",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "40.00"
+            },
+            {
+              "id": "ref_cust_c",
+              "name": "Contract Customer C",
+              "phone": null,
+              "email": null,
+              "currency": "USD",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "-5.00"
+            },
+            {
+              "id": "6d1c41fbf9dc4e899a95022b28883345",
+              "name": "Contract Customer D",
+              "phone": "+961 70 100004",
+              "email": "d@example.com",
+              "currency": "USD",
+              "credit_limit": "500.00",
+              "is_active": true,
+              "open_balance": "0.00"
+            },
+            {
+              "id": "fd97e17df84d4fbf9c0863d688b2d59a",
+              "name": "Contract Customer E",
+              "phone": null,
+              "email": null,
+              "currency": "USD",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "0.00"
+            },
+            {
+              "id": "d1ed65bf8568489ea29dd7131dc0943e",
+              "name": "Contract Customer F",
+              "phone": null,
+              "email": null,
+              "currency": "LBP",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "0.00"
+            },
+            {
+              "id": "802c991ec594434ba37388a68469404c",
+              "name": "x",
+              "phone": null,
+              "email": null,
+              "currency": "EUR",
+              "credit_limit": null,
+              "is_active": true,
+              "open_balance": "0.00"
+            },
+            {
+              "id": "448c00580fca4b99b5fb244816ba85bc",
+              "name": "x",
+              "phone": null,
+              "email": null,
+              "currency": "USD",
+              "credit_limit": "-5.00",
+              "is_active": true,
+              "open_balance": "0.00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ar-verify-end",
+      "request": {
+        "name": "ar-verify-end",
+        "method": "GET",
+        "path": "/api/accounting/ar/verify"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "gl_ar_balance": "-606.00",
+          "subledger_balance": "256.00",
+          "matches": false
+        }
+      }
+    }
+  ]
+}

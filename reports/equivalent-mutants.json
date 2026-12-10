@@ -1,7 +1,7 @@
 [
   {
     "file": "src/app.ts",
-    "line": 56,
+    "line": 57,
     "mutator": "StringLiteral",
     "reason": "removeContentTypeParser('application/json') turned into removeContentTypeParser(''): no parser is registered under '', and Fastify's addContentTypeParser may replace the built-in JSON parser anyway (existingParser is false while the default is registered), so the next line installs the same single JSON parser either way."
   },
@@ -457,7 +457,7 @@
   },
   {
     "file": "src/app.ts",
-    "line": 96,
+    "line": 97,
     "mutator": "StringLiteral",
     "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
   },
@@ -505,25 +505,25 @@
   },
   {
     "file": "src/core/gl.ts",
-    "line": 58,
-    "mutator": "ObjectLiteral",
-    "reason": "the lock-only select ({id: …}) turned into select {}: the query exists only for its FOR UPDATE row lock; its columns are never read."
-  },
-  {
-    "file": "src/core/gl.ts",
     "line": 59,
     "mutator": "ObjectLiteral",
     "reason": "the lock-only select ({id: …}) turned into select {}: the query exists only for its FOR UPDATE row lock; its columns are never read."
   },
   {
     "file": "src/core/gl.ts",
-    "line": 74,
+    "line": 60,
+    "mutator": "ObjectLiteral",
+    "reason": "the lock-only select ({id: …}) turned into select {}: the query exists only for its FOR UPDATE row lock; its columns are never read."
+  },
+  {
+    "file": "src/core/gl.ts",
+    "line": 75,
     "mutator": "ObjectLiteral",
     "reason": "the select {id: …} of fiscalYearClosed turned into select {}: only whether a row exists is read, never a column."
   },
   {
     "file": "src/core/gl.ts",
-    "line": 151,
+    "line": 159,
     "mutator": "ObjectLiteral",
     "reason": "onConflictDoNothing({target: [year, period_no]}) turned into no target: DO NOTHING without a target skips on any unique conflict, and the only unique key a fresh row (random id) can hit is that one."
   },
@@ -613,13 +613,13 @@
   },
   {
     "file": "src/routes/accounting/schemas.ts",
-    "line": 104,
+    "line": 101,
     "mutator": "MethodExpression",
     "reason": "the .sort of the response lines dropped: posted lines come from RETURNING (insert order, chunk by chunk) or ORDER BY line_no, already in line_no order (pinned in gl.test.ts)."
   },
   {
     "file": "src/routes/accounting/schemas.ts",
-    "line": 105,
+    "line": 102,
     "mutator": "ArithmeticOperator",
     "reason": "the line_no comparator a - b turned into a + b: the lines already arrive in line_no order, so the sort never reorders."
   },
@@ -766,5 +766,47 @@
     "line": 9,
     "mutator": "StringLiteral",
     "reason": "the route path '' instead of '/': inside its prefix (prefixTrailingSlash: 'no-slash') both register the same URL."
+  },
+  {
+    "file": "src/core/ar.ts",
+    "line": 23,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'customer not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/core/ar.ts",
+    "line": 146,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'invoice not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/core/ar.ts",
+    "line": 174,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'invoice not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/core/ar.ts",
+    "line": 273,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'receipt not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/core/ar.ts",
+    "line": 81,
+    "mutator": "ConditionalExpression",
+    "reason": "`c.creditLimit !== null` forced true: assertCreditLimit returns at once for a null limit, so the only difference is one unneeded openBalances query; the answer is the same."
+  },
+  {
+    "file": "src/core/ar.ts",
+    "line": 122,
+    "mutator": "StringLiteral",
+    "reason": "the '1' last fallback of the invoice rate turned into '': it applies only when the settings row is missing, and the seed always creates it (lbp_exchange_rate is NOT NULL), so no request reaches it."
+  },
+  {
+    "file": "src/core/ar.ts",
+    "line": 224,
+    "mutator": "StringLiteral",
+    "reason": "the '1' last fallback of the receipt rate turned into '': it applies only when the settings row is missing, and the seed always creates it (lbp_exchange_rate is NOT NULL), so no request reaches it."
   }
 ]

@@ -2,7 +2,9 @@ import type { Tx } from '../db/client.js';
 import type { SystemKey } from './coa.js';
 import { beirutDate } from './daterange.js';
 import { SOURCE, findLiveEntry, findReversal, lockGlChain, postEntry, reverseEntry, systemAccountIds, type PostedEntry } from './gl.js';
+import { settlementLegs, type Leg, type SettleAllocation, type TenderKey } from './gl-fx.js';
 import { total, type GlLineIn } from './gl-lines.js';
+import { HttpError } from './http-errors.js';
 import type { Karat } from './karat.js';
 import { Dec, fixedHalfEven, roundHalfEven, type DecInput } from './money.js';
 import { getSettings } from './settings.js';
@@ -302,5 +304,112 @@ export function postSupplierPayment(tx: Tx, d: SupplierPaymentDoc, actorId: stri
     keys: PAYMENT_KEYS[d.unit],
     build: (ids) => supplierPaymentLines(d, ids),
     actorId,
+  });
+}
+
+// AR documents are dated by the user, so they post on their own date and open no period (a missing or closed one is
+// Phase 6's 422, as Python's). Flag, then plan (pure, its 422s), then the GL lock, then the accounts.
+type DocPosting = { sourceType: string; sourceId: string; entryDate: string; memo: string; actorId: string; plan: () => { keys: readonly string[]; build: (ids: Record<string, string>) => GlLineIn[] } };
+
+async function postOnDocumentDate(tx: Tx, p: DocPosting): Promise<PostedEntry | null> {
+  if (!(await autoPostEnabled(tx))) return null;
+  const { keys, build } = p.plan();
+  await lockGlChain(tx);
+  const lines = build(await systemAccountIds(tx, [...new Set(keys)]));
+  return postEntry(tx, { entryDate: p.entryDate, memo: p.memo, sourceType: p.sourceType, sourceId: p.sourceId, lines, actorId: p.actorId });
+}
+
+export type ArInvoiceDoc = {
+  id: string;
+  invoiceDate: string;
+  memo: string;
+  currency: string;
+  fxRate: string;
+  subtotal: string;
+  vatAmount: string;
+  total: string;
+  baseSubtotal: string;
+  baseVat: string;
+  baseTotal: string;
+};
+
+/** Python's order, every line in the invoice's currency and rate; VAT only when there is some. */
+export function arInvoiceLines(d: ArInvoiceDoc, ids: Record<'AR' | 'SALES_REVENUE' | 'VAT_PAYABLE', string>): GlLineIn[] {
+  const { currency, fxRate } = d;
+  return [
+    { accountId: ids.AR, baseDebit: d.baseTotal, moneyDebit: d.total, currency, fxRate, memo: 'AR invoice' },
+    { accountId: ids.SALES_REVENUE, baseCredit: d.baseSubtotal, moneyCredit: d.subtotal, currency, fxRate, memo: 'revenue' },
+    ...(positive(d.vatAmount) ? [{ accountId: ids.VAT_PAYABLE, baseCredit: d.baseVat, moneyCredit: d.vatAmount, currency, fxRate, memo: 'VAT' }] : []),
+  ];
+}
+
+export function postArInvoice(tx: Tx, d: ArInvoiceDoc, actorId: string): Promise<PostedEntry | null> {
+  const keys = ['AR', 'SALES_REVENUE', 'VAT_PAYABLE'] as const;
+  return postOnDocumentDate(tx, {
+    sourceType: SOURCE.AR_INVOICE,
+    sourceId: d.id,
+    entryDate: d.invoiceDate,
+    memo: `AR invoice ${d.memo}`,
+    actorId,
+    plan: () => ({ keys, build: (ids) => arInvoiceLines(d, ids as Ids<(typeof keys)[number]>) }),
+  });
+}
+
+/** The largest value a numeric(18,2) column holds. */
+export const COLUMN_MAX = '9999999999999999.99';
+
+export type ArReceiptDoc = {
+  id: string;
+  receiptDate: string;
+  memo: string;
+  currency: string;
+  /** The tender's rate (the receipt's fx_rate). */
+  fxRate: string;
+  cashKey: TenderKey;
+  tenderCurrency: string;
+  applied: readonly SettleAllocation[];
+  unapplied: string;
+};
+
+/** Money left over after the allocations is an AR credit too (Python's overpayment rule): at 1 for USD, else the receipt's rate. */
+export function arReceiptLegs(d: ArReceiptDoc): Leg[] {
+  const rest: SettleAllocation[] = positive(d.unapplied) ? [{ currency: d.currency, fxRate: d.currency === 'USD' ? '1' : d.fxRate, amount: d.unapplied }] : [];
+  const legs = settlementLegs({
+    kind: 'receipt',
+    recordedCurrency: d.currency,
+    allocations: [...d.applied, ...rest],
+    controlKey: 'AR',
+    cashKey: d.cashKey,
+    tenderCurrency: d.tenderCurrency,
+    tenderFxRate: d.fxRate,
+  });
+  for (const l of legs) {
+    const over = [l.money, l.base].find((v) => new Dec(v).gt(COLUMN_MAX));
+    if (over) throw new HttpError(422, `Receipt is too large: ${l.key === d.cashKey ? 'cash' : l.key} ${over} is above ${COLUMN_MAX}.`);
+  }
+  return legs;
+}
+
+export function arReceiptLines(legs: readonly Leg[], ids: Record<string, string>): GlLineIn[] {
+  return legs.map((l) => ({
+    accountId: ids[l.key]!,
+    ...(l.debit ? { baseDebit: l.base, moneyDebit: l.money } : { baseCredit: l.base, moneyCredit: l.money }),
+    currency: l.currency,
+    fxRate: l.fxRate,
+    memo: l.memo,
+  }));
+}
+
+export function postArReceipt(tx: Tx, d: ArReceiptDoc, actorId: string): Promise<PostedEntry | null> {
+  return postOnDocumentDate(tx, {
+    sourceType: SOURCE.AR_RECEIPT,
+    sourceId: d.id,
+    entryDate: d.receiptDate,
+    memo: `AR receipt ${d.memo}`,
+    actorId,
+    plan: () => {
+      const legs = arReceiptLegs(d);
+      return { keys: legs.map((l) => l.key), build: (ids) => arReceiptLines(legs, ids) };
+    },
   });
 }

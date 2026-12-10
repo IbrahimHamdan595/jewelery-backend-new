@@ -169,6 +169,8 @@ export async function roleCookie(app: FastifyInstance, db: Db, role: Role): Prom
 /** The Cookie header of a fresh cashier session. */
 export const cashierCookie = (app: FastifyInstance, db: Db): Promise<string> => roleCookie(app, db, 'CASHIER');
 
+const keyColumn = (table: string): string => (table === 'gl_entry_sequence' ? 'day_key' : 'id');
+
 /**
  * Holds `FOR UPDATE` on one row from its own connection until `release`. `before` runs on that connection ahead of
  * COMMIT (a test's own UPDATE). `table` comes from the test's own code, never from input.
@@ -176,7 +178,7 @@ export const cashierCookie = (app: FastifyInstance, db: Db): Promise<string> => 
  */
 export async function holdRowLock(
   url: string,
-  table: 'gold_lots' | 'coin_types' | 'ounce_types' | 'products' | 'stock_takes' | 'inventory_ledger_chain_head' | 'gl_journal_chain_head' | 'users' | 'walkin_buybacks',
+  table: 'gold_lots' | 'coin_types' | 'ounce_types' | 'products' | 'stock_takes' | 'inventory_ledger_chain_head' | 'gl_journal_chain_head' | 'users' | 'walkin_buybacks' | 'customers' | 'ar_invoices' | 'gl_entry_sequence',
   id: string,
   before?: (c: pg.Client) => Promise<void>,
 ): Promise<{ release(): Promise<void> }> {
@@ -184,7 +186,7 @@ export async function holdRowLock(
   await c.connect();
   try {
     await c.query('BEGIN');
-    await c.query(`SELECT 1 FROM ${table} WHERE id = $1 FOR UPDATE`, [id]);
+    await c.query(`SELECT 1 FROM ${table} WHERE ${keyColumn(table)} = $1 FOR UPDATE`, [id]);
   } catch (e) {
     await c.end();
     throw e;
@@ -209,8 +211,8 @@ export async function heldNoKeyUpdate(url: string, table: Parameters<typeof hold
   const c = new pg.Client({ connectionString: url });
   await c.connect();
   try {
-    await expect(c.query(`SELECT 1 FROM ${table} WHERE id = $1 FOR UPDATE NOWAIT`, [id])).rejects.toMatchObject({ code: '55P03' });
-    expect((await c.query(`SELECT 1 FROM ${table} WHERE id = $1 FOR KEY SHARE NOWAIT`, [id])).rowCount).toBe(1);
+    await expect(c.query(`SELECT 1 FROM ${table} WHERE ${keyColumn(table)} = $1 FOR UPDATE NOWAIT`, [id])).rejects.toMatchObject({ code: '55P03' });
+    expect((await c.query(`SELECT 1 FROM ${table} WHERE ${keyColumn(table)} = $1 FOR KEY SHARE NOWAIT`, [id])).rowCount).toBe(1);
   } finally {
     await c.end();
   }

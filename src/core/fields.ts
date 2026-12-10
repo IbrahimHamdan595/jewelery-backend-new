@@ -232,3 +232,13 @@ export const dateField: z.ZodType<string> = z.unknown().transform((input, ctx) =
   ctx.issues.push({ code: 'custom', input, message: got.msg, params: pydanticParams(got.type, got.ctx) });
   return z.NEVER;
 });
+
+/** Pydantic's min_length=1 on a list: `z.array(x).superRefine(nonEmpty)`. */
+export const nonEmpty = (items: readonly unknown[], ctx: z.RefinementCtx): void => {
+  if (items.length >= 1) return;
+  ctx.addIssue({
+    code: 'custom',
+    message: 'List should have at least 1 item after validation, not 0',
+    params: pydanticParams('too_short', { field_type: 'List', min_length: 1, actual_length: 0 }),
+  });
+};
