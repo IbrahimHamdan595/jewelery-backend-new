@@ -858,6 +858,12 @@
     "reason": "app.post('/') turned into app.post(''): under the plugin prefix with prefixTrailingSlash 'no-slash' both register exactly the prefix path (/api/orders)."
   },
   {
+    "file": "src/routes/orders/routes.ts",
+    "line": 46,
+    "mutator": "StringLiteral",
+    "reason": "app.get('/') turned into app.get(''): under the plugin prefix with prefixTrailingSlash 'no-slash' both register exactly the prefix path (/api/orders). (Locally this mutant Timed out, which Stryker counts as a kill; CI's run showed it Survived.)"
+  },
+  {
     "file": "src/routes/ar/schemas.ts",
     "line": 57,
     "mutator": "StringLiteral",
