@@ -1,21 +1,22 @@
 import { eq, getTableColumns, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../db/client.js';
-import { coinTypes, ounceTypes, products, users, walkinBuybacks } from '../db/schema.js';
+import { coinTypes, ounceTypes, products, supplierPurchaseItems, supplierPurchases, suppliers, users, walkinBuybacks } from '../db/schema.js';
 import type { BuybackRow } from './buybacks.js';
 import { pydanticJson } from './datetime-out.js';
 import { KARAT_LABEL } from './karat.js';
-import { Dec, money } from './money.js';
+import { Dec, money, toScale } from './money.js';
 import type { LoadedOrder } from './orders.js';
 import type { SettingsRow } from './settings.js';
+import type { PurchaseRow } from './supplier-purchases.js';
 
-/** ReceiptOut (BUYBACK), in Python's key order. */
+/** ReceiptOut (BUYBACK or SUPPLIER_PURCHASE), in Python's key order. */
 export type ReceiptOut = {
-  type: 'BUYBACK';
+  type: 'BUYBACK' | 'SUPPLIER_PURCHASE';
   reference: string;
   issued_at: string | null;
   store: ReturnType<typeof storeHeader>;
   cashier_name: string | null;
-  party: { role: 'seller'; name: string; phone: string };
+  party: { role: 'seller' | 'supplier'; name: string; phone: string | null };
   lines: {
     description: string;
     description_ar: null;
@@ -37,7 +38,7 @@ export type ReceiptOut = {
     total_lbp: null;
     lbp_exchange_rate: null;
   };
-  payment_method: null;
+  payment_method: string | null;
   notes: string | null;
 };
 
@@ -71,7 +72,7 @@ export async function buybackReceiptRow(q: DbOrTx, id: string): Promise<BuybackR
 }
 
 /** Python's `kind.replace('_', ' ').title()`; the kinds are upper-case words. */
-const kindTitle = (kind: string): string =>
+export const kindTitle = (kind: string): string =>
   kind
     .replaceAll('_', ' ')
     .split(' ')
@@ -181,5 +182,68 @@ export function saleReceipt(o: LoadedOrder, s: SettingsRow): SaleReceiptOut {
     payment_method: o.paymentMethod,
     notes: null,
     status: o.status,
+  };
+}
+
+type ItemRow = typeof supplierPurchaseItems.$inferSelect;
+export type SupplierReceiptRow = {
+  purchase: PurchaseRow;
+  supplierName: string;
+  cashierName: string | null;
+  items: (ItemRow & { description: string | null })[];
+};
+
+/** The purchase with its supplier's and creator's names, then its items left-joined to their names: two statements. */
+export async function supplierReceiptRow(q: DbOrTx, id: string): Promise<SupplierReceiptRow | undefined> {
+  const [head] = await q
+    .select({ purchase: supplierPurchases, supplierName: suppliers.name, cashierName: users.name })
+    .from(supplierPurchases)
+    .innerJoin(suppliers, eq(suppliers.id, supplierPurchases.supplierId))
+    .leftJoin(users, eq(users.id, supplierPurchases.createdByUserId))
+    .where(eq(supplierPurchases.id, id));
+  if (!head) return undefined;
+  const items = await q
+    .select({
+      ...getTableColumns(supplierPurchaseItems),
+      description: sql<string | null>`coalesce(${coinTypes.nameEn}, ${ounceTypes.nameEn}, ${products.nameEn})`,
+    })
+    .from(supplierPurchaseItems)
+    .leftJoin(coinTypes, eq(coinTypes.id, supplierPurchaseItems.coinTypeId))
+    .leftJoin(ounceTypes, eq(ounceTypes.id, supplierPurchaseItems.ounceTypeId))
+    .leftJoin(products, eq(products.id, supplierPurchaseItems.productId))
+    .where(eq(supplierPurchaseItems.purchaseId, id))
+    // shortcut: ctid order; rolled-back purchases plus VACUUM can reorder items; add a line_no column if the order must hold
+    .orderBy(sql`${supplierPurchaseItems}.ctid`);
+  return { ...head, items };
+}
+
+/** Python's build_supplier_receipt: a line is unit cost × quantity (1 when none); subtotal = total_usd = their sum, '0' with no items. */
+export function supplierReceipt(r: SupplierReceiptRow, s: SettingsRow): ReceiptOut {
+  const lines = r.items.map((i) => ({
+    description: i.description || kindTitle(i.itemKind),
+    description_ar: null,
+    code: null,
+    karat: i.karat === null ? null : KARAT_LABEL[i.karat],
+    weight_grams: i.weightGrams,
+    quantity: String(i.quantity ?? 1),
+    unit_price: i.unitCostUsd,
+    stone_value: null,
+    line_total: toScale(new Dec(i.unitCostUsd).times(i.quantity ?? 1), 2),
+  }));
+  const subtotal = lines.length === 0 ? '0' : toScale(lines.reduce((a, l) => a.plus(l.line_total), new Dec(0)), 2);
+  return {
+    type: 'SUPPLIER_PURCHASE',
+    reference: r.purchase.id,
+    issued_at: r.purchase.occurredAt === null ? null : pydanticJson(r.purchase.occurredAt),
+    store: storeHeader(s),
+    cashier_name: r.cashierName,
+    party: { role: 'supplier', name: r.supplierName, phone: null },
+    lines,
+    totals: {
+      subtotal, discount_percent: null, discount_amount: null, vat_percent: null, vat_amount: null,
+      total_usd: subtotal, total_lbp: null, lbp_exchange_rate: null,
+    },
+    payment_method: r.purchase.paymentMode,
+    notes: r.purchase.notes,
   };
 }

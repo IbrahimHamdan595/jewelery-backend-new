@@ -584,6 +584,7 @@ export const supplierPurchaseItems = pgTable("supplier_purchase_items", {
 	unitCostUsd: numeric("unit_cost_usd", { precision: 12, scale:  2 }).default('0').notNull(),
 	notes: varchar(),
 }, (table) => [
+	index("ix_supplier_purchase_items_purchase_id").using("btree", table.purchaseId.asc().nullsLast().op("text_ops")),
 	foreignKey({
 			columns: [table.purchaseId],
 			foreignColumns: [supplierPurchases.id],
@@ -1082,6 +1083,7 @@ export const supplierBalances = pgTable("supplier_balances", {
 			name: "supplier_balances_supplier_id_fkey"
 		}),
 	primaryKey({ columns: [table.supplierId, table.unit, table.karat], name: "supplier_balances_pkey"}),
+	check("supplier_balances_karat_check", sql`(${table.unit} = 'CASH' AND ${table.karat} = '') OR (${table.unit} = 'GOLD' AND ${table.karat} IN ('K18', 'K21', 'K22', 'K24'))`),
 ]);
 
 export const goldPollerState = pgTable("gold_poller_state", {

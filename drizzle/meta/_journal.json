@@ -85,6 +85,13 @@
       "when": 1796812116537,
       "tag": "0011_order_lines_and_invoice_order_index",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796826617877,
+      "tag": "0012_supplier_balance_karat",
+      "breakpoints": true
     }
   ]
 }

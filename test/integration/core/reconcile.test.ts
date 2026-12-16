@@ -216,15 +216,19 @@ describe('supplierDrifts', () => {
     ]);
   });
 
-  it('a GOLD payment with no karat lands on key \'\' and drifts by -amount', async () => {
+  it('a GOLD payment with no karat lands on key \'\' and drifts by -amount; a GOLD balance on \'\' is refused', async () => {
     const s = await addSupplier(db);
     await addSupplierPayment(db, { supplierId: s.id, unit: 'GOLD', karat: null, amount: '2.000' });
     expect(await supplierDrifts(db)).toEqual([
       { supplier_id: s.id, unit: 'GOLD', karat: null, stored: '0.000', computed: '-2.000', drift: '2.000', supplier_name: s.name },
     ]);
-    // the balance row of that key ('') matches it, so the key must be '' and not NULL
-    await addSupplierBalance(db, { supplierId: s.id, unit: 'GOLD', karat: '', balance: '-2.000' });
-    expect(await supplierDrifts(db)).toEqual([]);
+    // a GOLD balance on key '' is refused: every Node writer parses the karat (carry f)
+    await expect(addSupplierBalance(db, { supplierId: s.id, unit: 'GOLD', karat: '', balance: '-2.000' })).rejects.toMatchObject({
+      cause: { code: '23514', constraint: 'supplier_balances_karat_check' },
+    });
+    await expect(addSupplierBalance(db, { supplierId: s.id, unit: 'CASH', karat: 'K21', balance: '1.000' })).rejects.toMatchObject({
+      cause: { code: '23514', constraint: 'supplier_balances_karat_check' },
+    });
   });
 
   it('a gram figure keeps its three places', async () => {

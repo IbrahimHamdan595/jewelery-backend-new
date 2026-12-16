@@ -1,0 +1,2 @@
+CREATE INDEX "ix_supplier_purchase_items_purchase_id" ON "supplier_purchase_items" USING btree ("purchase_id" text_ops);--> statement-breakpoint
+ALTER TABLE "supplier_balances" ADD CONSTRAINT "supplier_balances_karat_check" CHECK (("supplier_balances"."unit" = 'CASH' AND "supplier_balances"."karat" = '') OR ("supplier_balances"."unit" = 'GOLD' AND "supplier_balances"."karat" IN ('K18', 'K21', 'K22', 'K24')));

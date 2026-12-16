@@ -1,7 +1,7 @@
 [
   {
     "file": "src/app.ts",
-    "line": 58,
+    "line": 60,
     "mutator": "StringLiteral",
     "reason": "removeContentTypeParser('application/json') turned into removeContentTypeParser(''): no parser is registered under '', and Fastify's addContentTypeParser may replace the built-in JSON parser anyway (existingParser is false while the default is registered), so the next line installs the same single JSON parser either way."
   },
@@ -349,7 +349,7 @@
   },
   {
     "file": "src/core/lots.ts",
-    "line": 35,
+    "line": 38,
     "mutator": "StringLiteral",
     "reason": "the message of the 'not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
   },
@@ -457,7 +457,7 @@
   },
   {
     "file": "src/app.ts",
-    "line": 98,
+    "line": 100,
     "mutator": "StringLiteral",
     "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
   },
@@ -868,5 +868,89 @@
     "line": 57,
     "mutator": "StringLiteral",
     "reason": "the '' default of the statement's format, or the 'en' default of its lang, turned into other text: the route only compares format with 'pdf' (any other value answers JSON, as '' does) and does not read lang until Phase 14's PDF, so the answer is the same."
+  },
+  {
+    "file": "src/core/lots.ts",
+    "line": 68,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'consumption not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/core/supplier-payments.ts",
+    "line": 70,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'payment not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/core/supplier-purchases.ts",
+    "line": 199,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'purchase not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/routes/suppliers/routes.ts",
+    "line": 154,
+    "mutator": "StringLiteral",
+    "reason": "the detail of the 'Supplier insert returned no row' 500 after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/routes/suppliers/routes.ts",
+    "line": 139,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'settings row missing' (Python's 500) guard on the supplier receipt: it throws a plain Error that Fastify answers 500 with its generic body, so the text is never visible and no test can see it (the 500 itself is tested)."
+  },
+  {
+    "file": "src/core/ap.ts",
+    "line": 44,
+    "mutator": "ConditionalExpression",
+    "reason": "goldOwed's supplier filter dropped (`supplierId === undefined` forced true): the query then returns every supplier's rows, grouped per supplier, and the statement reads only `.get(supplierId)` of the map, so the answer is the same; the filter only saves reading other suppliers."
+  },
+  {
+    "file": "src/core/ap.ts",
+    "line": 44,
+    "mutator": "StringLiteral",
+    "reason": "goldOwed's supplier filter fragment emptied (sql`` for ` AND col = id`): the same as the filter dropped, every supplier's rows grouped per supplier, and the statement reads only `.get(supplierId)`; the answer is the same."
+  },
+  {
+    "file": "src/routes/suppliers/routes.ts",
+    "line": 94,
+    "mutator": "StringLiteral",
+    "reason": "app.get('/') turned into app.get(''): under the plugin prefix with prefixTrailingSlash 'no-slash' both register exactly the prefix path (/api/suppliers)."
+  },
+  {
+    "file": "src/routes/suppliers/routes.ts",
+    "line": 144,
+    "mutator": "StringLiteral",
+    "reason": "app.post('/') turned into app.post(''): under the plugin prefix with prefixTrailingSlash 'no-slash' both register exactly the prefix path (/api/suppliers)."
+  },
+  {
+    "file": "src/routes/suppliers/routes.ts",
+    "line": 189,
+    "mutator": "StringLiteral",
+    "reason": "app.get('/') turned into app.get(''): under the plugin prefix with prefixTrailingSlash 'no-slash' both register exactly the prefix path (/api/accounts-payable)."
+  },
+  {
+    "file": "src/routes/suppliers/routes.ts",
+    "line": 49,
+    "mutator": "ArrayDeclaration",
+    "reason": "the unchanged branch `: [row]` turned into `: []`: `updated` is then undefined and the function returns `updated ?? row`, the same row."
+  },
+  {
+    "file": "src/routes/suppliers/routes.ts",
+    "line": 97,
+    "mutator": "ConditionalExpression",
+    "reason": "the empty-search guard forced false: an empty search then filters on name ILIKE '%%', which every supplier matches (name is NOT NULL), so the list and its total are the same."
+  },
+  {
+    "file": "src/routes/suppliers/routes.ts",
+    "line": 97,
+    "mutator": "StringLiteral",
+    "reason": "the empty-search guard compared with 'Stryker was here!' instead of '': an empty search then filters on name ILIKE '%%', which every supplier matches (name is NOT NULL); the same list and total."
+  },
+  {
+    "file": "src/core/supplier-purchases.ts",
+    "line": 175,
+    "mutator": "ArrayDeclaration",
+    "reason": "the purchase's `products: []` lock list turned into ['Stryker was here']: a purchase locks no existing product, so the extra SELECT ... FOR NO KEY UPDATE finds no row, and the products map it returns is never read."
   }
 ]

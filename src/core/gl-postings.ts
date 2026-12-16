@@ -46,6 +46,16 @@ export type BuybackDoc = { id: string; occurredAt: string; karat: Karat | null; 
 export type MeltDoc = { id: string; occurredAt: string; fromKarat: Karat; fromGrams: string; toKarat: Karat; toGrams: string; costUsd: string };
 export type AdjustmentDoc = { id: string; occurredAt: string; karat: Karat | null; grams: string | null; costUsd: string };
 export type SupplierPaymentDoc = { id: string; paidAt: string; unit: 'CASH' | 'GOLD'; karat: Karat | null; amount: string };
+/** Built by createPurchase (Phase 11 Task 3): cash at 2 places, grams at 3; one item per purchase line, cost = unit cost × (quantity ?? 1). */
+export type SupplierPurchaseDoc = {
+  id: string;
+  occurredAt: string;
+  totalCashDue: string;
+  cashPaid: string;
+  gramsDue: Partial<Record<Karat, string>>;
+  gramsPaid: Partial<Record<Karat, string>>;
+  items: { karat: Karat; grams: string; cost: string; stone: string }[];
+};
 
 type Ids<K extends SystemKey> = Record<K, string>;
 
@@ -199,6 +209,99 @@ export function supplierPaymentLines(d: SupplierPaymentDoc, ids: Ids<PaymentKey>
   }
   return [dualDr(ids.METAL_AP, '0', d.amount, d.karat, 'pay metal AP'), dualCr(ids.METAL_INVENTORY, '0', d.amount, d.karat, 'metal out')];
 }
+
+const PURCHASE_KEYS = ['METAL_INVENTORY', 'METAL_AP', 'PRODUCT_INVENTORY', 'AP', 'CASH', 'STONE_INVENTORY', 'METAL_CLEARING'] as const;
+type PurchaseKey = (typeof PURCHASE_KEYS)[number];
+const q3 = (x: DecInput): string => fixedHalfEven(x, 3);
+
+type KaratSum = Map<Karat, Dec>;
+const addTo = (m: KaratSum, k: Karat, x: DecInput): void => void m.set(k, (m.get(k) ?? new Dec(0)).plus(x));
+
+/**
+ * G2: `value` spread over the karats, each in proportion to its weight (cost net of stone, or grams when every cost is 0).
+ * Cumulative slices, as costSlice: the shares add up to `value` and none is negative.
+ */
+function spread(value: Dec, weights: KaratSum): Map<Karat, string> {
+  const sum = total([...weights.values()]);
+  const out = new Map<Karat, string>();
+  let before = new Dec(0);
+  let paidOut = new Dec(0);
+  for (const [k, w] of weights) {
+    before = before.plus(w);
+    const upTo = roundHalfEven(sum.isZero() ? '0' : value.times(before).div(sum), 2);
+    out.set(k, upTo.minus(paidOut).toFixed(2));
+    paidOut = upTo;
+  }
+  return out;
+}
+
+function purchaseGoods(d: SupplierPurchaseDoc): { grams: KaratSum; weights: KaratSum; stone: Dec } {
+  const grams: KaratSum = new Map();
+  const weights: KaratSum = new Map();
+  for (const it of d.items) {
+    addTo(grams, it.karat, it.grams);
+    addTo(weights, it.karat, new Dec(it.cost).minus(it.stone));
+  }
+  const stone = total(d.items.map((it) => it.stone));
+  return { grams, weights, stone };
+}
+
+function purchaseCashLines(d: SupplierPurchaseDoc, ids: Ids<PurchaseKey>, shares: Map<Karat, string>, stone: Dec): GlLineIn[] {
+  const due = new Dec(d.totalCashDue);
+  const owed = due.minus(d.cashPaid);
+  return [
+    ...(shares.size === 0 ? [moneyDr(ids.PRODUCT_INVENTORY, q2(due.minus(stone)), 'product purchase')] : []),
+    ...(stone.gt(0) ? [moneyDr(ids.STONE_INVENTORY, q2(stone), 'stone inventory in')] : []),
+    ...(owed.gt(0) ? [moneyCr(ids.AP, q2(owed), 'AP (net owed)')] : []),
+    ...(positive(d.cashPaid) ? [moneyCr(ids.CASH, q2(d.cashPaid), 'paid at creation')] : []),
+  ];
+}
+
+/** The gold owed per karat, in key order: the unpaid grams to METAL_AP, the grams paid now out of METAL_INVENTORY (cost-neutral). */
+function purchaseGoldLines(d: SupplierPurchaseDoc, ids: Ids<PurchaseKey>): GlLineIn[] {
+  return (Object.entries(d.gramsDue) as [Karat, string][]).flatMap(([k, due]) => {
+    const paid = d.gramsPaid[k] ?? '0';
+    const net = new Dec(due).minus(paid);
+    return [
+      ...(net.gt(0) ? [dualCr(ids.METAL_AP, '0', q3(net), k, 'metal AP (net owed)')] : []),
+      ...(positive(paid) ? [dualCr(ids.METAL_INVENTORY, '0', q3(paid), k, 'metal out (paid at creation)')] : []),
+    ];
+  });
+}
+
+/** Per karat the goods' grams less the grams due; the difference crosses through METAL_CLEARING, as the buyback does. */
+function purchaseClearing(d: SupplierPurchaseDoc, ids: Ids<PurchaseKey>, goods: KaratSum): GlLineIn[] {
+  const net: KaratSum = new Map(goods);
+  for (const [k, due] of Object.entries(d.gramsDue) as [Karat, string][]) addTo(net, k, new Dec(due).neg());
+  return [...net].flatMap(([k, n]) => {
+    if (n.isZero()) return [];
+    const g = q3(n.abs());
+    return [n.gt(0) ? dualCr(ids.METAL_CLEARING, '0', g, k, 'metal clearing') : dualDr(ids.METAL_CLEARING, '0', g, k, 'metal clearing')];
+  });
+}
+
+/**
+ * G2 (owner's rule): the goods enter METAL_INVENTORY with their karat and grams, carrying the cash price less the stone;
+ * unpaid gold goes to METAL_AP by weight, and METAL_CLEARING balances the weights per karat. Cash with no items keeps Python's PRODUCT_INVENTORY line.
+ * A stone above the cash due throws (R1: Task 3 refuses it first; Python clamped it to 0).
+ */
+export function supplierPurchaseLines(d: SupplierPurchaseDoc, ids: Ids<PurchaseKey>): GlLineIn[] {
+  const { grams, weights, stone } = purchaseGoods(d);
+  const cash = positive(d.totalCashDue);
+  if (stone.gt(d.totalCashDue)) throw new RangeError(`stone ${q2(stone)} is above the cash due ${q2(d.totalCashDue)}`);
+  const allZero = total([...weights.values()]).isZero();
+  const value = cash ? new Dec(d.totalCashDue).minus(stone) : new Dec(0);
+  const shares = spread(value, allZero ? grams : weights);
+  const goods = [...grams].map(([k, g]) => dualDr(ids.METAL_INVENTORY, shares.get(k)!, q3(g), k, 'goods in'));
+  return [...goods, ...(cash ? purchaseCashLines(d, ids, shares, stone) : []), ...purchaseGoldLines(d, ids), ...purchaseClearing(d, ids, grams)];
+}
+
+const IDENTITY = Object.fromEntries(PURCHASE_KEYS.map((k) => [k, k])) as Ids<PurchaseKey>;
+/** Only the keys the lines use, in Python's resolve order (R21), so the first missing one names the 422. */
+const purchaseKeys = (d: SupplierPurchaseDoc): PurchaseKey[] => {
+  const used = new Set(supplierPurchaseLines(d, IDENTITY).map((l) => l.accountId));
+  return PURCHASE_KEYS.filter((k) => used.has(k));
+};
 
 type AutoPost<K extends SystemKey> = {
   sourceType: string;
@@ -411,5 +514,20 @@ export function postArReceipt(tx: Tx, d: ArReceiptDoc, actorId: string): Promise
       const legs = arReceiptLegs(d);
       return { keys: legs.map((l) => l.key), build: (ids) => arReceiptLines(legs, ids) };
     },
+  });
+}
+
+/** Nothing is posted when there are no lines. The lines are built once to name the keys and once to post (a pure function). */
+export function postSupplierPurchase(tx: Tx, d: SupplierPurchaseDoc, actorId: string): Promise<PostedEntry | null> {
+  const keys = purchaseKeys(d);
+  if (keys.length === 0) return Promise.resolve(null);
+  return autoPost(tx, {
+    sourceType: SOURCE.SUPPLIER_PURCHASE,
+    sourceId: d.id,
+    at: d.occurredAt,
+    memo: 'Supplier purchase',
+    keys,
+    build: (ids) => supplierPurchaseLines(d, ids),
+    actorId,
   });
 }

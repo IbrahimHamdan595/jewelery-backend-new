@@ -1,0 +1,412 @@
+{
+  "recordedAt": "2026-12-09T12:56:04.234543+00:00",
+  "aging": {
+    "2026-06-30": {
+      "as_of": "2026-06-30",
+      "cash_buckets": {
+        "0_30": "352.00",
+        "31_60": "515.00",
+        "61_90": "420.50",
+        "90_plus": "2005.00"
+      },
+      "cash_total": "3292.50",
+      "metal_owed_by_karat": {
+        "K21": "42.845",
+        "K24": "1.251",
+        "K22": "3.000",
+        "K18": "-0.500"
+      },
+      "by_supplier": {
+        "S01": {
+          "name": "Bullion",
+          "cash_buckets": {
+            "0_30": "150.00",
+            "31_60": "300.00",
+            "61_90": "400.50",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {
+            "K21": "30.500",
+            "K24": "0.250"
+          }
+        },
+        "S02": {
+          "name": "Sidon",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "2000.00"
+          },
+          "metal_by_karat": {
+            "K21": "12.345",
+            "K22": "3.000"
+          }
+        },
+        "S03": {
+          "name": "Idle",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S04": {
+          "name": "Settled",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S05": {
+          "name": "Overpaid",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S06": {
+          "name": "Edges",
+          "cash_buckets": {
+            "0_30": "10.00",
+            "31_60": "20.00",
+            "61_90": "20.00",
+            "90_plus": "5.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S07": {
+          "name": "Same day",
+          "cash_buckets": {
+            "0_30": "2.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S08": {
+          "name": "Metal only",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {
+            "K18": "-0.500",
+            "K24": "1.001"
+          }
+        },
+        "S09": {
+          "name": "Owed from May",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "120.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S10": {
+          "name": "Late purchase",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "75.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S11": {
+          "name": "After as-of",
+          "cash_buckets": {
+            "0_30": "190.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S12": {
+          "name": "Gold repaid after",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        }
+      }
+    },
+    "2026-07-31": {
+      "as_of": "2026-07-31",
+      "cash_buckets": {
+        "0_30": "120.00",
+        "31_60": "222.00",
+        "61_90": "515.00",
+        "90_plus": "2435.50"
+      },
+      "cash_total": "3292.50",
+      "metal_owed_by_karat": {
+        "K21": "42.845",
+        "K24": "1.251",
+        "K22": "3.000",
+        "K18": "-0.500"
+      },
+      "by_supplier": {
+        "S01": {
+          "name": "Bullion",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "150.00",
+            "61_90": "300.00",
+            "90_plus": "400.50"
+          },
+          "metal_by_karat": {
+            "K21": "30.500",
+            "K24": "0.250"
+          }
+        },
+        "S02": {
+          "name": "Sidon",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "2000.00"
+          },
+          "metal_by_karat": {
+            "K21": "12.345",
+            "K22": "3.000"
+          }
+        },
+        "S03": {
+          "name": "Idle",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S04": {
+          "name": "Settled",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S05": {
+          "name": "Overpaid",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S06": {
+          "name": "Edges",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "20.00",
+            "90_plus": "35.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S07": {
+          "name": "Same day",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "2.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S08": {
+          "name": "Metal only",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {
+            "K18": "-0.500",
+            "K24": "1.001"
+          }
+        },
+        "S09": {
+          "name": "Owed from May",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "120.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S10": {
+          "name": "Late purchase",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "75.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S11": {
+          "name": "After as-of",
+          "cash_buckets": {
+            "0_30": "120.00",
+            "31_60": "70.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        },
+        "S12": {
+          "name": "Gold repaid after",
+          "cash_buckets": {
+            "0_30": "0.00",
+            "31_60": "0.00",
+            "61_90": "0.00",
+            "90_plus": "0.00"
+          },
+          "metal_by_karat": {}
+        }
+      }
+    }
+  },
+  "statements": [
+    {
+      "name": "S09 owed from May, June statement",
+      "supplier_id": "S09",
+      "from": "2026-06-01",
+      "until": "2026-06-30",
+      "result": {
+        "supplier_id": "S09",
+        "from": "2026-06-01",
+        "until": "2026-06-30",
+        "events": [
+          {
+            "date": "2026-06-12",
+            "kind": "payment",
+            "debit": "0.00",
+            "credit": "80.00",
+            "balance": "-80.00"
+          }
+        ],
+        "closing_cash_balance": "-80.00",
+        "gold_owed_by_karat": {}
+      }
+    },
+    {
+      "name": "S10 the 22:30 UTC purchase",
+      "supplier_id": "S10",
+      "from": "2026-05-01",
+      "until": "2026-06-30",
+      "result": {
+        "supplier_id": "S10",
+        "from": "2026-05-01",
+        "until": "2026-06-30",
+        "events": [
+          {
+            "date": "2026-05-30",
+            "kind": "purchase",
+            "debit": "75.00",
+            "credit": "0.00",
+            "balance": "75.00"
+          }
+        ],
+        "closing_cash_balance": "75.00",
+        "gold_owed_by_karat": {}
+      }
+    },
+    {
+      "name": "S01 Bullion, the whole year",
+      "supplier_id": "S01",
+      "from": "2026-01-01",
+      "until": "2026-12-31",
+      "result": {
+        "supplier_id": "S01",
+        "from": "2026-01-01",
+        "until": "2026-12-31",
+        "events": [
+          {
+            "date": "2026-03-02",
+            "kind": "purchase",
+            "debit": "800.00",
+            "credit": "0.00",
+            "balance": "800.00"
+          },
+          {
+            "date": "2026-03-22",
+            "kind": "purchase",
+            "debit": "0.00",
+            "credit": "0.00",
+            "balance": "800.00"
+          },
+          {
+            "date": "2026-04-21",
+            "kind": "purchase",
+            "debit": "500.50",
+            "credit": "0.00",
+            "balance": "1300.50"
+          },
+          {
+            "date": "2026-05-01",
+            "kind": "payment",
+            "debit": "0.00",
+            "credit": "600.00",
+            "balance": "700.50"
+          },
+          {
+            "date": "2026-05-21",
+            "kind": "purchase",
+            "debit": "300.00",
+            "credit": "0.00",
+            "balance": "1000.50"
+          },
+          {
+            "date": "2026-05-31",
+            "kind": "payment",
+            "debit": "0.00",
+            "credit": "300.00",
+            "balance": "700.50"
+          },
+          {
+            "date": "2026-06-25",
+            "kind": "purchase",
+            "debit": "150.00",
+            "credit": "0.00",
+            "balance": "850.50"
+          }
+        ],
+        "closing_cash_balance": "850.50",
+        "gold_owed_by_karat": {
+          "K21": "30.500",
+          "K24": "0.250"
+        }
+      }
+    }
+  ]
+}

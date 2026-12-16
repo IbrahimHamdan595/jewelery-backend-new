@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buybackReceipt, saleReceipt, type BuybackReceiptRow } from '../../../src/core/receipt.js';
+import { buybackReceipt, kindTitle, saleReceipt, supplierReceipt, type BuybackReceiptRow, type SupplierReceiptRow } from '../../../src/core/receipt.js';
 import type { LoadedOrder } from '../../../src/core/orders.js';
 import type { SettingsRow } from '../../../src/core/settings.js';
 
@@ -111,5 +111,53 @@ describe('saleReceipt', () => {
     const r = saleReceipt(order({ status: 'PARTIALLY_REFUNDED' }, [line({ quantity: 3, refundedQty: 2 }), line({ id: 'i2' })]), s);
     expect([r.status, r.lines.map((l) => l.refunded_qty)]).toEqual(['PARTIALLY_REFUNDED', [2, 0]]);
     expect(['REFUNDED', 'VOIDED'].map((status) => saleReceipt(order({ status }), s).status)).toEqual(['REFUNDED', 'VOIDED']);
+  });
+});
+
+const purchase = (items: Array<Partial<SupplierReceiptRow['items'][number]>>): SupplierReceiptRow =>
+  ({
+    purchase: { id: 'p1', occurredAt: '2026-02-03 10:00:00+00', paymentMode: 'MIXED', notes: 'n' },
+    supplierName: 'Acme Gold', cashierName: 'Cora',
+    items: items.map((i, n) => ({ id: `i${n}`, itemKind: 'PRODUCT', quantity: null, weightGrams: null, karat: null, unitCostUsd: '0.00', description: null, ...i })),
+  }) as SupplierReceiptRow;
+
+// port of test_supplier_purchase_receipt_shape
+describe('supplierReceipt', () => {
+  it("a 3000.00 piece and 5 coins at 600.00 → lines 3000.00 and 3000.00, subtotal = total_usd 6000.00, party supplier, payment_method MIXED", () => {
+    const r = supplierReceipt(
+      purchase([
+        { itemKind: 'PRODUCT', description: 'Ring', unitCostUsd: '3000.00', weightGrams: '5.000', karat: 'K21' },
+        { itemKind: 'COIN', description: 'Lira', quantity: 5, unitCostUsd: '600.00' },
+      ]),
+      s,
+    );
+    expect(r).toEqual({
+      type: 'SUPPLIER_PURCHASE', reference: 'p1', issued_at: '2026-02-03T10:00:00Z',
+      store: { name: 'Shop', name_ar: 'متجر', logo_url: null, address: '1 Main St', phone: '01 234', vat_number: 'V1', footer: 'Thanks' },
+      cashier_name: 'Cora', party: { role: 'supplier', name: 'Acme Gold', phone: null },
+      lines: [
+        { description: 'Ring', description_ar: null, code: null, karat: '21K', weight_grams: '5.000', quantity: '1', unit_price: '3000.00', stone_value: null, line_total: '3000.00' },
+        { description: 'Lira', description_ar: null, code: null, karat: null, weight_grams: null, quantity: '5', unit_price: '600.00', stone_value: null, line_total: '3000.00' },
+      ],
+      totals: {
+        subtotal: '6000.00', discount_percent: null, discount_amount: null, vat_percent: null, vat_amount: null, total_usd: '6000.00',
+        total_lbp: null, lbp_exchange_rate: null,
+      },
+      payment_method: 'MIXED', notes: 'n',
+    });
+  });
+
+  it("no items → subtotal '0'", () => {
+    const t = supplierReceipt(purchase([]), s).totals;
+    expect([t.subtotal, t.total_usd]).toEqual(['0', '0']);
+  });
+
+  it("a pure-gold line reads 'Pure Gold', karat '21K'", () => {
+    const l = supplierReceipt(purchase([{ itemKind: 'PURE_GOLD', karat: 'K21', weightGrams: '10.000', unitCostUsd: '70.50' }]), s).lines[0];
+    expect([l?.description, l?.karat, l?.line_total]).toEqual(['Pure Gold', '21K', '70.50']);
+  });
+
+  it('kindTitle title-cases a kind with underscores', () => {
+    expect(kindTitle('USED_PRODUCT')).toBe('Used Product');
   });
 });

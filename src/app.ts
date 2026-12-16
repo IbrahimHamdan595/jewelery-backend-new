@@ -38,6 +38,8 @@ import { productRoutes } from './routes/products/routes.js';
 import { productUploadRoutes } from './routes/products/upload.js';
 import { settingsRoutes } from './routes/settings/routes.js';
 import { staffRoutes } from './routes/staff/routes.js';
+import { apRoutes } from './routes/ap/routes.js';
+import { accountsPayableRoutes, supplierRoutes } from './routes/suppliers/routes.js';
 import { taxRoutes } from './routes/tax/routes.js';
 import { zakatRoutes } from './routes/zakat/routes.js';
 
@@ -160,5 +162,8 @@ export async function buildApp(opts: { config: Config; logStream?: Writable }): 
   await app.register(orderRoutes, { prefix: '/api/orders', db, auth, gold: config.gold });
   await app.register(meltRoutes, { prefix: '/api/melts', db, auth });
   await app.register(polishRoutes, { prefix: '/api/polish', db, auth });
+  await app.register(supplierRoutes, { prefix: '/api/suppliers', db, auth });
+  await app.register(apRoutes, { prefix: '/api/accounting/ap', db, auth });
+  await app.register(accountsPayableRoutes, { prefix: '/api/accounts-payable', db, auth });
   return app;
 }

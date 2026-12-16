@@ -53,7 +53,7 @@ function batchOf(p: ProductRow, m: MeltIn) {
   const q = m.quantity ?? 1;
   if (q > p.onHandQty) throw new HttpError(409, `Cannot melt ${q} of ${p.code}: only ${p.onHandQty} on hand.`);
   const karat = meltKarat(m, p.karat);
-  // shortcut: batch grams = unit weight × pieces when no scale reading is given; replace with the shared grams helper in Phase 11 (owner decision 4a)
+  // shortcut: batch grams = unit weight × pieces when no scale reading is given; a piece is not re-weighed per batch (owner decision 4a)
   const batch = toScale(new Dec(p.weightGrams).times(q), 3);
   const grams = m.overrideWeightGrams ?? batch;
   if (new Dec(grams).gt(LOT_GRAMS_MAX)) throw new HttpError(422, `Melted weight ${grams} is above ${LOT_GRAMS_MAX}.`);

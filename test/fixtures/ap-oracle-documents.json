@@ -1,0 +1,551 @@
+{
+  "as_of": [
+    "2026-06-30",
+    "2026-07-31"
+  ],
+  "statements": [
+    {
+      "name": "S09 owed from May, June statement",
+      "supplier_id": "S09",
+      "from": "2026-06-01",
+      "until": "2026-06-30"
+    },
+    {
+      "name": "S10 the 22:30 UTC purchase",
+      "supplier_id": "S10",
+      "from": "2026-05-01",
+      "until": "2026-06-30"
+    },
+    {
+      "name": "S01 Bullion, the whole year",
+      "supplier_id": "S01",
+      "from": "2026-01-01",
+      "until": "2026-12-31"
+    }
+  ],
+  "suppliers": [
+    {
+      "id": "S01",
+      "name": "Bullion",
+      "created_at": "2025-12-12T00:00:00Z"
+    },
+    {
+      "id": "S02",
+      "name": "Sidon",
+      "created_at": "2025-12-12T00:00:01Z"
+    },
+    {
+      "id": "S03",
+      "name": "Idle",
+      "created_at": "2025-12-12T00:00:02Z"
+    },
+    {
+      "id": "S04",
+      "name": "Settled",
+      "created_at": "2025-12-12T00:00:03Z"
+    },
+    {
+      "id": "S05",
+      "name": "Overpaid",
+      "created_at": "2025-12-12T00:00:04Z"
+    },
+    {
+      "id": "S06",
+      "name": "Edges",
+      "created_at": "2025-12-12T00:00:05Z"
+    },
+    {
+      "id": "S07",
+      "name": "Same day",
+      "created_at": "2025-12-12T00:00:06Z"
+    },
+    {
+      "id": "S08",
+      "name": "Metal only",
+      "created_at": "2025-12-12T00:00:07Z"
+    },
+    {
+      "id": "S09",
+      "name": "Owed from May",
+      "created_at": "2025-12-12T00:00:08Z"
+    },
+    {
+      "id": "S10",
+      "name": "Late purchase",
+      "created_at": "2025-12-12T00:00:09Z"
+    },
+    {
+      "id": "S11",
+      "name": "After as-of",
+      "created_at": "2025-12-12T00:00:10Z"
+    },
+    {
+      "id": "S12",
+      "name": "Gold repaid after",
+      "created_at": "2025-12-12T00:00:11Z"
+    }
+  ],
+  "purchases": [
+    {
+      "id": "P01",
+      "supplier_id": "S01",
+      "occurred_at": "2026-06-25T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "150.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:00Z"
+    },
+    {
+      "id": "P02",
+      "supplier_id": "S01",
+      "occurred_at": "2026-05-21T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "300.25",
+      "cash_paid_at_creation": "0.25",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:01Z"
+    },
+    {
+      "id": "P03",
+      "supplier_id": "S01",
+      "occurred_at": "2026-04-21T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "500.50",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:02Z"
+    },
+    {
+      "id": "P04",
+      "supplier_id": "S01",
+      "occurred_at": "2026-03-02T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "1000.00",
+      "cash_paid_at_creation": "200.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:03Z"
+    },
+    {
+      "id": "P05",
+      "supplier_id": "S01",
+      "occurred_at": "2026-03-22T12:00:00Z",
+      "payment_mode": "GOLD",
+      "total_cash_due": "0.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {
+        "K21": "35.500",
+        "K24": "0.250"
+      },
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:04Z"
+    },
+    {
+      "id": "P06",
+      "supplier_id": "S02",
+      "occurred_at": "2026-03-27T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "2000.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:05Z"
+    },
+    {
+      "id": "P07",
+      "supplier_id": "S02",
+      "occurred_at": "2026-03-27T12:00:00Z",
+      "payment_mode": "GOLD",
+      "total_cash_due": "0.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {
+        "K21": "12.345",
+        "K22": "3.000"
+      },
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:06Z"
+    },
+    {
+      "id": "P08",
+      "supplier_id": "S04",
+      "occurred_at": "2026-06-10T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "60.00",
+      "cash_paid_at_creation": "60.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:07Z"
+    },
+    {
+      "id": "P09",
+      "supplier_id": "S05",
+      "occurred_at": "2026-06-20T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "100.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:08Z"
+    },
+    {
+      "id": "P10",
+      "supplier_id": "S05",
+      "occurred_at": "2026-06-27T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "50.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:09Z"
+    },
+    {
+      "id": "P11",
+      "supplier_id": "S06",
+      "occurred_at": "2026-05-31T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "10.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:10Z"
+    },
+    {
+      "id": "P12",
+      "supplier_id": "S06",
+      "occurred_at": "2026-03-31T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "10.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:11Z"
+    },
+    {
+      "id": "P13",
+      "supplier_id": "S06",
+      "occurred_at": "2026-05-01T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "10.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:12Z"
+    },
+    {
+      "id": "P14",
+      "supplier_id": "S06",
+      "occurred_at": "2026-05-30T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "10.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:13Z"
+    },
+    {
+      "id": "P15",
+      "supplier_id": "S06",
+      "occurred_at": "2026-04-01T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "10.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:14Z"
+    },
+    {
+      "id": "P16",
+      "supplier_id": "S06",
+      "occurred_at": "2026-04-30T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "10.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:15Z"
+    },
+    {
+      "id": "P17",
+      "supplier_id": "S07",
+      "occurred_at": "2026-06-15T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "7.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:16Z"
+    },
+    {
+      "id": "P18",
+      "supplier_id": "S07",
+      "occurred_at": "2026-06-15T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "3.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:17Z"
+    },
+    {
+      "id": "P19",
+      "supplier_id": "S08",
+      "occurred_at": "2026-05-11T12:00:00Z",
+      "payment_mode": "GOLD",
+      "total_cash_due": "0.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {
+        "K18": "-0.500",
+        "K24": "1.001"
+      },
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:18Z"
+    },
+    {
+      "id": "P20",
+      "supplier_id": "S09",
+      "occurred_at": "2026-05-10T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "200.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:19Z"
+    },
+    {
+      "id": "P21",
+      "supplier_id": "S10",
+      "occurred_at": "2026-05-30T22:30:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "75.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:20Z"
+    },
+    {
+      "id": "P22",
+      "supplier_id": "S11",
+      "occurred_at": "2026-06-01T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "100.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:21Z"
+    },
+    {
+      "id": "P23",
+      "supplier_id": "S11",
+      "occurred_at": "2026-07-10T12:00:00Z",
+      "payment_mode": "CASH",
+      "total_cash_due": "120.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {},
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:22Z"
+    },
+    {
+      "id": "P24",
+      "supplier_id": "S12",
+      "occurred_at": "2026-06-20T12:00:00Z",
+      "payment_mode": "GOLD",
+      "total_cash_due": "0.00",
+      "cash_paid_at_creation": "0.00",
+      "total_grams_due_by_karat": {
+        "K21": "10.000"
+      },
+      "grams_paid_at_creation_by_karat": {},
+      "created_at": "2026-06-30T00:00:23Z"
+    }
+  ],
+  "payments": [
+    {
+      "id": "Y01",
+      "supplier_id": "S01",
+      "paid_at": "2026-05-01T12:00:00Z",
+      "unit": "CASH",
+      "karat": null,
+      "amount": "600.000"
+    },
+    {
+      "id": "Y02",
+      "supplier_id": "S01",
+      "paid_at": "2026-05-31T12:00:00Z",
+      "unit": "CASH",
+      "karat": null,
+      "amount": "300.000"
+    },
+    {
+      "id": "Y03",
+      "supplier_id": "S01",
+      "paid_at": "2026-06-27T12:00:00Z",
+      "unit": "GOLD",
+      "karat": "K21",
+      "amount": "5.000"
+    },
+    {
+      "id": "Y04",
+      "supplier_id": "S04",
+      "paid_at": "2026-06-29T12:00:00Z",
+      "unit": "CASH",
+      "karat": null,
+      "amount": "10.000"
+    },
+    {
+      "id": "Y05",
+      "supplier_id": "S05",
+      "paid_at": "2026-06-29T12:00:00Z",
+      "unit": "CASH",
+      "karat": null,
+      "amount": "500.000"
+    },
+    {
+      "id": "Y06",
+      "supplier_id": "S06",
+      "paid_at": "2026-06-29T12:00:00Z",
+      "unit": "CASH",
+      "karat": null,
+      "amount": "5.000"
+    },
+    {
+      "id": "Y07",
+      "supplier_id": "S07",
+      "paid_at": "2026-06-29T12:00:00Z",
+      "unit": "CASH",
+      "karat": null,
+      "amount": "8.000"
+    },
+    {
+      "id": "Y08",
+      "supplier_id": "S09",
+      "paid_at": "2026-06-12T12:00:00Z",
+      "unit": "CASH",
+      "karat": null,
+      "amount": "80.000"
+    },
+    {
+      "id": "Y09",
+      "supplier_id": "S11",
+      "paid_at": "2026-07-12T12:00:00Z",
+      "unit": "CASH",
+      "karat": null,
+      "amount": "30.000"
+    },
+    {
+      "id": "Y10",
+      "supplier_id": "S12",
+      "paid_at": "2026-07-08T12:00:00Z",
+      "unit": "GOLD",
+      "karat": "K21",
+      "amount": "10.000"
+    }
+  ],
+  "balances": [
+    {
+      "supplier_id": "S01",
+      "unit": "CASH",
+      "karat": "",
+      "balance": "850.500"
+    },
+    {
+      "supplier_id": "S01",
+      "unit": "GOLD",
+      "karat": "K21",
+      "balance": "30.500"
+    },
+    {
+      "supplier_id": "S01",
+      "unit": "GOLD",
+      "karat": "K18",
+      "balance": "0.000"
+    },
+    {
+      "supplier_id": "S01",
+      "unit": "GOLD",
+      "karat": "K24",
+      "balance": "0.250"
+    },
+    {
+      "supplier_id": "S02",
+      "unit": "CASH",
+      "karat": "",
+      "balance": "2000.000"
+    },
+    {
+      "supplier_id": "S02",
+      "unit": "GOLD",
+      "karat": "K21",
+      "balance": "12.345"
+    },
+    {
+      "supplier_id": "S02",
+      "unit": "GOLD",
+      "karat": "K22",
+      "balance": "3.000"
+    },
+    {
+      "supplier_id": "S04",
+      "unit": "CASH",
+      "karat": "",
+      "balance": "-10.000"
+    },
+    {
+      "supplier_id": "S05",
+      "unit": "CASH",
+      "karat": "",
+      "balance": "-350.000"
+    },
+    {
+      "supplier_id": "S06",
+      "unit": "CASH",
+      "karat": "",
+      "balance": "55.000"
+    },
+    {
+      "supplier_id": "S07",
+      "unit": "CASH",
+      "karat": "",
+      "balance": "2.000"
+    },
+    {
+      "supplier_id": "S08",
+      "unit": "GOLD",
+      "karat": "K18",
+      "balance": "-0.500"
+    },
+    {
+      "supplier_id": "S08",
+      "unit": "GOLD",
+      "karat": "K24",
+      "balance": "1.001"
+    },
+    {
+      "supplier_id": "S09",
+      "unit": "CASH",
+      "karat": "",
+      "balance": "120.000"
+    },
+    {
+      "supplier_id": "S10",
+      "unit": "CASH",
+      "karat": "",
+      "balance": "75.000"
+    },
+    {
+      "supplier_id": "S11",
+      "unit": "CASH",
+      "karat": "",
+      "balance": "190.000"
+    },
+    {
+      "supplier_id": "S12",
+      "unit": "GOLD",
+      "karat": "K21",
+      "balance": "0.000"
+    }
+  ]
+}
