@@ -888,6 +888,12 @@
     "reason": "the message of the 'purchase not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
   },
   {
+    "file": "src/core/supplier-purchases.ts",
+    "line": 78,
+    "mutator": "ArrayDeclaration",
+    "reason": "typeIds' empty `[]` for an item of another kind (or without an id) turned into ['Stryker was here']: the bogus id goes into the coin or ounce lock list, where the SELECT ... WHERE id IN (...) FOR NO KEY UPDATE matches no row (type ids are text, so no cast error), so nothing is locked and the returned map holds only real rows; it is then looked up only by item ids. At most one extra no-row query runs. (Locally this mutant Timed out, which Stryker counts as a kill; CI's run showed it Survived.)"
+  },
+  {
     "file": "src/routes/suppliers/routes.ts",
     "line": 154,
     "mutator": "StringLiteral",
