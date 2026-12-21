@@ -796,6 +796,8 @@ export const bankStatementLines = pgTable("bank_statement_lines", {
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
 }, (table) => [
 	index("ix_bank_stmt_lines_acct_status").using("btree", table.bankAccountId.asc().nullsLast().op("text_ops"), table.status.asc().nullsLast().op("text_ops")),
+	// S4: one statement line per GL line
+	uniqueIndex("uq_bank_stmt_lines_matched_gl_line").on(table.matchedGlLineId).where(sql`matched_gl_line_id IS NOT NULL`),
 	foreignKey({
 			columns: [table.bankAccountId],
 			foreignColumns: [bankAccounts.id],

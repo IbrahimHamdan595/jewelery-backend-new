@@ -9,6 +9,7 @@ import type { Db } from '../../src/db/client.js';
 import { users } from '../../src/db/schema.js';
 import {
   captureVars,
+  fillBody,
   fillPath,
   maskCookie,
   multipartBody,
@@ -81,7 +82,7 @@ export async function replayRecording(
       method: request.method,
       url: fillPath(request.path, vars),
       headers: requestHeaders(request, jar),
-      ...(request.upload ? { payload: multipartBody(request.upload).payload } : request.body !== undefined ? { payload: JSON.stringify(request.body) } : {}),
+      ...(request.upload ? { payload: multipartBody(request.upload).payload } : request.body !== undefined ? { payload: JSON.stringify(fillBody(request.body, vars)) } : {}),
     });
     const cookies = asList(res.headers['set-cookie']).map(parseSetCookie);
     updateJar(jar, cookies);

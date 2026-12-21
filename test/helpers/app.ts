@@ -178,7 +178,7 @@ const keyColumn = (table: string): string => (table === 'gl_entry_sequence' ? 'd
  */
 export async function holdRowLock(
   url: string,
-  table: 'gold_lots' | 'coin_types' | 'ounce_types' | 'products' | 'stock_takes' | 'inventory_ledger_chain_head' | 'gl_journal_chain_head' | 'users' | 'walkin_buybacks' | 'orders' | 'customers' | 'ar_invoices' | 'gl_entry_sequence' | 'suppliers' | 'categories',
+  table: 'gold_lots' | 'coin_types' | 'ounce_types' | 'products' | 'stock_takes' | 'inventory_ledger_chain_head' | 'gl_journal_chain_head' | 'users' | 'walkin_buybacks' | 'orders' | 'customers' | 'ar_invoices' | 'gl_entry_sequence' | 'suppliers' | 'categories' | 'bank_accounts' | 'reconciliations' | 'vendor_bills' | 'bank_statement_lines',
   id: string,
   before?: (c: pg.Client) => Promise<void>,
 ): Promise<{ release(): Promise<void> }> {

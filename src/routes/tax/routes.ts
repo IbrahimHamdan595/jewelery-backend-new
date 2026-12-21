@@ -5,9 +5,11 @@ import { seedTaxCodes } from '../../core/coa.js';
 import { decimalString, keep, shortTextField, textField } from '../../core/fields.js';
 import { HttpError } from '../../core/http-errors.js';
 import { newId } from '../../core/ids.js';
-import type { Db } from '../../db/client.js';
+import { vatReturn } from '../../core/vat.js';
+import { readSnapshot, type Db } from '../../db/client.js';
 import { taxCodes } from '../../db/schema.js';
 import type { AuthHooks } from '../../plugins/auth.js';
+import { requiredQueryInt } from '../query.js';
 
 // Python stored any numeric(5,2) rate (150 and -5 included); a VAT percent is 0 to 100
 const rateField = decimalString({ precision: 5, scale: 2, ge: 0, le: 100, minusZero: 'refuse' });
@@ -17,8 +19,9 @@ const taxCreateBody = z.object({ code: shortTextField, name: textField.optional(
 // null means "unchanged" (R12); is_active takes only a JSON boolean (Python read "false" as true)
 const taxUpdateBody = z.object({ rate: keep(rateField), name: keep(textField), is_active: keep(z.boolean()) });
 const taxParams = z.object({ id: textField });
+const vatReturnQuery = z.object({ year: requiredQueryInt(1, 9999), quarter: requiredQueryInt(1, 4), format: textField.default('') });
 
-/** /api/accounting/tax: the tax codes (Phase 12 adds the VAT return here). */
+/** /api/accounting/tax: the tax codes and the quarterly VAT return. */
 export const taxRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = async (app, { db, auth }) => {
   const accounting = { preValidation: auth.requireAccounting };
 
@@ -51,5 +54,13 @@ export const taxRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = asy
     const [row] = Object.keys(set).length > 0 ? await db.update(taxCodes).set(set).where(where).returning() : await db.select().from(taxCodes).where(where);
     if (!row) throw new HttpError(404, 'Tax code not found');
     return { id: row.id, code: row.code, rate: row.rate, is_active: row.isActive };
+  });
+
+  app.get('/vat-return', { ...accounting, schema: { querystring: vatReturnQuery } }, async (req) => {
+    const { year, quarter, format } = req.query;
+    // Python builds the return before it reads the format, so an unseeded VAT account is 422 either way
+    const data = await readSnapshot(db, (tx) => vatReturn(tx, year, quarter));
+    if (format === 'xlsx') throw new HttpError(501, 'Excel export is not available yet.');
+    return data;
   });
 };

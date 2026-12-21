@@ -16,7 +16,7 @@ import { signedIn, type AuthHooks } from '../../plugins/auth.js';
 import { RANGE_HOURS, historyQuery, overrideBody } from './schemas.js';
 
 export const FEEDS_DOWN_DETAIL = 'Both gold rate feeds are down (GoldAPI and goldprice.org). Try again in a few minutes.';
-// pg_advisory_xact_lock key for override set/clear; the app's only advisory key
+// pg_advisory_xact_lock key for override set/clear; the other is BANK_ACCOUNT_CODE_LOCK_KEY (core/bank.ts)
 export const GOLD_OVERRIDE_LOCK_KEY = 4_604_001;
 
 /** Lock order: this business-level lock first, then the ledger head (inside appendInventoryEvent). Returns the override it deactivated. */

@@ -1,0 +1,4069 @@
+{
+  "phase": "phase-12",
+  "recordedAt": "2026-12-10T09:44:36.746Z",
+  "steps": [
+    {
+      "name": "bank-without-session",
+      "request": {
+        "name": "bank-without-session",
+        "method": "GET",
+        "path": "/api/accounting/bank/accounts",
+        "cookies": "none"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "login-cashier",
+      "request": {
+        "name": "login-cashier",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.120"
+        },
+        "body": {
+          "email": "cashier@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_cashier_000000000000000000001",
+            "email": "cashier@example.com",
+            "name": "Cashier",
+            "role": "CASHIER",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "bank-as-cashier",
+      "request": {
+        "name": "bank-as-cashier",
+        "method": "GET",
+        "path": "/api/accounting/bank/accounts"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Accounting access required"
+        }
+      }
+    },
+    {
+      "name": "expenses-as-cashier",
+      "request": {
+        "name": "expenses-as-cashier",
+        "method": "GET",
+        "path": "/api/accounting/expenses/bills"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Accounting access required"
+        }
+      }
+    },
+    {
+      "name": "vat-as-cashier",
+      "request": {
+        "name": "vat-as-cashier",
+        "method": "GET",
+        "path": "/api/accounting/tax/vat-return?year=2026&quarter=4"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Accounting access required"
+        }
+      }
+    },
+    {
+      "name": "login-admin",
+      "request": {
+        "name": "login-admin",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.121"
+        },
+        "body": {
+          "email": "owner@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_admin_0000000000000000000001",
+            "email": "owner@example.com",
+            "name": "Store Owner",
+            "role": "ADMIN",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seed-coa",
+      "request": {
+        "name": "seed-coa",
+        "method": "POST",
+        "path": "/api/accounting/seed-coa"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "created": 67
+        }
+      }
+    },
+    {
+      "name": "tax-seed-codes",
+      "request": {
+        "name": "tax-seed-codes",
+        "method": "POST",
+        "path": "/api/accounting/tax/seed-codes"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "created": 3
+        }
+      }
+    },
+    {
+      "name": "tax-codes",
+      "request": {
+        "name": "tax-codes",
+        "method": "GET",
+        "path": "/api/accounting/tax/codes",
+        "capture": {
+          "std": "items.2.id"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "ref_tax_custom",
+              "code": "CUSTOM5",
+              "name": "Custom 5%",
+              "rate": "5.00",
+              "is_active": true
+            },
+            {
+              "id": "44005f813a8a44e4ae6c474fb48c1e02",
+              "code": "EXEMPT",
+              "name": "Exempt",
+              "rate": "0.00",
+              "is_active": true
+            },
+            {
+              "id": "406db14dc3294a30b449e2ff258369ae",
+              "code": "STANDARD",
+              "name": "Standard 11%",
+              "rate": "11.00",
+              "is_active": true
+            },
+            {
+              "id": "0436360041fc46fca61e0c9349db5ed2",
+              "code": "ZERO",
+              "name": "Zero-rated (exports)",
+              "rate": "0.00",
+              "is_active": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "settings-auto-post-on",
+      "request": {
+        "name": "settings-auto-post-on",
+        "method": "PATCH",
+        "path": "/api/settings",
+        "body": {
+          "accounting_auto_post_enabled": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "singleton",
+          "store_name": "Fawaz El Namel",
+          "store_name_ar": null,
+          "logo_url": null,
+          "address": "",
+          "phone": "",
+          "vat_number": null,
+          "default_margin_pct": "15.00",
+          "default_making_charge": "25.00",
+          "markup_k18": "0.00",
+          "markup_k21": "0.00",
+          "markup_k24": "0.00",
+          "vat_percent": "11.00",
+          "lbp_exchange_rate": "89500.00",
+          "receipt_footer": null,
+          "gold_refresh_minutes": 15,
+          "default_buyback_margin_mode": "USD_PER_GRAM",
+          "default_buyback_margin_value": "2.0000",
+          "buyback_rate_drift_pct_max": "2.00",
+          "nisab_grams": "85.000",
+          "max_discount_percent": "0.00",
+          "accounting_auto_post_enabled": true,
+          "updated_at": "2026-12-10T09:44:35.991926Z"
+        }
+      }
+    },
+    {
+      "name": "bank-adopt",
+      "request": {
+        "name": "bank-adopt",
+        "method": "POST",
+        "path": "/api/accounting/bank/adopt-seeded"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "created": 5
+        }
+      }
+    },
+    {
+      "name": "bank-adopt-again",
+      "request": {
+        "name": "bank-adopt-again",
+        "method": "POST",
+        "path": "/api/accounting/bank/adopt-seeded"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "created": 0
+        }
+      }
+    },
+    {
+      "name": "bank-create-vault",
+      "request": {
+        "name": "bank-create-vault",
+        "method": "POST",
+        "path": "/api/accounting/bank/accounts",
+        "body": {
+          "name": "Vault",
+          "account_type": "CASH",
+          "currency": "USD"
+        },
+        "capture": {
+          "vault": "id"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "b9dae7e68c8449af8f26bae108318283",
+          "name": "Vault",
+          "gl_account_id": "c9a906e210264502b8e62f9fc5912815",
+          "account_type": "CASH",
+          "currency": "USD",
+          "bank_name": null,
+          "account_number": null,
+          "last_reconciled_at": null,
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "bank-create-lbp-bank",
+      "request": {
+        "name": "bank-create-lbp-bank",
+        "method": "POST",
+        "path": "/api/accounting/bank/accounts",
+        "body": {
+          "name": "LBP Bank",
+          "account_type": "BANK",
+          "currency": "LBP",
+          "bank_name": "Contract Bank",
+          "account_number": "LB-0001"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "f12b71f6c5804dc2a3604192850109fd",
+          "name": "LBP Bank",
+          "gl_account_id": "173fdfad395d4d588ce8e6c31d1a2116",
+          "account_type": "BANK",
+          "currency": "LBP",
+          "bank_name": "Contract Bank",
+          "account_number": "LB-0001",
+          "last_reconciled_at": null,
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "bank-accounts",
+      "request": {
+        "name": "bank-accounts",
+        "method": "GET",
+        "path": "/api/accounting/bank/accounts",
+        "capture": {
+          "bank": "items.0.id",
+          "bankGl": "items.0.gl_account_id",
+          "cashLbp": "items.1.id",
+          "cashUsd": "items.2.id",
+          "clearing": "items.3.id"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "a9c00edceff641bc9fca7bd891e570d3",
+              "name": "Bank",
+              "gl_account_id": "9ef245cbfac7404dbc1fad345d468faf",
+              "account_type": "BANK",
+              "currency": "USD",
+              "bank_name": null,
+              "account_number": null,
+              "last_reconciled_at": null,
+              "is_active": true
+            },
+            {
+              "id": "4801f6eefe544139b74b8618c4e9cf79",
+              "name": "Cash (LBP)",
+              "gl_account_id": "d9c3075e64f24e94abf00bb071bc579d",
+              "account_type": "CASH",
+              "currency": "LBP",
+              "bank_name": null,
+              "account_number": null,
+              "last_reconciled_at": null,
+              "is_active": true
+            },
+            {
+              "id": "36cd115dc9704479b434966a489aec12",
+              "name": "Cash (USD)",
+              "gl_account_id": "97bdd3e5a6f44775a274996230abae6c",
+              "account_type": "CASH",
+              "currency": "USD",
+              "bank_name": null,
+              "account_number": null,
+              "last_reconciled_at": null,
+              "is_active": true
+            },
+            {
+              "id": "d82ecc7949f14257bc590b5c2a551040",
+              "name": "Credit Cards (clearing)",
+              "gl_account_id": "f72b58c9de4641a4a1ff5ca232f27e98",
+              "account_type": "BANK",
+              "currency": "USD",
+              "bank_name": null,
+              "account_number": null,
+              "last_reconciled_at": null,
+              "is_active": true
+            },
+            {
+              "id": "f12b71f6c5804dc2a3604192850109fd",
+              "name": "LBP Bank",
+              "gl_account_id": "173fdfad395d4d588ce8e6c31d1a2116",
+              "account_type": "BANK",
+              "currency": "LBP",
+              "bank_name": "Contract Bank",
+              "account_number": "LB-0001",
+              "last_reconciled_at": null,
+              "is_active": true
+            },
+            {
+              "id": "27474a616a4245719dd9fb2a78917cde",
+              "name": "Petty Cash",
+              "gl_account_id": "41d3dc94cffc45ea831517698239148c",
+              "account_type": "PETTY_CASH",
+              "currency": "USD",
+              "bank_name": null,
+              "account_number": null,
+              "last_reconciled_at": null,
+              "is_active": true
+            },
+            {
+              "id": "b9dae7e68c8449af8f26bae108318283",
+              "name": "Vault",
+              "gl_account_id": "c9a906e210264502b8e62f9fc5912815",
+              "account_type": "CASH",
+              "currency": "USD",
+              "bank_name": null,
+              "account_number": null,
+              "last_reconciled_at": null,
+              "is_active": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bank-create-bad-type",
+      "request": {
+        "name": "bank-create-bad-type",
+        "method": "POST",
+        "path": "/api/accounting/bank/accounts",
+        "body": {
+          "name": "Safe",
+          "account_type": "SAFE",
+          "currency": "USD"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "cash-position-start",
+      "request": {
+        "name": "cash-position-start",
+        "method": "GET",
+        "path": "/api/accounting/bank/cash-position"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "accounts": [
+            {
+              "id": "36cd115dc9704479b434966a489aec12",
+              "name": "Cash (USD)",
+              "account_type": "CASH",
+              "currency": "USD",
+              "balance_money": "0.00",
+              "balance_base": "0.00",
+              "last_reconciled_at": null
+            },
+            {
+              "id": "4801f6eefe544139b74b8618c4e9cf79",
+              "name": "Cash (LBP)",
+              "account_type": "CASH",
+              "currency": "LBP",
+              "balance_money": "0.00",
+              "balance_base": "0.00",
+              "last_reconciled_at": null
+            },
+            {
+              "id": "a9c00edceff641bc9fca7bd891e570d3",
+              "name": "Bank",
+              "account_type": "BANK",
+              "currency": "USD",
+              "balance_money": "0.00",
+              "balance_base": "0.00",
+              "last_reconciled_at": null
+            },
+            {
+              "id": "27474a616a4245719dd9fb2a78917cde",
+              "name": "Petty Cash",
+              "account_type": "PETTY_CASH",
+              "currency": "USD",
+              "balance_money": "0.00",
+              "balance_base": "0.00",
+              "last_reconciled_at": null
+            },
+            {
+              "id": "d82ecc7949f14257bc590b5c2a551040",
+              "name": "Credit Cards (clearing)",
+              "account_type": "BANK",
+              "currency": "USD",
+              "balance_money": "0.00",
+              "balance_base": "0.00",
+              "last_reconciled_at": null
+            },
+            {
+              "id": "b9dae7e68c8449af8f26bae108318283",
+              "name": "Vault",
+              "account_type": "CASH",
+              "currency": "USD",
+              "balance_money": "0.00",
+              "balance_base": "0.00",
+              "last_reconciled_at": null
+            },
+            {
+              "id": "f12b71f6c5804dc2a3604192850109fd",
+              "name": "LBP Bank",
+              "account_type": "BANK",
+              "currency": "LBP",
+              "balance_money": "0.00",
+              "balance_base": "0.00",
+              "last_reconciled_at": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "transfer-card-to-bank",
+      "request": {
+        "name": "transfer-card-to-bank",
+        "method": "POST",
+        "path": "/api/accounting/bank/transfers",
+        "body": {
+          "from_account_id": "{clearing}",
+          "to_account_id": "{bank}",
+          "amount": "100.00",
+          "memo": "card settlement",
+          "entry_date": "2026-12-03"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "entry_no": "JE-20261203-001",
+          "id": "a7a0b22b61cf41199c6c461029925433"
+        }
+      }
+    },
+    {
+      "name": "transfer-cash-to-bank",
+      "request": {
+        "name": "transfer-cash-to-bank",
+        "method": "POST",
+        "path": "/api/accounting/bank/transfers",
+        "body": {
+          "from_account_id": "{cashUsd}",
+          "to_account_id": "{bank}",
+          "amount": "250.00",
+          "memo": "deposit",
+          "entry_date": "2026-12-04"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "entry_no": "JE-20261204-001",
+          "id": "2d33b182768749ff971554e86c589baf"
+        }
+      }
+    },
+    {
+      "name": "transfer-usd-to-lbp",
+      "request": {
+        "name": "transfer-usd-to-lbp",
+        "method": "POST",
+        "path": "/api/accounting/bank/transfers",
+        "body": {
+          "from_account_id": "{cashUsd}",
+          "to_account_id": "{cashLbp}",
+          "amount": "100.00",
+          "dest_amount": "9000000.00",
+          "memo": "change",
+          "entry_date": "2026-12-05"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "entry_no": "JE-20261205-001",
+          "id": "0d6648ee2e544dabb2a494f5a3a648df"
+        }
+      }
+    },
+    {
+      "name": "transfer-cash-to-vault",
+      "request": {
+        "name": "transfer-cash-to-vault",
+        "method": "POST",
+        "path": "/api/accounting/bank/transfers",
+        "body": {
+          "from_account_id": "{cashUsd}",
+          "to_account_id": "{vault}",
+          "amount": "500.00",
+          "memo": "to the vault",
+          "entry_date": "2026-12-14"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "entry_no": "JE-20261214-001",
+          "id": "0fdeff6266ce4ac59dcd8ea6ed87f413"
+        }
+      }
+    },
+    {
+      "name": "transfer-same-account",
+      "request": {
+        "name": "transfer-same-account",
+        "method": "POST",
+        "path": "/api/accounting/bank/transfers",
+        "body": {
+          "from_account_id": "{cashUsd}",
+          "to_account_id": "{cashUsd}",
+          "amount": "10.00",
+          "entry_date": "2026-12-14"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Cannot transfer to the same account"
+        }
+      }
+    },
+    {
+      "name": "transfer-unknown-account",
+      "request": {
+        "name": "transfer-unknown-account",
+        "method": "POST",
+        "path": "/api/accounting/bank/transfers",
+        "body": {
+          "from_account_id": "no-such-account",
+          "to_account_id": "{bank}",
+          "amount": "10.00",
+          "entry_date": "2026-12-14"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Account not found"
+        }
+      }
+    },
+    {
+      "name": "transfer-amount-zero",
+      "request": {
+        "name": "transfer-amount-zero",
+        "method": "POST",
+        "path": "/api/accounting/bank/transfers",
+        "body": {
+          "from_account_id": "{cashUsd}",
+          "to_account_id": "{bank}",
+          "amount": "0",
+          "entry_date": "2026-12-14"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "greater_than",
+              "loc": [
+                "body",
+                "amount"
+              ],
+              "msg": "Input should be greater than 0",
+              "input": "0",
+              "ctx": {
+                "gt": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "cash-position-after-transfers",
+      "request": {
+        "name": "cash-position-after-transfers",
+        "method": "GET",
+        "path": "/api/accounting/bank/cash-position"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "accounts": [
+            {
+              "id": "36cd115dc9704479b434966a489aec12",
+              "name": "Cash (USD)",
+              "account_type": "CASH",
+              "currency": "USD",
+              "balance_money": "-850.00",
+              "balance_base": "-850.00",
+              "last_reconciled_at": null
+            },
+            {
+              "id": "4801f6eefe544139b74b8618c4e9cf79",
+              "name": "Cash (LBP)",
+              "account_type": "CASH",
+              "currency": "LBP",
+              "balance_money": "9000000.00",
+              "balance_base": "100.56",
+              "last_reconciled_at": null
+            },
+            {
+              "id": "a9c00edceff641bc9fca7bd891e570d3",
+              "name": "Bank",
+              "account_type": "BANK",
+              "currency": "USD",
+              "balance_money": "350.00",
+              "balance_base": "350.00",
+              "last_reconciled_at": null
+            },
+            {
+              "id": "27474a616a4245719dd9fb2a78917cde",
+              "name": "Petty Cash",
+              "account_type": "PETTY_CASH",
+              "currency": "USD",
+              "balance_money": "0.00",
+              "balance_base": "0.00",
+              "last_reconciled_at": null
+            },
+            {
+              "id": "d82ecc7949f14257bc590b5c2a551040",
+              "name": "Credit Cards (clearing)",
+              "account_type": "BANK",
+              "currency": "USD",
+              "balance_money": "-100.00",
+              "balance_base": "-100.00",
+              "last_reconciled_at": null
+            },
+            {
+              "id": "b9dae7e68c8449af8f26bae108318283",
+              "name": "Vault",
+              "account_type": "CASH",
+              "currency": "USD",
+              "balance_money": "500.00",
+              "balance_base": "500.00",
+              "last_reconciled_at": null
+            },
+            {
+              "id": "f12b71f6c5804dc2a3604192850109fd",
+              "name": "LBP Bank",
+              "account_type": "BANK",
+              "currency": "LBP",
+              "balance_money": "0.00",
+              "balance_base": "0.00",
+              "last_reconciled_at": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "expense-accounts",
+      "request": {
+        "name": "expense-accounts",
+        "method": "GET",
+        "path": "/api/accounting/expenses/expense-accounts"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "3b0286869ef54cbe894dae7198d3be53",
+              "code": "611701",
+              "name": "Metal COGS",
+              "system_key": "METAL_COGS"
+            },
+            {
+              "id": "20ce4366577340a28240fbb175416e60",
+              "code": "611702",
+              "name": "Making COGS",
+              "system_key": "MAKING_COGS"
+            },
+            {
+              "id": "da6a138eb6444f68ae925db8d63c29c0",
+              "code": "611703",
+              "name": "Stone COGS",
+              "system_key": "STONE_COGS"
+            },
+            {
+              "id": "e11d985cab1b4ea3a3ecc9704b23a1cd",
+              "code": "626111",
+              "name": "Delivery/Transport on Sales",
+              "system_key": "FREIGHT_OUT_EXPENSE"
+            },
+            {
+              "id": "09c8c5f5c2e74a44bf8c74d70a5ecd96",
+              "code": "626151",
+              "name": "Telephone & Telecom",
+              "system_key": "TELECOM_EXPENSE"
+            },
+            {
+              "id": "ce2e72c40c5f484cb7b7f38fc9532854",
+              "code": "626310",
+              "name": "Rent Expense",
+              "system_key": "RENT_EXPENSE"
+            },
+            {
+              "id": "ac5ea09c22e1474cb372f330afb48f05",
+              "code": "626330",
+              "name": "Water",
+              "system_key": "WATER_EXPENSE"
+            },
+            {
+              "id": "9e07efd6d73844b0bb4ffa3de85766d8",
+              "code": "626340",
+              "name": "Utilities Expense",
+              "system_key": "UTILITIES_EXPENSE"
+            },
+            {
+              "id": "6062cd60637c43dd8dd5e9c41243b3e2",
+              "code": "626530",
+              "name": "Professional Fees",
+              "system_key": "PROFESSIONAL_FEES_EXPENSE"
+            },
+            {
+              "id": "1ea06f41b2f943b3a74ed5932ad821b9",
+              "code": "626800",
+              "name": "Insurance",
+              "system_key": "INSURANCE_EXPENSE"
+            },
+            {
+              "id": "fd0422e4f0cb4cdfa3e4816956f781f3",
+              "code": "626910",
+              "name": "Medical Care",
+              "system_key": "MEDICAL_EXPENSE"
+            },
+            {
+              "id": "95e09803b1314d04870885b26d494007",
+              "code": "626930",
+              "name": "Marketing Expense",
+              "system_key": "MARKETING_EXPENSE"
+            },
+            {
+              "id": "868affd4b21e41d5af938bc0d16a7ddb",
+              "code": "626940",
+              "name": "Office Supplies",
+              "system_key": "OFFICE_EXPENSE"
+            },
+            {
+              "id": "b2c101d7f7ce4def9e9be5e4bd1b4266",
+              "code": "626991",
+              "name": "Miscellaneous Expense",
+              "system_key": "MISC_EXPENSE"
+            },
+            {
+              "id": "a15337a2bafb40349eade9b3f9c9ad1f",
+              "code": "631100",
+              "name": "Salaries Expense",
+              "system_key": "SALARIES_EXPENSE"
+            },
+            {
+              "id": "42927e8a22f84ee9b07dbc13f97a252d",
+              "code": "642000",
+              "name": "Municipality Taxes",
+              "system_key": "MUNICIPALITY_TAX_EXPENSE"
+            },
+            {
+              "id": "c49b504ac32a44cb91614617aa6205e4",
+              "code": "643000",
+              "name": "VAT Non-Recoverable",
+              "system_key": "VAT_NONRECOVERABLE_EXPENSE"
+            },
+            {
+              "id": "223159394dfa42d794cc28ddc4e189ef",
+              "code": "644000",
+              "name": "Registration Fees",
+              "system_key": "REGISTRATION_FEES_EXPENSE"
+            },
+            {
+              "id": "e60d3c40b25c4de785c30d07998b0a40",
+              "code": "645801",
+              "name": "Tax Penalties & Interest",
+              "system_key": "TAX_PENALTIES_EXPENSE"
+            },
+            {
+              "id": "c612a38e45554fbdbce3331fd0c21795",
+              "code": "651251",
+              "name": "Depreciation - Vehicles",
+              "system_key": "DEP_EXPENSE_VEHICLES"
+            },
+            {
+              "id": "47116daf0b754aa096731d233830ec0f",
+              "code": "651261",
+              "name": "Depreciation - Installations",
+              "system_key": "DEP_EXPENSE_INSTALLATIONS"
+            },
+            {
+              "id": "6c1e9cf3dfd44769b272720f50597f22",
+              "code": "651262",
+              "name": "Depreciation - Office&Computer",
+              "system_key": "DEP_EXPENSE_OFFICE"
+            },
+            {
+              "id": "e75291332b744e078ec5bfeba8ad333d",
+              "code": "651263",
+              "name": "Depreciation - Furniture",
+              "system_key": "DEP_EXPENSE_FURNITURE"
+            },
+            {
+              "id": "f3eb9d1dc79b4767bda85af1ea00880a",
+              "code": "655300",
+              "name": "Inventory Adjustment Expense",
+              "system_key": "ADJUSTMENT_EXPENSE"
+            },
+            {
+              "id": "2285e91fd8ac4f33943c9c483ec5f646",
+              "code": "673100",
+              "name": "Interest on Loans",
+              "system_key": "INTEREST_EXPENSE"
+            },
+            {
+              "id": "35137d1dd5034744928b21515daf12b7",
+              "code": "673900",
+              "name": "Bank Charges",
+              "system_key": "BANK_CHARGES_EXPENSE"
+            },
+            {
+              "id": "193f64c424644f8fab3088e94908ab49",
+              "code": "675100",
+              "name": "FX Loss",
+              "system_key": "FX_LOSS"
+            },
+            {
+              "id": "7cf36702e6094ca1a0333a0777bfc1be",
+              "code": "681200",
+              "name": "Net Book Value of Disposed Assets",
+              "system_key": "FA_DISPOSAL_NBV"
+            },
+            {
+              "id": "148f760e3c3c4508b44e8e33958fe510",
+              "code": "685110",
+              "name": "Donations",
+              "system_key": "DONATIONS_EXPENSE"
+            },
+            {
+              "id": "ref_acct_rent",
+              "code": "900003",
+              "name": "Contract Rent",
+              "system_key": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bill-on-credit",
+      "request": {
+        "name": "bill-on-credit",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Landlord",
+          "bill_date": "2026-12-01",
+          "memo": "rent",
+          "lines": [
+            {
+              "description": "December rent",
+              "expense_system_key": "RENT_EXPENSE",
+              "amount": "1500.00"
+            }
+          ]
+        },
+        "capture": {
+          "bill1": "id"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ea65ca9f93c742dcb5c96dc546868a94",
+          "bill_no": "BILL-20261201-001",
+          "total": "1500.00",
+          "status": "OPEN"
+        }
+      }
+    },
+    {
+      "name": "bill-paid-cash",
+      "request": {
+        "name": "bill-paid-cash",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Corner Shop",
+          "bill_date": "2026-12-02",
+          "payment_system_key": "CASH",
+          "lines": [
+            {
+              "description": "snacks",
+              "expense_system_key": "OFFICE_EXPENSE",
+              "amount": "40.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "4bf51fdc549046258d9be978a75afdd9",
+          "bill_no": "BILL-20261202-001",
+          "total": "40.00",
+          "status": "PAID"
+        }
+      }
+    },
+    {
+      "name": "bill-standard-vat",
+      "request": {
+        "name": "bill-standard-vat",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Electric Co",
+          "bill_date": "2026-12-03",
+          "tax_code_id": "{std}",
+          "lines": [
+            {
+              "description": "power",
+              "expense_system_key": "UTILITIES_EXPENSE",
+              "amount": "500.00"
+            }
+          ]
+        },
+        "capture": {
+          "bill3": "id"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "676c597c734544a59927e895f20a517b",
+          "bill_no": "BILL-20261203-001",
+          "total": "555.00",
+          "status": "OPEN"
+        }
+      }
+    },
+    {
+      "name": "bill-lbp-credit",
+      "request": {
+        "name": "bill-lbp-credit",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "LBP Landlord",
+          "bill_date": "2026-12-04",
+          "currency": "LBP",
+          "fx_rate": "89500",
+          "lines": [
+            {
+              "description": "shop rent",
+              "expense_system_key": "RENT_EXPENSE",
+              "amount": "89500000.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "02bb06523f77438ebae15f77ba606cd7",
+          "bill_no": "BILL-20261204-001",
+          "total": "89500000.00",
+          "status": "OPEN"
+        }
+      }
+    },
+    {
+      "name": "bill-second-landlord",
+      "request": {
+        "name": "bill-second-landlord",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Landlord",
+          "bill_date": "2026-12-05",
+          "lines": [
+            {
+              "description": "parking",
+              "expense_system_key": "RENT_EXPENSE",
+              "amount": "50.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "208c06b128404e8d9f4f0c04f7c0656a",
+          "bill_no": "BILL-20261205-001",
+          "total": "50.00",
+          "status": "OPEN"
+        }
+      }
+    },
+    {
+      "name": "bill-unknown-account",
+      "request": {
+        "name": "bill-unknown-account",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Landlord",
+          "bill_date": "2026-12-06",
+          "lines": [
+            {
+              "expense_account_id": "no-such-account",
+              "amount": "1.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Expense account not found"
+        }
+      }
+    },
+    {
+      "name": "bill-not-expense",
+      "request": {
+        "name": "bill-not-expense",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Landlord",
+          "bill_date": "2026-12-06",
+          "lines": [
+            {
+              "expense_account_id": "ref_acct_till",
+              "amount": "1.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Account 900001 is not an EXPENSE account"
+        }
+      }
+    },
+    {
+      "name": "bill-unknown-tax-code",
+      "request": {
+        "name": "bill-unknown-tax-code",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Landlord",
+          "bill_date": "2026-12-06",
+          "tax_code_id": "no-such-code",
+          "lines": [
+            {
+              "expense_system_key": "RENT_EXPENSE",
+              "amount": "1.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Tax code not found"
+        }
+      }
+    },
+    {
+      "name": "bill-no-lines",
+      "request": {
+        "name": "bill-no-lines",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Landlord",
+          "bill_date": "2026-12-06",
+          "lines": []
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "too_short",
+              "loc": [
+                "body",
+                "lines"
+              ],
+              "msg": "List should have at least 1 item after validation, not 0",
+              "input": [],
+              "ctx": {
+                "field_type": "List",
+                "min_length": 1,
+                "actual_length": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bill-amount-zero",
+      "request": {
+        "name": "bill-amount-zero",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Landlord",
+          "bill_date": "2026-12-06",
+          "lines": [
+            {
+              "expense_system_key": "RENT_EXPENSE",
+              "amount": "0"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "greater_than",
+              "loc": [
+                "body",
+                "lines",
+                0,
+                "amount"
+              ],
+              "msg": "Input should be greater than 0",
+              "input": "0",
+              "ctx": {
+                "gt": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bill-supplier-unknown",
+      "request": {
+        "name": "bill-supplier-unknown",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Landlord",
+          "supplier_id": "no-such-supplier",
+          "bill_date": "2026-12-06",
+          "lines": [
+            {
+              "expense_system_key": "RENT_EXPENSE",
+              "amount": "1.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "bills-list",
+      "request": {
+        "name": "bills-list",
+        "method": "GET",
+        "path": "/api/accounting/expenses/bills"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "208c06b128404e8d9f4f0c04f7c0656a",
+              "bill_no": "BILL-20261205-001",
+              "vendor_name": "Landlord",
+              "bill_date": "2026-12-05",
+              "total": "50.00",
+              "amount_paid": "0.00",
+              "status": "OPEN"
+            },
+            {
+              "id": "02bb06523f77438ebae15f77ba606cd7",
+              "bill_no": "BILL-20261204-001",
+              "vendor_name": "LBP Landlord",
+              "bill_date": "2026-12-04",
+              "total": "89500000.00",
+              "amount_paid": "0.00",
+              "status": "OPEN"
+            },
+            {
+              "id": "676c597c734544a59927e895f20a517b",
+              "bill_no": "BILL-20261203-001",
+              "vendor_name": "Electric Co",
+              "bill_date": "2026-12-03",
+              "total": "555.00",
+              "amount_paid": "0.00",
+              "status": "OPEN"
+            },
+            {
+              "id": "4bf51fdc549046258d9be978a75afdd9",
+              "bill_no": "BILL-20261202-001",
+              "vendor_name": "Corner Shop",
+              "bill_date": "2026-12-02",
+              "total": "40.00",
+              "amount_paid": "40.00",
+              "status": "PAID"
+            },
+            {
+              "id": "ea65ca9f93c742dcb5c96dc546868a94",
+              "bill_no": "BILL-20261201-001",
+              "vendor_name": "Landlord",
+              "bill_date": "2026-12-01",
+              "total": "1500.00",
+              "amount_paid": "0.00",
+              "status": "OPEN"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "bills-landlord",
+      "request": {
+        "name": "bills-landlord",
+        "method": "GET",
+        "path": "/api/accounting/expenses/bills?vendor_name=Landlord"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "208c06b128404e8d9f4f0c04f7c0656a",
+              "bill_no": "BILL-20261205-001",
+              "vendor_name": "Landlord",
+              "bill_date": "2026-12-05",
+              "total": "50.00",
+              "amount_paid": "0.00",
+              "status": "OPEN"
+            },
+            {
+              "id": "ea65ca9f93c742dcb5c96dc546868a94",
+              "bill_no": "BILL-20261201-001",
+              "vendor_name": "Landlord",
+              "bill_date": "2026-12-01",
+              "total": "1500.00",
+              "amount_paid": "0.00",
+              "status": "OPEN"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "payment-fifo",
+      "request": {
+        "name": "payment-fifo",
+        "method": "POST",
+        "path": "/api/accounting/expenses/payments",
+        "body": {
+          "vendor_name": "Landlord",
+          "payment_date": "2026-12-10",
+          "amount": "1520.00",
+          "payment_system_key": "CASH",
+          "memo": "rent and parking"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "cd5395430e8b4ff3ae420f70889b1e2c",
+          "payment_no": "VP-20261210-001",
+          "unapplied_amount": "0.00"
+        }
+      }
+    },
+    {
+      "name": "payment-lbp",
+      "request": {
+        "name": "payment-lbp",
+        "method": "POST",
+        "path": "/api/accounting/expenses/payments",
+        "body": {
+          "vendor_name": "LBP Landlord",
+          "payment_date": "2026-12-11",
+          "amount": "89500000.00",
+          "payment_system_key": "CASH_LBP",
+          "currency": "LBP",
+          "fx_rate": "92000"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "0942e13bf5124560b49d50a8e0ba574c",
+          "payment_no": "VP-20261211-001",
+          "unapplied_amount": "0.00"
+        }
+      }
+    },
+    {
+      "name": "payment-hand-picked",
+      "request": {
+        "name": "payment-hand-picked",
+        "method": "POST",
+        "path": "/api/accounting/expenses/payments",
+        "body": {
+          "vendor_name": "Electric Co",
+          "payment_date": "2026-12-12",
+          "amount": "100.00",
+          "payment_system_key": "BANK",
+          "allocations": [
+            {
+              "bill_id": "{bill3}",
+              "amount": "100.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "5653618a389d415d97c59b7c288a08eb",
+          "payment_no": "VP-20261212-001",
+          "unapplied_amount": "0.00"
+        }
+      }
+    },
+    {
+      "name": "payment-amount-zero",
+      "request": {
+        "name": "payment-amount-zero",
+        "method": "POST",
+        "path": "/api/accounting/expenses/payments",
+        "body": {
+          "vendor_name": "Landlord",
+          "payment_date": "2026-12-12",
+          "amount": "0"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "greater_than",
+              "loc": [
+                "body",
+                "amount"
+              ],
+              "msg": "Input should be greater than 0",
+              "input": "0",
+              "ctx": {
+                "gt": 0
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "expenses-verify",
+      "request": {
+        "name": "expenses-verify",
+        "method": "GET",
+        "path": "/api/accounting/expenses/verify"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "gl": "485.00",
+          "subledger": "485.00",
+          "matches": true
+        }
+      }
+    },
+    {
+      "name": "ar-customer",
+      "request": {
+        "name": "ar-customer",
+        "method": "POST",
+        "path": "/api/accounting/ar/customers",
+        "body": {
+          "name": "VAT Customer",
+          "currency": "USD"
+        },
+        "capture": {
+          "cust": "id"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "14767e3129f94f498a43684f77a97d34",
+          "name": "VAT Customer",
+          "phone": null,
+          "email": null,
+          "currency": "USD",
+          "credit_limit": null,
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "ar-invoice-vat",
+      "request": {
+        "name": "ar-invoice-vat",
+        "method": "POST",
+        "path": "/api/accounting/ar/invoices",
+        "body": {
+          "customer_id": "{cust}",
+          "invoice_date": "2026-11-10",
+          "vat_percent": "11",
+          "memo": "VAT sale",
+          "lines": [
+            {
+              "description": "Necklace",
+              "quantity": 1,
+              "unit_price": "1000.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "1b33f0208d7547b78f2d1d05d75fc9eb",
+          "invoice_no": "AR-20261110-001",
+          "total": "1110.00",
+          "status": "OPEN"
+        }
+      }
+    },
+    {
+      "name": "accounts",
+      "request": {
+        "name": "accounts",
+        "method": "GET",
+        "path": "/api/accounting/accounts",
+        "capture": {
+          "vatPayable": "items.26.id",
+          "bankCharges": "items.60.id"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "debf6afa0ae047e0b46f24fc56527670",
+              "code": "101301",
+              "name": "Subscribed Capital",
+              "type": "EQUITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "CAPITAL",
+              "is_active": true
+            },
+            {
+              "id": "260a33528d93475ebb6b13c45df19521",
+              "code": "101401",
+              "name": "Retained Earnings",
+              "type": "EQUITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "RETAINED_EARNINGS",
+              "is_active": true
+            },
+            {
+              "id": "bc7668f8f8474e0aaa239ffb478702a7",
+              "code": "101901",
+              "name": "Opening Balance Equity",
+              "type": "EQUITY",
+              "denomination": "DUAL",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "OPENING_BALANCE_EQUITY",
+              "is_active": true
+            },
+            {
+              "id": "0d97d060ad7144a3bb337ed8b681d73c",
+              "code": "111001",
+              "name": "Legal Reserve",
+              "type": "EQUITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "LEGAL_RESERVE",
+              "is_active": true
+            },
+            {
+              "id": "cbbdc914137845e3bdb5957656ef8b52",
+              "code": "121001",
+              "name": "Profit Brought Forward",
+              "type": "EQUITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "PROFIT_BROUGHT_FORWARD",
+              "is_active": true
+            },
+            {
+              "id": "7fa6ce8c4c4f4c28a695c457fbea42d5",
+              "code": "125001",
+              "name": "Losses Brought Forward",
+              "type": "EQUITY",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "LOSS_BROUGHT_FORWARD",
+              "is_active": true
+            },
+            {
+              "id": "5da22d56fd234c64aa83989e9c403ef0",
+              "code": "225101",
+              "name": "Transportation Equipment",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_VEHICLES",
+              "is_active": true
+            },
+            {
+              "id": "a06f3c9304cd49e2bc1d8375c14f3292",
+              "code": "226101",
+              "name": "General Installations",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_INSTALLATIONS",
+              "is_active": true
+            },
+            {
+              "id": "0e0d4cb9673c4947a403d9e8275982f9",
+              "code": "226211",
+              "name": "Office & Computer Equipment",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_OFFICE_EQUIPMENT",
+              "is_active": true
+            },
+            {
+              "id": "4b885153086b4b08bfa5cec06a7ba457",
+              "code": "226221",
+              "name": "Computer Equipment & Programs",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_COMPUTER",
+              "is_active": true
+            },
+            {
+              "id": "94a4d93d48674b08b7192639e168fadc",
+              "code": "226311",
+              "name": "Furniture & Fixtures",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_FURNITURE",
+              "is_active": true
+            },
+            {
+              "id": "2d10950453ec4f54beadd9f726386569",
+              "code": "259001",
+              "name": "Deposits Paid",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "DEPOSITS_PAID",
+              "is_active": true
+            },
+            {
+              "id": "d2125d2c649048a6a03dc24018ec07cf",
+              "code": "282521",
+              "name": "Accum. Dep - Vehicles",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_ACCUM_DEP_VEHICLES",
+              "is_active": true
+            },
+            {
+              "id": "cbe818c796514ae7932e15f8d69ca16b",
+              "code": "282611",
+              "name": "Accum. Dep - Installations",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_ACCUM_DEP_INSTALLATIONS",
+              "is_active": true
+            },
+            {
+              "id": "b812eb3f1c1e4e7db708291c04f5e7c2",
+              "code": "282621",
+              "name": "Accum. Dep - Office Equipment",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_ACCUM_DEP_OFFICE",
+              "is_active": true
+            },
+            {
+              "id": "224c13d241ec4604b0b2ad580c720ed0",
+              "code": "282622",
+              "name": "Accum. Dep - Computer",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_ACCUM_DEP_COMPUTER",
+              "is_active": true
+            },
+            {
+              "id": "5db7c08ccd0c4d348c5e3e0142ce6d56",
+              "code": "282631",
+              "name": "Accum. Dep - Furniture",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_ACCUM_DEP_FURNITURE",
+              "is_active": true
+            },
+            {
+              "id": "173caee565ec49299c9503f439ecebad",
+              "code": "370011",
+              "name": "Metal Inventory",
+              "type": "ASSET",
+              "denomination": "DUAL",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "METAL_INVENTORY",
+              "is_active": true
+            },
+            {
+              "id": "566734b5f2784d4ea8eb465d6b045941",
+              "code": "370012",
+              "name": "Product Inventory",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "PRODUCT_INVENTORY",
+              "is_active": true
+            },
+            {
+              "id": "e1dee31ef4c44254af033db7036ffa05",
+              "code": "370013",
+              "name": "Stone Inventory",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "STONE_INVENTORY",
+              "is_active": true
+            },
+            {
+              "id": "f8572bd4488d4c6baadcad5501b8eab9",
+              "code": "370019",
+              "name": "Metal Clearing",
+              "type": "ASSET",
+              "denomination": "DUAL",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "METAL_CLEARING",
+              "is_active": true
+            },
+            {
+              "id": "10ff604f2ee64eb8b84f4b41bcf5d520",
+              "code": "401101",
+              "name": "Accounts Payable",
+              "type": "LIABILITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "AP",
+              "is_active": true
+            },
+            {
+              "id": "37502a631297443aaa6a71d544a4ca74",
+              "code": "401102",
+              "name": "Metal AP",
+              "type": "LIABILITY",
+              "denomination": "DUAL",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "METAL_AP",
+              "is_active": true
+            },
+            {
+              "id": "7686bf1c3c9c48ba8a37ebf739df30e1",
+              "code": "411111",
+              "name": "Accounts Receivable",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "AR",
+              "is_active": true
+            },
+            {
+              "id": "249b8a6b597b4b6e845eaabc40a1854c",
+              "code": "419101",
+              "name": "Customer Deposits",
+              "type": "LIABILITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "CUSTOMER_DEPOSITS",
+              "is_active": true
+            },
+            {
+              "id": "f4be20a9e8a640428e74fc309e85f750",
+              "code": "442611",
+              "name": "VAT Receivable (input)",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "VAT_RECEIVABLE",
+              "is_active": true
+            },
+            {
+              "id": "495e262e636742b49ac90862789285f1",
+              "code": "442701",
+              "name": "VAT Payable (output)",
+              "type": "LIABILITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "VAT_PAYABLE",
+              "is_active": true
+            },
+            {
+              "id": "569ebb3d88344f9fab2174532b5d267e",
+              "code": "461901",
+              "name": "Vendor Payables",
+              "type": "LIABILITY",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "VENDOR_AP",
+              "is_active": true
+            },
+            {
+              "id": "9ef245cbfac7404dbc1fad345d468faf",
+              "code": "512201",
+              "name": "Bank",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "BANK",
+              "is_active": true
+            },
+            {
+              "id": "173fdfad395d4d588ce8e6c31d1a2116",
+              "code": "512202",
+              "name": "LBP Bank",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "LBP",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "97bdd3e5a6f44775a274996230abae6c",
+              "code": "530001",
+              "name": "Cash (USD)",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "CASH",
+              "is_active": true
+            },
+            {
+              "id": "41d3dc94cffc45ea831517698239148c",
+              "code": "530002",
+              "name": "Petty Cash",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "CASH_PETTY",
+              "is_active": true
+            },
+            {
+              "id": "c9a906e210264502b8e62f9fc5912815",
+              "code": "530003",
+              "name": "Vault",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "d9c3075e64f24e94abf00bb071bc579d",
+              "code": "530011",
+              "name": "Cash (LBP)",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "LBP",
+              "system_key": "CASH_LBP",
+              "is_active": true
+            },
+            {
+              "id": "f72b58c9de4641a4a1ff5ca232f27e98",
+              "code": "540005",
+              "name": "Credit Cards (clearing)",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "CREDIT_CARD_CLEARING",
+              "is_active": true
+            },
+            {
+              "id": "3b0286869ef54cbe894dae7198d3be53",
+              "code": "611701",
+              "name": "Metal COGS",
+              "type": "EXPENSE",
+              "denomination": "DUAL",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "METAL_COGS",
+              "is_active": true
+            },
+            {
+              "id": "20ce4366577340a28240fbb175416e60",
+              "code": "611702",
+              "name": "Making COGS",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "MAKING_COGS",
+              "is_active": true
+            },
+            {
+              "id": "da6a138eb6444f68ae925db8d63c29c0",
+              "code": "611703",
+              "name": "Stone COGS",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "STONE_COGS",
+              "is_active": true
+            },
+            {
+              "id": "e11d985cab1b4ea3a3ecc9704b23a1cd",
+              "code": "626111",
+              "name": "Delivery/Transport on Sales",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FREIGHT_OUT_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "09c8c5f5c2e74a44bf8c74d70a5ecd96",
+              "code": "626151",
+              "name": "Telephone & Telecom",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "TELECOM_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "ce2e72c40c5f484cb7b7f38fc9532854",
+              "code": "626310",
+              "name": "Rent Expense",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "RENT_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "ac5ea09c22e1474cb372f330afb48f05",
+              "code": "626330",
+              "name": "Water",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "WATER_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "9e07efd6d73844b0bb4ffa3de85766d8",
+              "code": "626340",
+              "name": "Utilities Expense",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "UTILITIES_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "6062cd60637c43dd8dd5e9c41243b3e2",
+              "code": "626530",
+              "name": "Professional Fees",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "PROFESSIONAL_FEES_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "1ea06f41b2f943b3a74ed5932ad821b9",
+              "code": "626800",
+              "name": "Insurance",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "INSURANCE_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "fd0422e4f0cb4cdfa3e4816956f781f3",
+              "code": "626910",
+              "name": "Medical Care",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "MEDICAL_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "95e09803b1314d04870885b26d494007",
+              "code": "626930",
+              "name": "Marketing Expense",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "MARKETING_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "868affd4b21e41d5af938bc0d16a7ddb",
+              "code": "626940",
+              "name": "Office Supplies",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "OFFICE_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "b2c101d7f7ce4def9e9be5e4bd1b4266",
+              "code": "626991",
+              "name": "Miscellaneous Expense",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "MISC_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "a15337a2bafb40349eade9b3f9c9ad1f",
+              "code": "631100",
+              "name": "Salaries Expense",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "SALARIES_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "42927e8a22f84ee9b07dbc13f97a252d",
+              "code": "642000",
+              "name": "Municipality Taxes",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "MUNICIPALITY_TAX_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "c49b504ac32a44cb91614617aa6205e4",
+              "code": "643000",
+              "name": "VAT Non-Recoverable",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "VAT_NONRECOVERABLE_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "223159394dfa42d794cc28ddc4e189ef",
+              "code": "644000",
+              "name": "Registration Fees",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "REGISTRATION_FEES_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "e60d3c40b25c4de785c30d07998b0a40",
+              "code": "645801",
+              "name": "Tax Penalties & Interest",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "TAX_PENALTIES_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "c612a38e45554fbdbce3331fd0c21795",
+              "code": "651251",
+              "name": "Depreciation - Vehicles",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "DEP_EXPENSE_VEHICLES",
+              "is_active": true
+            },
+            {
+              "id": "47116daf0b754aa096731d233830ec0f",
+              "code": "651261",
+              "name": "Depreciation - Installations",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "DEP_EXPENSE_INSTALLATIONS",
+              "is_active": true
+            },
+            {
+              "id": "6c1e9cf3dfd44769b272720f50597f22",
+              "code": "651262",
+              "name": "Depreciation - Office&Computer",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "DEP_EXPENSE_OFFICE",
+              "is_active": true
+            },
+            {
+              "id": "e75291332b744e078ec5bfeba8ad333d",
+              "code": "651263",
+              "name": "Depreciation - Furniture",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "DEP_EXPENSE_FURNITURE",
+              "is_active": true
+            },
+            {
+              "id": "f3eb9d1dc79b4767bda85af1ea00880a",
+              "code": "655300",
+              "name": "Inventory Adjustment Expense",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "ADJUSTMENT_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "2285e91fd8ac4f33943c9c483ec5f646",
+              "code": "673100",
+              "name": "Interest on Loans",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "INTEREST_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "35137d1dd5034744928b21515daf12b7",
+              "code": "673900",
+              "name": "Bank Charges",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "BANK_CHARGES_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "193f64c424644f8fab3088e94908ab49",
+              "code": "675100",
+              "name": "FX Loss",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FX_LOSS",
+              "is_active": true
+            },
+            {
+              "id": "7cf36702e6094ca1a0333a0777bfc1be",
+              "code": "681200",
+              "name": "Net Book Value of Disposed Assets",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_DISPOSAL_NBV",
+              "is_active": true
+            },
+            {
+              "id": "148f760e3c3c4508b44e8e33958fe510",
+              "code": "685110",
+              "name": "Donations",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "DONATIONS_EXPENSE",
+              "is_active": true
+            },
+            {
+              "id": "3c24b1cb20bc4e16b944128720227132",
+              "code": "701000",
+              "name": "Sales Revenue",
+              "type": "INCOME",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "SALES_REVENUE",
+              "is_active": true
+            },
+            {
+              "id": "104638a46a1b45ea851623bf2ecc1f46",
+              "code": "709000",
+              "name": "Discounts Allowed",
+              "type": "INCOME",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "SALES_DISCOUNTS",
+              "is_active": true
+            },
+            {
+              "id": "f0fe5bb4660b49119a634756a5bf945d",
+              "code": "713000",
+              "name": "Making-Charge Revenue",
+              "type": "INCOME",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "MAKING_CHARGE_REVENUE",
+              "is_active": true
+            },
+            {
+              "id": "bb039ac88d694e7da865a95626ba04b7",
+              "code": "775100",
+              "name": "FX Gain",
+              "type": "INCOME",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FX_GAIN",
+              "is_active": true
+            },
+            {
+              "id": "fed842dc48a740179056245bbf12b723",
+              "code": "781200",
+              "name": "Gain on Asset Disposal",
+              "type": "INCOME",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": "FA_DISPOSAL_GAIN",
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_till",
+              "code": "900001",
+              "name": "Contract Till",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_sales",
+              "code": "900002",
+              "name": "Contract Sales",
+              "type": "INCOME",
+              "denomination": "MONEY",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_rent",
+              "code": "900003",
+              "name": "Contract Rent",
+              "type": "EXPENSE",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_gold",
+              "code": "900004",
+              "name": "Contract Gold",
+              "type": "ASSET",
+              "denomination": "DUAL",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_gold_eq",
+              "code": "900005",
+              "name": "Contract Gold Equity",
+              "type": "EQUITY",
+              "denomination": "DUAL",
+              "normal_balance": "CREDIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_bar",
+              "code": "900006",
+              "name": "Contract Bars",
+              "type": "ASSET",
+              "denomination": "METAL",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": null,
+              "system_key": null,
+              "is_active": true
+            },
+            {
+              "id": "ref_acct_old",
+              "code": "900007",
+              "name": "Contract Closed Account",
+              "type": "ASSET",
+              "denomination": "MONEY",
+              "normal_balance": "DEBIT",
+              "parent_id": null,
+              "currency": "USD",
+              "system_key": null,
+              "is_active": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "journal-vat-payment",
+      "request": {
+        "name": "journal-vat-payment",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-12-20",
+          "memo": "VAT payment Q3",
+          "lines": [
+            {
+              "account_id": "{vatPayable}",
+              "money_debit": "20.00",
+              "base_debit": "20.00"
+            },
+            {
+              "account_id": "{bankGl}",
+              "money_credit": "20.00",
+              "base_credit": "20.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "37ae8108f20c4c62bda36e71f65a0671",
+          "entry_no": "JE-20261220-001",
+          "entry_date": "2026-12-20",
+          "period_id": "ref_period_202612",
+          "memo": "VAT payment Q3",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-10T09:44:36.408950Z",
+          "prev_hash": "325a58235f453eef3bcb4e32e3796de09457b96cc9ff772129d56bdd652ca947",
+          "entry_hash": "319b09d3599e7f40011819c023ca26e1616922fe7ac0c7b9c325f7f660ac467f",
+          "lines": [
+            {
+              "id": "02c61cca17a34b92bf0d9aa847c6342c",
+              "line_no": 0,
+              "account_id": "495e262e636742b49ac90862789285f1",
+              "money_debit": "20.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "20.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "0ffbeef7e3f944b0aa0d3eeed96b17a6",
+              "line_no": 1,
+              "account_id": "9ef245cbfac7404dbc1fad345d468faf",
+              "money_debit": "0.00",
+              "money_credit": "20.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "20.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "vat-return-q4",
+      "request": {
+        "name": "vat-return-q4",
+        "method": "GET",
+        "path": "/api/accounting/tax/vat-return?year=2026&quarter=4"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "year": 2026,
+          "quarter": 4,
+          "from": "2026-10-01",
+          "until": "2026-12-31",
+          "output_vat": "90.00",
+          "input_vat": "55.00",
+          "net_payable": "35.00",
+          "direction": "PAYABLE",
+          "transactions": [
+            {
+              "entry_no": "JE-20261110-001",
+              "date": "2026-11-10",
+              "source_type": "AR_INVOICE",
+              "kind": "output",
+              "vat": "110.00"
+            },
+            {
+              "entry_no": "JE-20261203-002",
+              "date": "2026-12-03",
+              "source_type": "VENDOR_BILL",
+              "kind": "input",
+              "vat": "55.00"
+            },
+            {
+              "entry_no": "JE-20261220-001",
+              "date": "2026-12-20",
+              "source_type": "MANUAL",
+              "kind": "output",
+              "vat": "-20.00"
+            }
+          ],
+          "cash_split": {
+            "cash_75": "26.25",
+            "transfer_25": "8.75",
+            "bdl_account": "700361115",
+            "note": "Crisis-era 75/25 cash split — verify current MoF instructions; not enforced in GL."
+          }
+        }
+      }
+    },
+    {
+      "name": "vat-return-q3",
+      "request": {
+        "name": "vat-return-q3",
+        "method": "GET",
+        "path": "/api/accounting/tax/vat-return?year=2026&quarter=3"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "year": 2026,
+          "quarter": 3,
+          "from": "2026-07-01",
+          "until": "2026-09-30",
+          "output_vat": "0.00",
+          "input_vat": "0.00",
+          "net_payable": "0.00",
+          "direction": "NIL",
+          "transactions": [],
+          "cash_split": null
+        }
+      }
+    },
+    {
+      "name": "vat-return-quarter-5",
+      "request": {
+        "name": "vat-return-quarter-5",
+        "method": "GET",
+        "path": "/api/accounting/tax/vat-return?year=2026&quarter=5"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "less_than_equal",
+              "loc": [
+                "query",
+                "quarter"
+              ],
+              "msg": "Input should be less than or equal to 4",
+              "input": "5",
+              "ctx": {
+                "le": 4
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "vat-return-missing-year",
+      "request": {
+        "name": "vat-return-missing-year",
+        "method": "GET",
+        "path": "/api/accounting/tax/vat-return?quarter=4"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "query",
+                "year"
+              ],
+              "msg": "Field required",
+              "input": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "expenses-by-category",
+      "request": {
+        "name": "expenses-by-category",
+        "method": "GET",
+        "path": "/api/accounting/expenses/reports/by-category?from=2026-12-01&until=2026-12-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "from": "2026-12-01",
+          "until": "2026-12-31",
+          "accounts": [
+            {
+              "code": "626310",
+              "name": "Rent Expense",
+              "system_key": "RENT_EXPENSE",
+              "amount": "2550.00"
+            },
+            {
+              "code": "626340",
+              "name": "Utilities Expense",
+              "system_key": "UTILITIES_EXPENSE",
+              "amount": "500.00"
+            },
+            {
+              "code": "626940",
+              "name": "Office Supplies",
+              "system_key": "OFFICE_EXPENSE",
+              "amount": "40.00"
+            }
+          ],
+          "total": "3090.00"
+        }
+      }
+    },
+    {
+      "name": "expenses-by-category-missing-from",
+      "request": {
+        "name": "expenses-by-category-missing-from",
+        "method": "GET",
+        "path": "/api/accounting/expenses/reports/by-category?until=2026-12-31"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "query",
+                "from"
+              ],
+              "msg": "Field required",
+              "input": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "expenses-vendor-spend",
+      "request": {
+        "name": "expenses-vendor-spend",
+        "method": "GET",
+        "path": "/api/accounting/expenses/reports/vendor-spend?from=2026-12-01&until=2026-12-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "from": "2026-12-01",
+          "until": "2026-12-31",
+          "vendors": [
+            {
+              "vendor_name": "Corner Shop",
+              "total": "40.00"
+            },
+            {
+              "vendor_name": "Electric Co",
+              "total": "555.00"
+            },
+            {
+              "vendor_name": "LBP Landlord",
+              "total": "89500000.00"
+            },
+            {
+              "vendor_name": "Landlord",
+              "total": "1550.00"
+            }
+          ],
+          "total": "89502145.00"
+        }
+      }
+    },
+    {
+      "name": "expenses-verify-after",
+      "request": {
+        "name": "expenses-verify-after",
+        "method": "GET",
+        "path": "/api/accounting/expenses/verify"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "gl": "485.00",
+          "subledger": "485.00",
+          "matches": true
+        }
+      }
+    },
+    {
+      "name": "stmt-import",
+      "request": {
+        "name": "stmt-import",
+        "method": "POST",
+        "path": "/api/accounting/bank/accounts/{bank}/statement-import",
+        "upload": {
+          "fixture": "stmt-bank",
+          "filename": "statement.csv",
+          "contentType": "text/csv"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "imported": 5
+        }
+      }
+    },
+    {
+      "name": "stmt-import-no-amount",
+      "request": {
+        "name": "stmt-import-no-amount",
+        "method": "POST",
+        "path": "/api/accounting/bank/accounts/{bank}/statement-import",
+        "upload": {
+          "fixture": "stmt-no-amount",
+          "filename": "statement.csv",
+          "contentType": "text/csv"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "CSV must have 'date' and 'amount' columns"
+        }
+      }
+    },
+    {
+      "name": "stmt-import-bad-date",
+      "request": {
+        "name": "stmt-import-bad-date",
+        "method": "POST",
+        "path": "/api/accounting/bank/accounts/{bank}/statement-import",
+        "upload": {
+          "fixture": "stmt-bad-date",
+          "filename": "statement.csv",
+          "contentType": "text/csv"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Bad CSV row 2: month must be in 1..12"
+        }
+      }
+    },
+    {
+      "name": "stmt-import-latin1",
+      "request": {
+        "name": "stmt-import-latin1",
+        "method": "POST",
+        "path": "/api/accounting/bank/accounts/{bank}/statement-import",
+        "upload": {
+          "fixture": "stmt-latin1",
+          "filename": "statement.csv",
+          "contentType": "text/csv"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "stmt-import-unknown-account",
+      "request": {
+        "name": "stmt-import-unknown-account",
+        "method": "POST",
+        "path": "/api/accounting/bank/accounts/no-such-account/statement-import",
+        "upload": {
+          "fixture": "stmt-bank",
+          "filename": "statement.csv",
+          "contentType": "text/csv"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "stmt-lines",
+      "request": {
+        "name": "stmt-lines",
+        "method": "GET",
+        "path": "/api/accounting/bank/accounts/{bank}/statement-lines",
+        "capture": {
+          "slFee": "items.4.id"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "6af7aff4bedc43ab8808b30985aefb83",
+              "date": "2026-12-03",
+              "description": "card settlement",
+              "amount": "100.00",
+              "reference": "C1",
+              "status": "UNMATCHED",
+              "matched_gl_line_id": null
+            },
+            {
+              "id": "74b5a16a50774e7ab43bf6e638da7c3e",
+              "date": "2026-12-05",
+              "description": "deposit",
+              "amount": "250.00",
+              "reference": "D1",
+              "status": "UNMATCHED",
+              "matched_gl_line_id": null
+            },
+            {
+              "id": "efb92667bbb94649aea77bacb9935d85",
+              "date": "2026-12-12",
+              "description": "Electric Co",
+              "amount": "-100.00",
+              "reference": "E1",
+              "status": "UNMATCHED",
+              "matched_gl_line_id": null
+            },
+            {
+              "id": "a6a911a6f38f478d92fda148afbab4c0",
+              "date": "2026-12-20",
+              "description": "VAT",
+              "amount": "-20.00",
+              "reference": "V1",
+              "status": "UNMATCHED",
+              "matched_gl_line_id": null
+            },
+            {
+              "id": "4b1de39d76934b8b964f794d6da64932",
+              "date": "2026-12-28",
+              "description": "bank fee",
+              "amount": "-5.00",
+              "reference": "F1",
+              "status": "UNMATCHED",
+              "matched_gl_line_id": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "stmt-import-vault",
+      "request": {
+        "name": "stmt-import-vault",
+        "method": "POST",
+        "path": "/api/accounting/bank/accounts/{vault}/statement-import",
+        "upload": {
+          "fixture": "stmt-vault-twins",
+          "filename": "statement.csv",
+          "contentType": "text/csv"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "imported": 2
+        }
+      }
+    },
+    {
+      "name": "vault-stmt-lines",
+      "request": {
+        "name": "vault-stmt-lines",
+        "method": "GET",
+        "path": "/api/accounting/bank/accounts/{vault}/statement-lines",
+        "capture": {
+          "twin2": "items.1.id"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "46ee4bb0c37f46ec9160d06727e117e6",
+              "date": "2026-12-15",
+              "description": "cash deposit",
+              "amount": "500.00",
+              "reference": "T1",
+              "status": "UNMATCHED",
+              "matched_gl_line_id": null
+            },
+            {
+              "id": "006f5c15e87b4a8d9945e9f5675f84cd",
+              "date": "2026-12-15",
+              "description": "cash deposit",
+              "amount": "500.00",
+              "reference": "T1",
+              "status": "UNMATCHED",
+              "matched_gl_line_id": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "rec-start",
+      "request": {
+        "name": "rec-start",
+        "method": "POST",
+        "path": "/api/accounting/bank/reconciliations",
+        "body": {
+          "bank_account_id": "{bank}",
+          "statement_date": "2026-12-31",
+          "statement_balance": "225.00"
+        },
+        "capture": {
+          "rec1": "reconciliation_id"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "reconciliation_id": "8ea48fbbaf2943909d30541fb10e0b8e",
+          "statement_balance": "225.00",
+          "gl_balance": "230.00",
+          "cleared_amount": "0.00",
+          "difference": "-5.00",
+          "matched_count": 0,
+          "unmatched_count": 5
+        }
+      }
+    },
+    {
+      "name": "rec-get",
+      "request": {
+        "name": "rec-get",
+        "method": "GET",
+        "path": "/api/accounting/bank/reconciliations/{rec1}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "reconciliation_id": "8ea48fbbaf2943909d30541fb10e0b8e",
+          "statement_balance": "225.00",
+          "gl_balance": "230.00",
+          "cleared_amount": "0.00",
+          "difference": "-5.00",
+          "matched_count": 0,
+          "unmatched_count": 5
+        }
+      }
+    },
+    {
+      "name": "rec-suggestions",
+      "request": {
+        "name": "rec-suggestions",
+        "method": "GET",
+        "path": "/api/accounting/bank/reconciliations/{rec1}/suggestions",
+        "capture": {
+          "sl1": "suggestions.0.statement_line_id",
+          "gl1": "suggestions.0.gl_line_id"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "suggestions": [
+            {
+              "statement_line_id": "6af7aff4bedc43ab8808b30985aefb83",
+              "gl_line_id": "707f8ad6242540099e64e299d823adbe",
+              "gl_date": "2026-12-03",
+              "amount": "100.00"
+            },
+            {
+              "statement_line_id": "74b5a16a50774e7ab43bf6e638da7c3e",
+              "gl_line_id": "f4e19da7a3b94cfbb5613932d9529096",
+              "gl_date": "2026-12-04",
+              "amount": "250.00"
+            },
+            {
+              "statement_line_id": "efb92667bbb94649aea77bacb9935d85",
+              "gl_line_id": "7299d051ae244966ab31724b189460c4",
+              "gl_date": "2026-12-12",
+              "amount": "-100.00"
+            },
+            {
+              "statement_line_id": "a6a911a6f38f478d92fda148afbab4c0",
+              "gl_line_id": "0ffbeef7e3f944b0aa0d3eeed96b17a6",
+              "gl_date": "2026-12-20",
+              "amount": "-20.00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "rec-match",
+      "request": {
+        "name": "rec-match",
+        "method": "POST",
+        "path": "/api/accounting/bank/reconciliations/{rec1}/match",
+        "body": {
+          "statement_line_id": "{sl1}",
+          "gl_line_id": "{gl1}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "reconciliation_id": "8ea48fbbaf2943909d30541fb10e0b8e",
+          "statement_balance": "225.00",
+          "gl_balance": "230.00",
+          "cleared_amount": "100.00",
+          "difference": "-5.00",
+          "matched_count": 1,
+          "unmatched_count": 4
+        }
+      }
+    },
+    {
+      "name": "rec-match-again",
+      "request": {
+        "name": "rec-match-again",
+        "method": "POST",
+        "path": "/api/accounting/bank/reconciliations/{rec1}/match",
+        "body": {
+          "statement_line_id": "{sl1}",
+          "gl_line_id": "{gl1}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "reconciliation_id": "8ea48fbbaf2943909d30541fb10e0b8e",
+          "statement_balance": "225.00",
+          "gl_balance": "230.00",
+          "cleared_amount": "100.00",
+          "difference": "-5.00",
+          "matched_count": 1,
+          "unmatched_count": 4
+        }
+      }
+    },
+    {
+      "name": "rec-auto-match",
+      "request": {
+        "name": "rec-auto-match",
+        "method": "POST",
+        "path": "/api/accounting/bank/reconciliations/{rec1}/auto-match"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "reconciliation_id": "8ea48fbbaf2943909d30541fb10e0b8e",
+          "statement_balance": "225.00",
+          "gl_balance": "230.00",
+          "cleared_amount": "230.00",
+          "difference": "-5.00",
+          "matched_count": 4,
+          "unmatched_count": 1,
+          "matched": 3
+        }
+      }
+    },
+    {
+      "name": "rec-unknown",
+      "request": {
+        "name": "rec-unknown",
+        "method": "GET",
+        "path": "/api/accounting/bank/reconciliations/no-such-reconciliation"
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "rec-match-unknown-line",
+      "request": {
+        "name": "rec-match-unknown-line",
+        "method": "POST",
+        "path": "/api/accounting/bank/reconciliations/{rec1}/match",
+        "body": {
+          "statement_line_id": "no-such-line",
+          "gl_line_id": "{gl1}"
+        }
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "journal-bank-fee",
+      "request": {
+        "name": "journal-bank-fee",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-12-28",
+          "memo": "Bank fee",
+          "lines": [
+            {
+              "account_id": "{bankCharges}",
+              "money_debit": "5.00",
+              "base_debit": "5.00"
+            },
+            {
+              "account_id": "{bankGl}",
+              "money_credit": "5.00",
+              "base_credit": "5.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "dda0262af3ed47e78e1c97b2dc9e43da",
+          "entry_no": "JE-20261228-001",
+          "entry_date": "2026-12-28",
+          "period_id": "ref_period_202612",
+          "memo": "Bank fee",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-10T09:44:36.530671Z",
+          "prev_hash": "319b09d3599e7f40011819c023ca26e1616922fe7ac0c7b9c325f7f660ac467f",
+          "entry_hash": "81a945b5a4573622d780235080b2edb7364b58ce2f338b54442a075f5fb0b9dd",
+          "lines": [
+            {
+              "id": "707cec15384b47858b28fb9d3b6e2898",
+              "line_no": 0,
+              "account_id": "35137d1dd5034744928b21515daf12b7",
+              "money_debit": "5.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "5.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "73611a26df2b49378dafe2a55df85c3d",
+              "line_no": 1,
+              "account_id": "9ef245cbfac7404dbc1fad345d468faf",
+              "money_debit": "0.00",
+              "money_credit": "5.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "5.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "rec-auto-match-fee",
+      "request": {
+        "name": "rec-auto-match-fee",
+        "method": "POST",
+        "path": "/api/accounting/bank/reconciliations/{rec1}/auto-match"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "reconciliation_id": "8ea48fbbaf2943909d30541fb10e0b8e",
+          "statement_balance": "225.00",
+          "gl_balance": "225.00",
+          "cleared_amount": "225.00",
+          "difference": "0.00",
+          "matched_count": 5,
+          "unmatched_count": 0,
+          "matched": 1
+        }
+      }
+    },
+    {
+      "name": "rec-get-zero",
+      "request": {
+        "name": "rec-get-zero",
+        "method": "GET",
+        "path": "/api/accounting/bank/reconciliations/{rec1}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "reconciliation_id": "8ea48fbbaf2943909d30541fb10e0b8e",
+          "statement_balance": "225.00",
+          "gl_balance": "225.00",
+          "cleared_amount": "225.00",
+          "difference": "0.00",
+          "matched_count": 5,
+          "unmatched_count": 0
+        }
+      }
+    },
+    {
+      "name": "rec-complete",
+      "request": {
+        "name": "rec-complete",
+        "method": "POST",
+        "path": "/api/accounting/bank/reconciliations/{rec1}/complete"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "8ea48fbbaf2943909d30541fb10e0b8e",
+          "status": "COMPLETED"
+        }
+      }
+    },
+    {
+      "name": "rec1-unmatch",
+      "request": {
+        "name": "rec1-unmatch",
+        "method": "POST",
+        "path": "/api/accounting/bank/reconciliations/{rec1}/unmatch",
+        "body": {
+          "statement_line_id": "{sl1}"
+        }
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not Found"
+        }
+      }
+    },
+    {
+      "name": "bank-accounts-reconciled",
+      "request": {
+        "name": "bank-accounts-reconciled",
+        "method": "GET",
+        "path": "/api/accounting/bank/accounts"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "items": [
+            {
+              "id": "a9c00edceff641bc9fca7bd891e570d3",
+              "name": "Bank",
+              "gl_account_id": "9ef245cbfac7404dbc1fad345d468faf",
+              "account_type": "BANK",
+              "currency": "USD",
+              "bank_name": null,
+              "account_number": null,
+              "last_reconciled_at": "2026-12-10T09:44:36.553635Z",
+              "is_active": true
+            },
+            {
+              "id": "4801f6eefe544139b74b8618c4e9cf79",
+              "name": "Cash (LBP)",
+              "gl_account_id": "d9c3075e64f24e94abf00bb071bc579d",
+              "account_type": "CASH",
+              "currency": "LBP",
+              "bank_name": null,
+              "account_number": null,
+              "last_reconciled_at": null,
+              "is_active": true
+            },
+            {
+              "id": "36cd115dc9704479b434966a489aec12",
+              "name": "Cash (USD)",
+              "gl_account_id": "97bdd3e5a6f44775a274996230abae6c",
+              "account_type": "CASH",
+              "currency": "USD",
+              "bank_name": null,
+              "account_number": null,
+              "last_reconciled_at": null,
+              "is_active": true
+            },
+            {
+              "id": "d82ecc7949f14257bc590b5c2a551040",
+              "name": "Credit Cards (clearing)",
+              "gl_account_id": "f72b58c9de4641a4a1ff5ca232f27e98",
+              "account_type": "BANK",
+              "currency": "USD",
+              "bank_name": null,
+              "account_number": null,
+              "last_reconciled_at": null,
+              "is_active": true
+            },
+            {
+              "id": "f12b71f6c5804dc2a3604192850109fd",
+              "name": "LBP Bank",
+              "gl_account_id": "173fdfad395d4d588ce8e6c31d1a2116",
+              "account_type": "BANK",
+              "currency": "LBP",
+              "bank_name": "Contract Bank",
+              "account_number": "LB-0001",
+              "last_reconciled_at": null,
+              "is_active": true
+            },
+            {
+              "id": "27474a616a4245719dd9fb2a78917cde",
+              "name": "Petty Cash",
+              "gl_account_id": "41d3dc94cffc45ea831517698239148c",
+              "account_type": "PETTY_CASH",
+              "currency": "USD",
+              "bank_name": null,
+              "account_number": null,
+              "last_reconciled_at": null,
+              "is_active": true
+            },
+            {
+              "id": "b9dae7e68c8449af8f26bae108318283",
+              "name": "Vault",
+              "gl_account_id": "c9a906e210264502b8e62f9fc5912815",
+              "account_type": "CASH",
+              "currency": "USD",
+              "bank_name": null,
+              "account_number": null,
+              "last_reconciled_at": null,
+              "is_active": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "rec3-start",
+      "request": {
+        "name": "rec3-start",
+        "method": "POST",
+        "path": "/api/accounting/bank/reconciliations",
+        "body": {
+          "bank_account_id": "{vault}",
+          "statement_date": "2026-12-31",
+          "statement_balance": "1000.00"
+        },
+        "capture": {
+          "rec3": "reconciliation_id"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "reconciliation_id": "8fa2b11d39c1436d8c65c1404b6f6015",
+          "statement_balance": "1000.00",
+          "gl_balance": "500.00",
+          "cleared_amount": "0.00",
+          "difference": "500.00",
+          "matched_count": 0,
+          "unmatched_count": 2
+        }
+      }
+    },
+    {
+      "name": "rec3-suggestions",
+      "request": {
+        "name": "rec3-suggestions",
+        "method": "GET",
+        "path": "/api/accounting/bank/reconciliations/{rec3}/suggestions",
+        "capture": {
+          "vaultGl": "suggestions.0.gl_line_id"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "suggestions": [
+            {
+              "statement_line_id": "46ee4bb0c37f46ec9160d06727e117e6",
+              "gl_line_id": "82c0aaaa010d4c0f8a7951d3f451e8d7",
+              "gl_date": "2026-12-14",
+              "amount": "500.00"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "rec3-auto-match",
+      "request": {
+        "name": "rec3-auto-match",
+        "method": "POST",
+        "path": "/api/accounting/bank/reconciliations/{rec3}/auto-match"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "reconciliation_id": "8fa2b11d39c1436d8c65c1404b6f6015",
+          "statement_balance": "1000.00",
+          "gl_balance": "500.00",
+          "cleared_amount": "500.00",
+          "difference": "500.00",
+          "matched_count": 1,
+          "unmatched_count": 1,
+          "matched": 1
+        }
+      }
+    },
+    {
+      "name": "rec-complete-again",
+      "request": {
+        "name": "rec-complete-again",
+        "method": "POST",
+        "path": "/api/accounting/bank/reconciliations/{rec1}/complete"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "8ea48fbbaf2943909d30541fb10e0b8e",
+          "status": "COMPLETED"
+        }
+      }
+    },
+    {
+      "name": "rec2-start",
+      "request": {
+        "name": "rec2-start",
+        "method": "POST",
+        "path": "/api/accounting/bank/reconciliations",
+        "body": {
+          "bank_account_id": "{bank}",
+          "statement_date": "2026-12-31",
+          "statement_balance": "225.00"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "reconciliation_id": "89635b8d7191490bb8516cc3af42f38e",
+          "statement_balance": "225.00",
+          "gl_balance": "225.00",
+          "cleared_amount": "225.00",
+          "difference": "0.00",
+          "matched_count": 5,
+          "unmatched_count": 0
+        }
+      }
+    },
+    {
+      "name": "rec1-get-after",
+      "request": {
+        "name": "rec1-get-after",
+        "method": "GET",
+        "path": "/api/accounting/bank/reconciliations/{rec1}"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "reconciliation_id": "8ea48fbbaf2943909d30541fb10e0b8e",
+          "statement_balance": "225.00",
+          "gl_balance": "225.00",
+          "cleared_amount": "0.00",
+          "difference": "0.00",
+          "matched_count": 0,
+          "unmatched_count": 0
+        }
+      }
+    },
+    {
+      "name": "rec3-match-twin",
+      "request": {
+        "name": "rec3-match-twin",
+        "method": "POST",
+        "path": "/api/accounting/bank/reconciliations/{rec3}/match",
+        "body": {
+          "statement_line_id": "{twin2}",
+          "gl_line_id": "{vaultGl}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "reconciliation_id": "8fa2b11d39c1436d8c65c1404b6f6015",
+          "statement_balance": "1000.00",
+          "gl_balance": "500.00",
+          "cleared_amount": "1000.00",
+          "difference": "500.00",
+          "matched_count": 2,
+          "unmatched_count": 0
+        }
+      }
+    },
+    {
+      "name": "rec3-match-wrong-account",
+      "request": {
+        "name": "rec3-match-wrong-account",
+        "method": "POST",
+        "path": "/api/accounting/bank/reconciliations/{rec3}/match",
+        "body": {
+          "statement_line_id": "{twin2}",
+          "gl_line_id": "{gl1}"
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Statement line already matched to a different GL line"
+        }
+      }
+    },
+    {
+      "name": "stmt-import-again",
+      "request": {
+        "name": "stmt-import-again",
+        "method": "POST",
+        "path": "/api/accounting/bank/accounts/{bank}/statement-import",
+        "upload": {
+          "fixture": "stmt-bank",
+          "filename": "statement.csv",
+          "contentType": "text/csv"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "imported": 5
+        }
+      }
+    },
+    {
+      "name": "stmt-import-nan",
+      "request": {
+        "name": "stmt-import-nan",
+        "method": "POST",
+        "path": "/api/accounting/bank/accounts/{bank}/statement-import",
+        "upload": {
+          "fixture": "stmt-nan",
+          "filename": "statement.csv",
+          "contentType": "text/csv"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "imported": 1
+        }
+      }
+    },
+    {
+      "name": "stmt-import-zero",
+      "request": {
+        "name": "stmt-import-zero",
+        "method": "POST",
+        "path": "/api/accounting/bank/accounts/{bank}/statement-import",
+        "upload": {
+          "fixture": "stmt-zero",
+          "filename": "statement.csv",
+          "contentType": "text/csv"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "imported": 1
+        }
+      }
+    },
+    {
+      "name": "transfer-negative-dest",
+      "request": {
+        "name": "transfer-negative-dest",
+        "method": "POST",
+        "path": "/api/accounting/bank/transfers",
+        "body": {
+          "from_account_id": "{cashUsd}",
+          "to_account_id": "{cashLbp}",
+          "amount": "100.00",
+          "dest_amount": "-5",
+          "entry_date": "2026-12-15"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "entry_no": "JE-20261215-001",
+          "id": "01070e77c780487b8c7764147d3d2bca"
+        }
+      }
+    },
+    {
+      "name": "transfer-cross-no-dest",
+      "request": {
+        "name": "transfer-cross-no-dest",
+        "method": "POST",
+        "path": "/api/accounting/bank/transfers",
+        "body": {
+          "from_account_id": "{cashUsd}",
+          "to_account_id": "{cashLbp}",
+          "amount": "100.00",
+          "entry_date": "2026-12-15"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "entry_no": "JE-20261215-002",
+          "id": "f5c2aa72571f4c439fa14f6fcb5c0817"
+        }
+      }
+    },
+    {
+      "name": "bank-create-eur",
+      "request": {
+        "name": "bank-create-eur",
+        "method": "POST",
+        "path": "/api/accounting/bank/accounts",
+        "body": {
+          "name": "Euro Account",
+          "account_type": "BANK",
+          "currency": "EUR"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "5cbad670eb0343a194a357bc8793ddb6",
+          "name": "Euro Account",
+          "gl_account_id": "0282fe4ec1e743938eebb8f7b3359191",
+          "account_type": "BANK",
+          "currency": "EUR",
+          "bank_name": null,
+          "account_number": null,
+          "last_reconciled_at": null,
+          "is_active": true
+        }
+      }
+    },
+    {
+      "name": "bill-lbp-paid-cash",
+      "request": {
+        "name": "bill-lbp-paid-cash",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Power Co",
+          "bill_date": "2026-12-15",
+          "payment_system_key": "CASH",
+          "currency": "LBP",
+          "fx_rate": "89500",
+          "lines": [
+            {
+              "description": "power",
+              "expense_system_key": "UTILITIES_EXPENSE",
+              "amount": "8950000.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "ac3a9068e77c4b719c49468521654a72",
+          "bill_no": "BILL-20261215-001",
+          "total": "8950000.00",
+          "status": "PAID"
+        }
+      }
+    },
+    {
+      "name": "bill-lbp-three-lines",
+      "request": {
+        "name": "bill-lbp-three-lines",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Stationer",
+          "bill_date": "2026-12-16",
+          "currency": "LBP",
+          "fx_rate": "89500",
+          "lines": [
+            {
+              "expense_system_key": "RENT_EXPENSE",
+              "amount": "10000.00"
+            },
+            {
+              "expense_system_key": "OFFICE_EXPENSE",
+              "amount": "10000.00"
+            },
+            {
+              "expense_system_key": "MISC_EXPENSE",
+              "amount": "10000.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": "money dimension unbalanced: base debits 0.33 != base credits 0.34"
+        }
+      }
+    },
+    {
+      "name": "bill-usd-rate-2",
+      "request": {
+        "name": "bill-usd-rate-2",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Corner Shop",
+          "bill_date": "2026-12-17",
+          "fx_rate": "2",
+          "lines": [
+            {
+              "expense_system_key": "OFFICE_EXPENSE",
+              "amount": "10.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "b93d9ea13369494eaa8b253b15f3cd65",
+          "bill_no": "BILL-20261217-001",
+          "total": "10.00",
+          "status": "OPEN"
+        }
+      }
+    },
+    {
+      "name": "bill-eur",
+      "request": {
+        "name": "bill-eur",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Euro Vendor",
+          "bill_date": "2026-12-17",
+          "currency": "EUR",
+          "lines": [
+            {
+              "expense_system_key": "OFFICE_EXPENSE",
+              "amount": "10.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "50eecddcdf0e4ffeba24acd0b449400d",
+          "bill_no": "BILL-20261217-002",
+          "total": "10.00",
+          "status": "OPEN"
+        }
+      }
+    },
+    {
+      "name": "bill-paid-from-revenue",
+      "request": {
+        "name": "bill-paid-from-revenue",
+        "method": "POST",
+        "path": "/api/accounting/expenses/bills",
+        "body": {
+          "vendor_name": "Corner Shop",
+          "bill_date": "2026-12-17",
+          "payment_system_key": "SALES_REVENUE",
+          "lines": [
+            {
+              "expense_system_key": "OFFICE_EXPENSE",
+              "amount": "10.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "512df5c71aeb4099a97a04809652383f",
+          "bill_no": "BILL-20261217-003",
+          "total": "10.00",
+          "status": "PAID"
+        }
+      }
+    },
+    {
+      "name": "payment-other-vendor-bill",
+      "request": {
+        "name": "payment-other-vendor-bill",
+        "method": "POST",
+        "path": "/api/accounting/expenses/payments",
+        "body": {
+          "vendor_name": "Landlord",
+          "payment_date": "2026-12-18",
+          "amount": "10.00",
+          "payment_system_key": "CASH",
+          "allocations": [
+            {
+              "bill_id": "{bill3}",
+              "amount": "10.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "05a7a45daff2443c842f9c16a179191d",
+          "payment_no": "VP-20261218-001",
+          "unapplied_amount": "0.00"
+        }
+      }
+    },
+    {
+      "name": "payment-over-owed",
+      "request": {
+        "name": "payment-over-owed",
+        "method": "POST",
+        "path": "/api/accounting/expenses/payments",
+        "body": {
+          "vendor_name": "Landlord",
+          "payment_date": "2026-12-18",
+          "amount": "60.00",
+          "payment_system_key": "CASH",
+          "allocations": [
+            {
+              "bill_id": "{bill1}",
+              "amount": "60.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "bba8154fecbd4bf1bb45df0b6fa7bd1d",
+          "payment_no": "VP-20261218-002",
+          "unapplied_amount": "60.00"
+        }
+      }
+    },
+    {
+      "name": "payment-key-revenue",
+      "request": {
+        "name": "payment-key-revenue",
+        "method": "POST",
+        "path": "/api/accounting/expenses/payments",
+        "body": {
+          "vendor_name": "Landlord",
+          "payment_date": "2026-12-18",
+          "amount": "10.00",
+          "payment_system_key": "SALES_REVENUE"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "338d5f629d6f457c9b448fe9039b3739",
+          "payment_no": "VP-20261218-003",
+          "unapplied_amount": "0.00"
+        }
+      }
+    }
+  ]
+}

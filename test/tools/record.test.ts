@@ -243,8 +243,35 @@ describe('recordPhase', () => {
       const { id, line } = req.params as { id: string; line: string };
       return made.has(id) && line === `${id}-line` ? { id, found: true } : reply.code(404).send({ detail: 'Not Found' });
     });
+    app.post('/links', async (req, reply) => {
+      const { thing, lines } = req.body as { thing: string; lines: string[] };
+      return made.has(thing) && lines[0] === `${thing}-line` ? { found: true } : reply.code(422).send({ detail: 'Unknown thing' });
+    });
     return app;
   };
+
+  it("a captured id fills the next step's body on both sides, unencoded", async () => {
+    const py = idServer('py/1');
+    await py.listen({ port: 0, host: '127.0.0.1' });
+    const body = { thing: '{thing}', lines: ['{line}'] };
+    const root = await phaseDir([
+      { name: 'make', method: 'POST', path: '/things', body: {}, capture: { thing: 'id', line: 'lines.0.id' } },
+      { name: 'link', method: 'POST', path: '/links', body },
+    ]);
+    const node = idServer('node/1');
+    try {
+      const rec = await recordPhase('p', baseOf(py), root);
+      expect(rec.steps[1]?.request.body).toEqual(body);
+      expect(rec.steps[1]?.response).toEqual({ status: 200, contentType: 'application/json', body: { found: true } });
+      expect(await replayRecording(node, rec)).toEqual([
+        { name: 'make', ok: true },
+        { name: 'link', ok: true },
+      ]);
+    } finally {
+      await py.close();
+      await node.close();
+    }
+  });
 
   it("a captured id fills the next step's path on both sides", async () => {
     const py = idServer('py');

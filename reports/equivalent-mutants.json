@@ -1,7 +1,7 @@
 [
   {
     "file": "src/app.ts",
-    "line": 60,
+    "line": 63,
     "mutator": "StringLiteral",
     "reason": "removeContentTypeParser('application/json') turned into removeContentTypeParser(''): no parser is registered under '', and Fastify's addContentTypeParser may replace the built-in JSON parser anyway (existingParser is false while the default is registered), so the next line installs the same single JSON parser either way."
   },
@@ -403,19 +403,19 @@
   },
   {
     "file": "src/routes/products/upload.ts",
-    "line": 18,
+    "line": 19,
     "mutator": "StringLiteral",
     "reason": "the 'FST_' prefix turned into '': it would only keep a 413 whose code is not FST_, and every 413 the multipart plugin raises carries an FST_ code."
   },
   {
     "file": "src/routes/products/upload.ts",
-    "line": 28,
+    "line": 43,
     "mutator": "ObjectLiteral",
     "reason": "the 200 response schema emptied or its option object emptied: the handler already returns exactly {url}, so serialisation is unchanged."
   },
   {
     "file": "src/routes/products/upload.ts",
-    "line": 40,
+    "line": 47,
     "mutator": "CallExpression",
     "reason": "part.file.resume() removed before the 400: it only drains the rest of a refused body; inject has no socket to back up, and the response is the same."
   },
@@ -457,7 +457,7 @@
   },
   {
     "file": "src/app.ts",
-    "line": 100,
+    "line": 103,
     "mutator": "StringLiteral",
     "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
   },
@@ -958,5 +958,113 @@
     "line": 175,
     "mutator": "ArrayDeclaration",
     "reason": "the purchase's `products: []` lock list turned into ['Stryker was here']: a purchase locks no existing product, so the extra SELECT ... FOR NO KEY UPDATE finds no row, and the products map it returns is never read."
+  },
+  {
+    "file": "src/core/bank-statements.ts",
+    "line": 25,
+    "mutator": "EqualityOperator",
+    "reason": "strip's `a < b` turned into `a <= b`: a only reaches b when b is still s.length, and charAt(s.length) is '', which PY_SPACE does not match, so the loop stops at the same index."
+  },
+  {
+    "file": "src/core/bank-statements.ts",
+    "line": 25,
+    "mutator": "ConditionalExpression",
+    "reason": "strip's `a < b` guard forced true: the loop then stops at the end of the string anyway (charAt past the end is '', which PY_SPACE does not match), and b is still s.length there."
+  },
+  {
+    "file": "src/core/bank-statements.ts",
+    "line": 26,
+    "mutator": "EqualityOperator",
+    "reason": "strip's `b > a` turned into `b >= a`: b can only reach a when the whole string is spaces (a stopped at s.length); one more step makes b < a and slice(a, b) is '' either way. Otherwise s[a] is not a space and the loop stops above a."
+  },
+  {
+    "file": "src/core/bank-statements.ts",
+    "line": 26,
+    "mutator": "ConditionalExpression",
+    "reason": "strip's `b > a` guard forced true: b runs down past a only for an all-space string (charAt(-1) is '' and stops it), where slice(a, b) with b <= a is '' as before; otherwise s[a] is not a space and the loop stops above a."
+  },
+  {
+    "file": "src/core/bank-statements.ts",
+    "line": 89,
+    "mutator": "ArrayDeclaration",
+    "reason": "the `header = []` default turned into ['Stryker was here']: it applies only to an empty file, and columnsOf refuses both headers with the same 422 \"CSV must have 'date' and 'amount' columns\"."
+  },
+  {
+    "file": "src/core/bank-statements.ts",
+    "line": 105,
+    "mutator": "ConditionalExpression",
+    "reason": "the early return for a file with no non-zero line forced false: the grouped read then binds no dates (BETWEEN NULL AND NULL finds nothing), nothing is fresh, nothing is inserted, and the answer is the same {imported: 0, skipped: zero}. The guard only saves a query."
+  },
+  {
+    "file": "src/core/bank.ts",
+    "line": 45,
+    "mutator": "ObjectLiteral",
+    "reason": "onConflictDoNothing({ target: code }) turned into onConflictDoNothing({}): an untargeted ON CONFLICT DO NOTHING; the insert can only conflict on gl_accounts_code_key (the id is new and system_key is null, and NULLs never conflict), so the same row is skipped and the 409 follows."
+  },
+  {
+    "file": "src/core/bank.ts",
+    "line": 52,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'Bank account insert returned no row' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/core/csv.ts",
+    "line": 25,
+    "mutator": "EqualityOperator",
+    "reason": "readPlain's `end < text.length` turned into `<=`: at the end text[end] is undefined, which is neither ',' nor an end of line, so end steps once past the text; slice() clamps, the caller's text[end] is still not ',', and afterEol clamps the next start to text.length. Same cells, same rows."
+  },
+  {
+    "file": "src/core/csv.ts",
+    "line": 34,
+    "mutator": "EqualityOperator",
+    "reason": "readQuoted's `q < 0` turned into `q <= 0`: the search starts at i, just after an opening quote, so i >= 1 and indexOf answers -1 or at least 1; q is never 0."
+  },
+  {
+    "file": "src/core/expenses.ts",
+    "line": 53,
+    "mutator": "ArrayDeclaration",
+    "reason": "lineAccounts' empty `[]` for a line without expense_account_id turned into ['Stryker was here']: the bogus id joins the `id IN (...)` list, where no account has it (ids are text, so no cast error), and the lines are then looked up only by their own ids and keys."
+  },
+  {
+    "file": "src/core/expenses.ts",
+    "line": 54,
+    "mutator": "ArrayDeclaration",
+    "reason": "lineAccounts' empty `[]` for a line with an expense_account_id turned into ['Stryker was here']: the bogus key joins the `system_key IN (...)` list, where no account has it, and the lines are then looked up only by their own ids and keys."
+  },
+  {
+    "file": "src/core/expenses.ts",
+    "line": 61,
+    "mutator": "ConditionalExpression",
+    "reason": "the `r.systemKey === null` filter of the by-key map forced false: a keyless account then sits under the key null, but `find` never looks a null key up (a line whose key is null answers undefined before the map is read)."
+  },
+  {
+    "file": "src/core/expenses.ts",
+    "line": 85,
+    "mutator": "ObjectLiteral",
+    "reason": "assertSupplier's select({ id }) turned into select({}): Postgres accepts an empty select list, the WHERE id = $1 row still comes back or not, and only whether a row came back is read."
+  },
+  {
+    "file": "src/core/expenses.ts",
+    "line": 143,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'bill not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/core/expenses.ts",
+    "line": 230,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'payment not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
+  },
+  {
+    "file": "src/core/reconciliation.ts",
+    "line": 179,
+    "mutator": "ConditionalExpression",
+    "reason": "writeMatch's `pg.constraint === 'uq_bank_stmt_lines_matched_gl_line'` forced true (with the 23505 check kept): the UPDATE sets only matched_gl_line_id and status, and the only unique index those columns are in is that one (the primary key does not change), so a 23505 from it always names that index. Forcing the whole condition true is killed by the lock-timeout test."
+  },
+  {
+    "file": "src/routes/tax/routes.ts",
+    "line": 22,
+    "mutator": "StringLiteral",
+    "reason": "the VAT return's `format` default '' turned into 'Stryker was here!': the format is only compared with 'xlsx', and neither default is 'xlsx', so a query without format answers the same JSON return."
   }
 ]

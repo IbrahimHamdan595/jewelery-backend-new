@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "uq_bank_stmt_lines_matched_gl_line" ON "bank_statement_lines" USING btree ("matched_gl_line_id") WHERE matched_gl_line_id IS NOT NULL;

@@ -35,13 +35,24 @@ export type CookieJar = Map<string, string>;
 /** Sent on every step by both sides, so the user_agent columns match. */
 export const DEFAULT_HEADERS: Readonly<Record<string, string>> = { 'user-agent': 'jewelry-contract' };
 
-/** The step's path with each {name} replaced by its captured value; the recording keeps the template, so each side fills it alone. */
-export function fillPath(path: string, vars: Map<string, string>): string {
-  return path.replace(/\{(\w+)\}/g, (_, name: string) => {
+const fill = (s: string, vars: Map<string, string>, encode: (v: string) => string): string =>
+  s.replace(/\{(\w+)\}/g, (_, name: string) => {
     const v = vars.get(name);
     if (v === undefined) throw new Error(`unknown capture {${name}}`);
-    return encodeURIComponent(v);
+    return encode(v);
   });
+
+/** The step's path with each {name} replaced by its captured value; the recording keeps the template, so each side fills it alone. */
+export function fillPath(path: string, vars: Map<string, string>): string {
+  return fill(path, vars, encodeURIComponent);
+}
+
+/** The step's JSON body with each {name} in its strings replaced, unencoded, as fillPath does for the path. */
+export function fillBody(body: unknown, vars: Map<string, string>): unknown {
+  if (typeof body === 'string') return fill(body, vars, (v) => v);
+  if (Array.isArray(body)) return body.map((x) => fillBody(x, vars));
+  if (body !== null && typeof body === 'object') return Object.fromEntries(Object.entries(body).map(([k, x]) => [k, fillBody(x, vars)]));
+  return body;
 }
 
 /** Stores each captured value from a JSON answer; a path the body does not hold throws, so a later step never runs on a stale id. */

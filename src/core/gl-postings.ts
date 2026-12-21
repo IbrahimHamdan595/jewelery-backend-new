@@ -461,6 +461,11 @@ export function postArInvoice(tx: Tx, d: ArInvoiceDoc, actorId: string): Promise
 /** The largest value a numeric(18,2) column holds. */
 export const COLUMN_MAX = '9999999999999999.99';
 
+/** A figure past the GL column (numeric 18,2) would fail the insert with a 500; Python had no check. */
+export function assertFits(doc: 'Bill' | 'Receipt' | 'Payment' | 'Transfer', field: string, value: string): void {
+  if (new Dec(value).gt(COLUMN_MAX)) throw new HttpError(422, `${doc} is too large: ${field} ${value} is above ${COLUMN_MAX}.`);
+}
+
 export type ArReceiptDoc = {
   id: string;
   receiptDate: string;
@@ -474,18 +479,24 @@ export type ArReceiptDoc = {
   unapplied: string;
 };
 
-/** Money left over after the allocations is an AR credit too (Python's overpayment rule): at 1 for USD, else the receipt's rate. */
-export function arReceiptLegs(d: ArReceiptDoc): Leg[] {
+type Settled = Pick<ArReceiptDoc, 'currency' | 'fxRate' | 'cashKey' | 'tenderCurrency' | 'applied' | 'unapplied'>;
+
+/** Money left over after the allocations relieves the control account too (Python's overpayment rule): at 1 for USD, else the document's rate. */
+function settledLegs(kind: 'receipt' | 'payment', controlKey: 'AR' | 'VENDOR_AP', d: Settled): Leg[] {
   const rest: SettleAllocation[] = positive(d.unapplied) ? [{ currency: d.currency, fxRate: d.currency === 'USD' ? '1' : d.fxRate, amount: d.unapplied }] : [];
-  const legs = settlementLegs({
-    kind: 'receipt',
+  return settlementLegs({
+    kind,
     recordedCurrency: d.currency,
     allocations: [...d.applied, ...rest],
-    controlKey: 'AR',
+    controlKey,
     cashKey: d.cashKey,
     tenderCurrency: d.tenderCurrency,
     tenderFxRate: d.fxRate,
   });
+}
+
+export function arReceiptLegs(d: ArReceiptDoc): Leg[] {
+  const legs = settledLegs('receipt', 'AR', d);
   for (const l of legs) {
     const over = [l.money, l.base].find((v) => new Dec(v).gt(COLUMN_MAX));
     if (over) throw new HttpError(422, `Receipt is too large: ${l.key === d.cashKey ? 'cash' : l.key} ${over} is above ${COLUMN_MAX}.`);
@@ -512,6 +523,120 @@ export function postArReceipt(tx: Tx, d: ArReceiptDoc, actorId: string): Promise
     actorId,
     plan: () => {
       const legs = arReceiptLegs(d);
+      return { keys: legs.map((l) => l.key), build: (ids) => arReceiptLines(legs, ids) };
+    },
+  });
+}
+
+/** Built by createBill: amounts at 2 places, rates at 6; `paidFrom` null means on credit (then the tender fields are unused). */
+export type VendorBillDoc = {
+  id: string;
+  billDate: string;
+  vendorName: string;
+  memo: string;
+  currency: string;
+  fxRate: string;
+  lines: { accountId: string; amount: string; description: string }[];
+  vatAmount: string;
+  total: string;
+  baseTotal: string;
+  paidFrom: TenderKey | null;
+  tenderCurrency: string;
+  tenderFxRate: string;
+};
+
+/**
+ * S2: on credit, VENDOR_AP takes the whole bill. Paid now, the tender is credited in its own currency by Phase 9's
+ * settlement helper (its assertTender refuses an LBP bill from USD cash); its VENDOR_AP leg is dropped, since it
+ * debits exactly what the on-credit line would credit. The FX leg, if any, stays.
+ */
+function billCreditLegs(d: VendorBillDoc): Leg[] {
+  const { currency, fxRate, total: money } = d;
+  if (d.paidFrom === null) return [{ key: 'VENDOR_AP', debit: false, money, base: d.baseTotal, currency, fxRate, memo: 'vendor AP' }];
+  const cashKey = d.paidFrom;
+  const legs = settlementLegs({
+    kind: 'payment',
+    recordedCurrency: currency,
+    allocations: [{ currency, fxRate, amount: money }],
+    controlKey: 'VENDOR_AP',
+    cashKey,
+    tenderCurrency: d.tenderCurrency,
+    tenderFxRate: d.tenderFxRate,
+  });
+  // as Phase 9's receipt: a USD bill paid in LBP can pass the GL column (a 500 otherwise)
+  const cash = legs.find((l) => l.key === cashKey);
+  if (cash) assertFits('Bill', 'cash', cash.money);
+  return legs.filter((l) => l.key !== 'VENDOR_AP').map((l) => (l.key === cashKey ? { ...l, memo: 'paid' } : l));
+}
+
+/** G5: each expense base at 2 places, except the largest line's (the first among equals), which takes what the total leaves. */
+function expenseBases(d: VendorBillDoc, vatBase: Dec): string[] {
+  const bases = d.lines.map((l) => roundHalfEven(new Dec(l.amount).div(d.fxRate), 2));
+  const big = d.lines.reduce((top, l, i) => (new Dec(l.amount).gt(d.lines[top]!.amount) ? i : top), 0);
+  bases[big] = new Dec(d.baseTotal).minus(total(bases.filter((_, i) => i !== big))).minus(vatBase);
+  return bases.map((b) => b.toFixed(2));
+}
+
+/** Python's post_vendor_bill lines in its order: the expenses and the VAT in the bill's currency and rate, then the credit. */
+export function vendorBillLines(d: VendorBillDoc, ids: Record<string, string>): GlLineIn[] {
+  const { currency, fxRate } = d;
+  const vat = positive(d.vatAmount);
+  // the VAT keeps its own rounding: the VAT return reads it
+  const vatBase = vat ? roundHalfEven(new Dec(d.vatAmount).div(fxRate), 2) : new Dec(0);
+  const bases = expenseBases(d, vatBase);
+  return [
+    ...d.lines.map((l, i) => ({ accountId: l.accountId, baseDebit: bases[i]!, moneyDebit: l.amount, currency, fxRate, memo: l.description || 'expense' })),
+    ...(vat ? [{ accountId: ids.VAT_RECEIVABLE!, baseDebit: vatBase.toFixed(2), moneyDebit: d.vatAmount, currency, fxRate, memo: 'input VAT' }] : []),
+    ...arReceiptLines(billCreditLegs(d), ids),
+  ];
+}
+
+export function postVendorBill(tx: Tx, d: VendorBillDoc, actorId: string): Promise<PostedEntry | null> {
+  return postOnDocumentDate(tx, {
+    sourceType: SOURCE.VENDOR_BILL,
+    sourceId: d.id,
+    entryDate: d.billDate,
+    memo: `Vendor bill ${d.vendorName} ${d.memo}`,
+    actorId,
+    // Python resolves the credit account before VAT_RECEIVABLE, so the first missing one names the 422; expense lines carry ids
+    plan: () => ({ keys: [...billCreditLegs(d).map((l) => l.key), ...(positive(d.vatAmount) ? ['VAT_RECEIVABLE'] : [])], build: (ids) => vendorBillLines(d, ids) }),
+  });
+}
+
+/** Built by createVendorPayment: `fxRate` is the payment's (its cash leg's) rate; `applied` carries each bill's own currency and rate. */
+export type VendorPaymentDoc = {
+  id: string;
+  paymentDate: string;
+  vendorName: string;
+  memo: string;
+  currency: string;
+  fxRate: string;
+  cashKey: TenderKey;
+  tenderCurrency: string;
+  applied: readonly SettleAllocation[];
+  unapplied: string;
+};
+
+/** Python's payment legs: each bill relieved at its own rate, the rest at the payment's, the tender, the FX plug. R8: every figure must fit the GL column. */
+export function vendorPaymentLegs(d: VendorPaymentDoc): Leg[] {
+  const legs = settledLegs('payment', 'VENDOR_AP', d);
+  for (const l of legs) {
+    const name = l.key === d.cashKey ? 'cash' : l.key;
+    assertFits('Payment', name, l.money);
+    assertFits('Payment', `${name} base`, l.base);
+  }
+  return legs;
+}
+
+export function postVendorPayment(tx: Tx, d: VendorPaymentDoc, actorId: string): Promise<PostedEntry | null> {
+  return postOnDocumentDate(tx, {
+    sourceType: SOURCE.VENDOR_PAYMENT,
+    sourceId: d.id,
+    entryDate: d.paymentDate,
+    memo: `Vendor payment ${d.vendorName} ${d.memo}`,
+    actorId,
+    plan: () => {
+      const legs = vendorPaymentLegs(d);
       return { keys: legs.map((l) => l.key), build: (ids) => arReceiptLines(legs, ids) };
     },
   });
