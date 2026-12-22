@@ -68,9 +68,13 @@ export function captureVars(body: unknown, capture: Record<string, string> | und
   }
 }
 
-/** Splits a response into media type (no charset) and body: parsed JSON, else text. */
+/** A PDF's bytes differ by renderer (WeasyPrint, Chromium), so only whether it starts as a PDF is recorded. */
+const pdfMark = (text: string): string => (text.startsWith('%PDF-') ? '<pdf>' : '<not a pdf>');
+
+/** Splits a response into media type (no charset) and body: parsed JSON, a PDF mark, else text. */
 export function readBody(contentTypeHeader: string, text: string): { contentType: string; body: unknown } {
   const contentType = (contentTypeHeader.split(';')[0] ?? '').trim();
+  if (contentType === 'application/pdf') return { contentType, body: pdfMark(text) };
   return { contentType, body: contentType === 'application/json' && text ? JSON.parse(text) : text };
 }
 

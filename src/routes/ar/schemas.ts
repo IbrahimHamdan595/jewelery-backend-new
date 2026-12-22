@@ -34,7 +34,7 @@ export const invoiceBody = z.object({
 export const invoiceListQuery = z.object({ customer_id: textField.default('') });
 
 export const invoiceListItem = (i: ArInvoiceRow) => ({
-  id: i.id, invoice_no: i.invoiceNo, customer_id: i.customerId, invoice_date: i.invoiceDate, total: i.total, amount_paid: i.amountPaid, status: i.status,
+  id: i.id, invoice_no: i.invoiceNo, customer_id: i.customerId, invoice_date: i.invoiceDate, currency: i.currency, total: i.total, amount_paid: i.amountPaid, status: i.status,
 });
 
 const allocationBody = z.object({ invoice_id: textField, amount: decimalString({ precision: 18, scale: 2, gt: 0 }) });

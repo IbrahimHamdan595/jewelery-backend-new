@@ -5,6 +5,7 @@ import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { buildApp } from '../../src/app.js';
 import { loadConfig, type Config } from '../../src/config.js';
 import { deriveStoredKarats } from '../../src/core/gold-rate.js';
+import type { PdfRenderer } from '../../src/core/pdf-renderer.js';
 import { Dec } from '../../src/core/money.js';
 import { newId } from '../../src/core/ids.js';
 import { hashPassword } from '../../src/core/password.js';
@@ -33,12 +34,12 @@ export const testConfig = (env: NodeJS.ProcessEnv = {}): Config =>
 
 export type Harness = { app: FastifyInstance; db: Db; url: string; close(): Promise<void> };
 
-/** A throwaway database with the seed (admin ADMIN), and an app on it. */
-export async function harness(env: NodeJS.ProcessEnv = {}): Promise<Harness> {
+/** A throwaway database with the seed (admin ADMIN), and an app on it; `opts.pdf` replaces the Chromium renderer (fakePdf()). */
+export async function harness(env: NodeJS.ProcessEnv = {}, opts: { pdf?: PdfRenderer } = {}): Promise<Harness> {
   const t = await createTestDatabase();
   try {
     await seedDatabase(t.db, ADMIN);
-    const app = await buildApp({ config: testConfig({ ...env, DATABASE_URL: t.url }) });
+    const app = await buildApp({ config: testConfig({ ...env, DATABASE_URL: t.url }), pdf: opts.pdf });
     return {
       app,
       db: t.db,

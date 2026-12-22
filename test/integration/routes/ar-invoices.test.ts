@@ -169,11 +169,20 @@ describe('GET /invoices', () => {
       expect(await ids('?customer_id=')).toEqual(['i3', 'i2', 'i1']);
       expect(await ids(`?customer_id=${a.id}`)).toEqual(['i2', 'i1']);
       const first = ((await send(t, cookie, 'GET', '/invoices')).json() as { items: Array<Record<string, unknown>> }).items[0]!;
-      expect(Object.keys(first)).toEqual(['id', 'invoice_no', 'customer_id', 'invoice_date', 'total', 'amount_paid', 'status']);
-      expect(first).toMatchObject({ total: '100.00', amount_paid: '0.00', status: 'OPEN', invoice_date: '2026-06-02' });
+      expect(Object.keys(first)).toEqual(['id', 'invoice_no', 'customer_id', 'invoice_date', 'currency', 'total', 'amount_paid', 'status']);
+      expect(first).toMatchObject({ currency: 'USD', total: '100.00', amount_paid: '0.00', status: 'OPEN', invoice_date: '2026-06-02' });
     } finally {
       await t.close();
     }
+  });
+});
+
+describe('GET /invoices currency', () => {
+  it("an LBP invoice lists currency 'LBP'", async () => {
+    const c = await addCustomer(h.db, { currency: 'LBP' });
+    const i = await addArInvoice(h.db, { customerId: c.id, currency: 'LBP', fxRate: '89500', total: '8950000.00', subtotal: '8950000.00' });
+    const items = ((await send(h, accountant, 'GET', `/invoices?customer_id=${c.id}`)).json() as { items: Array<{ id: string; currency: string }> }).items;
+    expect(items.find((x) => x.id === i.id)!.currency).toBe('LBP');
   });
 });
 

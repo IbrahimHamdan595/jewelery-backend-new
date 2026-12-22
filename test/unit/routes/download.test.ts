@@ -2,7 +2,7 @@ import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
 
 import { XLSX_MEDIA_TYPE } from '../../../src/core/xlsx.js';
-import { safeFilename, sendXlsx } from '../../../src/routes/download.js';
+import { safeFilename, sendPdf, sendXlsx } from '../../../src/routes/download.js';
 import { readXlsx } from '../../../tools/record/contract-types.js';
 
 describe('download headers', () => {
@@ -48,6 +48,18 @@ describe('download headers', () => {
     expect(res.headers['content-type']).toBe(XLSX_MEDIA_TYPE);
     expect(res.headers['content-disposition']).toBe('attachment; filename="kpis-2026-06-01-2026-06-30.xlsx"');
     expect((await readXlsx(res.rawPayload)).sheets[0]?.rows).toEqual([['A'], [1]]);
+    await app.close();
+  });
+
+  it('sendPdf answers the bytes as application/pdf, attachment; filename="bill---------.pdf" for an Arabic bill number', async () => {
+    const app = Fastify();
+    const body = Buffer.from('%PDF-1.7\n%fake\n');
+    app.get('/', (_req, reply) => sendPdf(reply, body, 'bill-فاتورة-٧'));
+    const res = await app.inject('/');
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toBe('application/pdf');
+    expect(res.headers['content-disposition']).toBe('attachment; filename="bill---------.pdf"');
+    expect(res.rawPayload).toEqual(body);
     await app.close();
   });
 });

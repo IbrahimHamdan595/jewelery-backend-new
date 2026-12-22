@@ -7,13 +7,14 @@ import type { GlLineIn } from '../../src/core/gl-lines.js';
 import type { TrialBalance, TrialBalanceAccount } from '../../src/core/gl-reports.js';
 import { newId } from '../../src/core/ids.js';
 import { Dec, fixedHalfEven } from '../../src/core/money.js';
+import type { PdfRenderer } from '../../src/core/pdf-renderer.js';
 import type { Db, Tx } from '../../src/db/client.js';
 import { glAccounts, glEntrySequence, glJournalChainHead, glJournalEntries, glJournalLines, glPeriods, users } from '../../src/db/schema.js';
 import { ADMIN, harness, ledgerRows, type Harness } from './app.js';
 
 /** A harness whose database also holds the 67-account chart and the three tax codes. */
-export async function accountingHarness(env: NodeJS.ProcessEnv = {}): Promise<Harness> {
-  const h = await harness(env);
+export async function accountingHarness(env: NodeJS.ProcessEnv = {}, opts: { pdf?: PdfRenderer } = {}): Promise<Harness> {
+  const h = await harness(env, opts);
   try {
     await seedAccounting(h.db);
     return h;

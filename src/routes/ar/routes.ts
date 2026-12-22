@@ -3,7 +3,9 @@ import { arAging, createCustomer, createReceipt, createStandaloneInvoice, custom
 import { parseChoice } from '../../core/fields.js';
 import { TENDER_KEYS } from '../../core/gl-fx.js';
 import type { Db } from '../../db/client.js';
-import { HttpError } from '../../core/http-errors.js';
+import { customerName } from '../../core/pdf-data.js';
+import { statementHtml } from '../../core/pdf-documents.js';
+import { sendPdf } from '../download.js';
 import { signedIn, type AuthHooks } from '../../plugins/auth.js';
 import { agingQuery, customerCreateBody, customerOut, invoiceBody, invoiceListItem, invoiceListQuery, receiptBody, statementParams, statementQuery } from './schemas.js';
 
@@ -43,11 +45,14 @@ export const arRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = asyn
     return arAging(db, as_of, customer_id || undefined);
   });
 
-  app.get('/customers/:customer_id/statement', { ...accounting, schema: { params: statementParams, querystring: statementQuery } }, async (req) => {
-    const { from, until, format, currency } = req.query;
-    if (format === 'pdf') throw new HttpError(501, 'PDF export is not available yet.');
+  app.get('/customers/:customer_id/statement', { ...accounting, schema: { params: statementParams, querystring: statementQuery } }, async (req, reply) => {
+    const { from, until, format, currency, lang } = req.query;
+    const id = req.params.customer_id;
     if (currency !== '') parseChoice(['USD', 'LBP'], currency, `Invalid currency '${currency}'`);
-    return customerStatement(db, req.params.customer_id, from, until, currency || null);
+    const data = await customerStatement(db, id, from, until, currency || null);
+    if (format !== 'pdf') return data;
+    const name = (await customerName(db, id)) ?? id;
+    return sendPdf(reply, await app.pdf.render(statementHtml(data, name, lang)), `statement-${id}-${from}-${until}`);
   });
 
   app.get('/verify', accounting, () => verifyArControl(db));

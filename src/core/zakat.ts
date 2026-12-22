@@ -6,6 +6,7 @@ import { canonicalJson, type CanonicalValue } from './canonical.js';
 import { pydanticJson } from './datetime-out.js';
 import type { CurrentRate } from './gold-rate.js';
 import { KARAT_PURITY, KARATS, type Karat } from './karat.js';
+import { HttpError } from './http-errors.js';
 import { Dec, roundHalfUp, toScale } from './money.js';
 
 // Zakat stays gross, as Python's switchpoint (app/core/zakat.py) says: supplier gold debts are not subtracted.
@@ -189,3 +190,18 @@ export const snapshotOut = (r: SnapshotRow) => ({
 });
 
 export type ZakatSnapshotOut = ReturnType<typeof snapshotOut>;
+
+// numeric(14,3) and numeric(14,2): the largest value each column holds
+const FITS: readonly (readonly [keyof Pick<SnapshotValues, 'totalAuGrams' | 'totalAuValueUsd' | 'zakatAuGrams' | 'zakatValueUsd'>, string, string])[] = [
+  ['totalAuGrams', 'total_au_grams', '99999999999.999'],
+  ['totalAuValueUsd', 'total_au_value_usd', '999999999999.99'],
+  ['zakatAuGrams', 'zakat_au_grams', '99999999999.999'],
+  ['zakatValueUsd', 'zakat_value_usd', '999999999999.99'],
+];
+
+/** Carry 11: a figure past its column is a 422 in column order, not the database's 22003 (a 500). */
+export function assertSnapshotFits(v: Pick<SnapshotValues, 'totalAuGrams' | 'totalAuValueUsd' | 'zakatAuGrams' | 'zakatValueUsd'>): void {
+  for (const [key, field, max] of FITS) {
+    if (new Dec(v[key]).gt(max)) throw new HttpError(422, `Zakat snapshot is too large: ${field} ${v[key]} is above ${max}.`);
+  }
+}

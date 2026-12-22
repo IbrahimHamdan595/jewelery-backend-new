@@ -1,7 +1,7 @@
 [
   {
     "file": "src/app.ts",
-    "line": 64,
+    "line": 69,
     "mutator": "StringLiteral",
     "reason": "removeContentTypeParser('application/json') turned into removeContentTypeParser(''): no parser is registered under '', and Fastify's addContentTypeParser may replace the built-in JSON parser anyway (existingParser is false while the default is registered), so the next line installs the same single JSON parser either way."
   },
@@ -457,7 +457,7 @@
   },
   {
     "file": "src/app.ts",
-    "line": 104,
+    "line": 120,
     "mutator": "StringLiteral",
     "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
   },
@@ -697,7 +697,7 @@
   },
   {
     "file": "src/routes/zakat/routes.ts",
-    "line": 42,
+    "line": 43,
     "mutator": "StringLiteral",
     "reason": "the message of the 'zakat snapshot not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess."
   },
@@ -739,19 +739,19 @@
   },
   {
     "file": "src/routes/buybacks/routes.ts",
-    "line": 44,
+    "line": 45,
     "mutator": "StringLiteral",
     "reason": "the message of the 'settings row missing' (Python's 500; the seed always creates the row) guard: it throws a plain Error that Fastify answers 500 with its generic body, so the text is never visible and no test can see it."
   },
   {
     "file": "src/routes/buybacks/routes.ts",
-    "line": 72,
+    "line": 73,
     "mutator": "StringLiteral",
     "reason": "the route path '' instead of '/': inside its prefix (prefixTrailingSlash: 'no-slash') both register the same URL."
   },
   {
     "file": "src/routes/buybacks/routes.ts",
-    "line": 104,
+    "line": 106,
     "mutator": "StringLiteral",
     "reason": "the route path '' instead of '/': inside its prefix (prefixTrailingSlash: 'no-slash') both register the same URL."
   },
@@ -1084,5 +1084,47 @@
     "line": 69,
     "mutator": "MethodExpression",
     "reason": "the KPI opening's `.toISOString().slice(0, 10)` without the slice: the day before start goes to trialBalance as '2026-05-31T00:00:00.000Z' instead of '2026-05-31', and Postgres reads that parameter against the date column entry_date as the same date (the time part is dropped), so the opening is the same. The arithmetic mutant on this line (+ a day) is killed by 'the opening balances' test."
+  },
+  {
+    "file": "src/core/pdf-renderer.ts",
+    "line": 94,
+    "mutator": "StringLiteral",
+    "reason": "the message of the 'PDF render passed its deadline' throw: s.expired is set only by expire(), which the deadline timer calls just before it rejects the race, so the race has already settled with the deadline's error and Promise.race drops the work's rejection; the throw is observable (pdf() is never called), its message is not."
+  },
+  {
+    "file": "src/db/schema-guard.ts",
+    "line": 20,
+    "mutator": "EqualityOperator",
+    "reason": "when > last.when turned into when >= last.when: equality returns 'current' on the line before, so the two conditions differ only for a value that never reaches this line."
+  },
+  {
+    "file": "src/jobs/chain-heads.ts",
+    "line": 18,
+    "mutator": "ArrayDeclaration",
+    "reason": "the `?? []` fallbacks turned into `?? ['Stryker was here']`: inv, gl and auth are destructured from the three-element array the snapshot callback returns, so they are never undefined (the fallback satisfies noUncheckedIndexedAccess only); and a string element has no rowCount or latestEntryHash, so part() would print '? ?' exactly as for []."
+  },
+  {
+    "file": "src/routes/accounting/statements.ts",
+    "line": 23,
+    "mutator": "StringLiteral",
+    "reason": "the 'en' default of the income statement's lang turned into '': the PDF builders pick the Arabic pack and dir=rtl only for lang === 'ar', so '' prints the same English document as 'en'."
+  },
+  {
+    "file": "src/routes/accounting/statements.ts",
+    "line": 31,
+    "mutator": "StringLiteral",
+    "reason": "the 'en' default of the balance sheet's lang turned into '': the PDF builders pick the Arabic pack and dir=rtl only for lang === 'ar', so '' prints the same English document as 'en'."
+  },
+  {
+    "file": "src/routes/accounting/statements.ts",
+    "line": 39,
+    "mutator": "StringLiteral",
+    "reason": "the 'en' default of the cash flow's lang turned into '': the PDF builders pick the Arabic pack and dir=rtl only for lang === 'ar', so '' prints the same English document as 'en'."
+  },
+  {
+    "file": "src/routes/pdf/schemas.ts",
+    "line": 5,
+    "mutator": "StringLiteral",
+    "reason": "the 'en' default of the invoice and bill PDFs' lang turned into '': invoiceHtml and billHtml pick the Arabic pack and dir=rtl only for lang === 'ar', so a request without lang gets the same English PDF either way (lang reaches nothing else)."
   }
 ]

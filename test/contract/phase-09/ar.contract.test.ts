@@ -53,6 +53,11 @@ const statement = (r: RecordedResponse, currency: string, opening: string, balan
   }));
 const customerCBalance = (r: RecordedResponse) =>
   withBody(r, (b) => ({ ...b, items: (b.items as Obj[]).map((c) => (c.id === 'ref_cust_c' ? { ...c, open_balance: '-15.00' } : c)) }));
+const invoicesWithCurrency = (r: RecordedResponse) =>
+  withBody(r, (b) => ({
+    ...b,
+    items: (b.items as Obj[]).map((i) => ({ ...i, currency: i.customer_id === 'ref_cust_b' ? 'LBP' : 'USD' })), // customer b's invoices are the LBP ones
+  }));
 const verify = (r: RecordedResponse) => withBody(r, (b) => ({ ...b, subledger_balance: '247.00' }));
 const refusedKey = (k: string) => detail(422, `Invalid payment_system_key '${k}'`);
 
@@ -83,6 +88,12 @@ const planned: PlannedDifferences = {
     }),
   },
   'receipt-pick-unknown-invoice': { why: `${S1}: an unknown invoice is a 422 (${P500})`, expect: detail(422, 'Invoice not found for allocation 1.') },
+  ...Object.fromEntries(
+    ['invoices-list', 'invoices-list-customer', 'invoices-list-empty-filter'].map((n) => [
+      n,
+      { why: "the invoice list carries each invoice's currency (Python left it out; the invoice panel needs it)", expect: invoicesWithCurrency },
+    ]),
+  ),
   'customers-list-reads': { why: USD_IN_LBP, expect: customerCBalance },
   'aging-end-of-year': {
     why: S8,
@@ -263,13 +274,13 @@ const NOT_IN_THE_RECORDING: { why: string; pinnedBy: string; tests: string[] }[]
     ],
   },
   {
-    why: 'S3 ordering and VOID: same-day invoice before receipt, same-day invoices by number, VOID left out, the currency query, format=pdf → 501 and any other format JSON',
+    why: 'S3 ordering and VOID: same-day invoice before receipt, same-day invoices by number, VOID left out, the currency query, format=pdf → a PDF and any other format JSON',
     pinnedBy: READS,
     tests: [
       'same-day invoice and receipt: invoice first; same-day invoices by number',
       'VOID invoices are left out',
       'statement is in LBP by default and ?currency=USD shows its USD invoices only',
-      'format=pdf → 501, format=xlsx → JSON',
+      'format=pdf → a PDF download, format=xlsx → JSON',
     ],
   },
   {

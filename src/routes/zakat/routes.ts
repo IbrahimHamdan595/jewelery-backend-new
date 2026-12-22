@@ -7,7 +7,7 @@ import { newId } from '../../core/ids.js';
 import { INVENTORY_EVENT, appendInventoryEvent } from '../../core/inventory-ledger.js';
 import { getSettings } from '../../core/settings.js';
 import {
-  ZAKAT_NO_RATE_DETAIL, holdingRows, snapshotOut, snapshotValues, zakatHash, zakatHoldings, zakatSummary, type ZakatSummary,
+  ZAKAT_NO_RATE_DETAIL, assertSnapshotFits, holdingRows, snapshotOut, snapshotValues, zakatHash, zakatHoldings, zakatSummary, type ZakatSummary,
 } from '../../core/zakat.js';
 import { readSnapshot, type Db, type Tx } from '../../db/client.js';
 import { zakatSnapshots as zs } from '../../db/schema.js';
@@ -37,6 +37,7 @@ export const zakatRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; gold:
     const actor = signedIn(req).id;
     const row = await db.transaction(async (tx) => {
       const values = snapshotValues(req.body.assessment_date, await liveSummary(tx, gold));
+      assertSnapshotFits(values);
       const integrityHash = zakatHash(values);
       const [inserted] = await tx.insert(zs).values({ id: newId(), takenByUserId: actor, notes: req.body.notes, ...values, integrityHash }).returning();
       if (!inserted) throw new Error('zakat snapshot not inserted');

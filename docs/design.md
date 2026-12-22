@@ -398,6 +398,7 @@ Fixes: G7, P8, P9. The dashboard's comparison file (`tests/dashboard_oracle.py`)
 - the frontend's `node-backend` branch merged
 - `zap-scan` against the deployed app
 - a `playwright-cli` walk-through
+- a PDF request in flight when a deploy lands answers 503 (the renderer closes on `preClose`, before the drain), and the client retries
 
 **Removing the old backend.**
 - **When:** only once every phase has been recorded and Node is live, because until then the old backend is the reference that recordings are taken from.

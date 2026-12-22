@@ -1,0 +1,228 @@
+# Quality report: phase-14
+
+| folder | lines % | branches % | mutation % |
+| --- | --- | --- | --- |
+| src/core | 99.9 | 97.9 | 98.2 |
+| src (rest) | 100 | 94.6 | 96.7 |
+
+Targets: core lines 95, branches 90, mutation 85; rest lines 85, branches 80, mutation 70.
+Mutation score = (killed + timeout) / (killed + timeout + survived + noCoverage) x 100; CompileError, RuntimeError and Ignored mutants are excluded.
+
+Tests: 3719 in 113640 ms. Lint errors: 0. Type errors: 0. Explicit any: 0.
+
+## Most complex functions (limit 10)
+- 10 Function 'parseJwt' @99 (src/config.ts)
+- 10 Function 'loadConfig' @192 (src/config.ts)
+- 10 Async function 'createReceipt' @244 (src/core/ar.ts)
+- 10 Function 'canonicalJson' @18 (src/core/canonical.ts)
+- 10 Function 'verifyByLinks' @38 (src/core/chain.ts)
+- 10 Function 'settlementLegs' @26 (src/core/gl-fx.ts)
+- 10 Async function 'accountLedger' @173 (src/core/gl-reports.ts)
+- 10 Async function 'attempt' @72 (src/core/gold-feed.ts)
+- 10 Function 'parseAckInstant' @29 (src/core/gold-guard.ts)
+- 10 Function 'toPydantic' @126 (src/core/http-errors.ts)
+
+## Surviving mutants
+- src/app.ts:120 StringLiteral (equivalent: .type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway.)
+- src/app.ts:69 StringLiteral (equivalent: removeContentTypeParser('application/json') turned into removeContentTypeParser(''): no parser is registered under '', and Fastify's addContentTypeParser may replace the built-in JSON parser anyway (existingParser is false while the default is registered), so the next line installs the same single JSON parser either way.)
+- src/config.ts:179 StringLiteral (equivalent: the '' defaults of the R2 destructuring: r2Values returns exactly five trimmed non-empty strings, so no default ever applies.)
+- src/config.ts:179 StringLiteral (equivalent: the '' defaults of the R2 destructuring: r2Values returns exactly five trimmed non-empty strings, so no default ever applies.)
+- src/config.ts:179 StringLiteral (equivalent: the '' defaults of the R2 destructuring: r2Values returns exactly five trimmed non-empty strings, so no default ever applies.)
+- src/config.ts:179 StringLiteral (equivalent: the '' defaults of the R2 destructuring: r2Values returns exactly five trimmed non-empty strings, so no default ever applies.)
+- src/config.ts:179 StringLiteral (equivalent: the '' defaults of the R2 destructuring: r2Values returns exactly five trimmed non-empty strings, so no default ever applies.)
+- src/config.ts:185 StringLiteral (equivalent: the '' fallback of httpUrl for R2_PUBLIC_URL: r2Values has already refused an empty value, so the fallback is unreachable.)
+- src/config.ts:186 StringLiteral (equivalent: the '' fallback of httpUrl for R2_ENDPOINT: the argument is `trimmed(...) || default`, never empty, so the fallback is unreachable.)
+- src/core/adjustments.ts:44 StringLiteral (equivalent: the message of the 'adjustment not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/core/ap.ts:44 ConditionalExpression (equivalent: goldOwed's supplier filter dropped (`supplierId === undefined` forced true): the query then returns every supplier's rows, grouped per supplier, and the statement reads only `.get(supplierId)` of the map, so the answer is the same; the filter only saves reading other suppliers.)
+- src/core/ap.ts:44 StringLiteral (equivalent: goldOwed's supplier filter fragment emptied (sql`` for ` AND col = id`): the same as the filter dropped, every supplier's rows grouped per supplier, and the statement reads only `.get(supplierId)`; the answer is the same.)
+- src/core/ar.ts:23 StringLiteral (equivalent: the message of the 'customer not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/core/ar.ts:81 ConditionalExpression (equivalent: `c.creditLimit !== null` forced true: assertCreditLimit returns at once for a null limit, so the only difference is one unneeded openBalances query; the answer is the same.)
+- src/core/ar.ts:122 StringLiteral (equivalent: the '1' last fallback of the invoice rate turned into '': it applies only when the settings row is missing, and the seed always creates it (lbp_exchange_rate is NOT NULL), so no request reaches it.)
+- src/core/ar.ts:146 StringLiteral (equivalent: the message of the 'invoice not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/core/ar.ts:174 StringLiteral (equivalent: the message of the 'invoice not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/core/ar.ts:224 StringLiteral (equivalent: the '1' last fallback of the receipt rate turned into '': it applies only when the settings row is missing, and the seed always creates it (lbp_exchange_rate is NOT NULL), so no request reaches it.)
+- src/core/ar.ts:273 StringLiteral (equivalent: the message of the 'receipt not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/core/bank-statements.ts:25 ConditionalExpression (equivalent: strip's `a < b` guard forced true: the loop then stops at the end of the string anyway (charAt past the end is '', which PY_SPACE does not match), and b is still s.length there.)
+- src/core/bank-statements.ts:25 EqualityOperator (equivalent: strip's `a < b` turned into `a <= b`: a only reaches b when b is still s.length, and charAt(s.length) is '', which PY_SPACE does not match, so the loop stops at the same index.)
+- src/core/bank-statements.ts:26 ConditionalExpression (equivalent: strip's `b > a` guard forced true: b runs down past a only for an all-space string (charAt(-1) is '' and stops it), where slice(a, b) with b <= a is '' as before; otherwise s[a] is not a space and the loop stops above a.)
+- src/core/bank-statements.ts:26 EqualityOperator (equivalent: strip's `b > a` turned into `b >= a`: b can only reach a when the whole string is spaces (a stopped at s.length); one more step makes b < a and slice(a, b) is '' either way. Otherwise s[a] is not a space and the loop stops above a.)
+- src/core/bank-statements.ts:89 ArrayDeclaration (equivalent: the `header = []` default turned into ['Stryker was here']: it applies only to an empty file, and columnsOf refuses both headers with the same 422 "CSV must have 'date' and 'amount' columns".)
+- src/core/bank-statements.ts:105 ConditionalExpression (equivalent: the early return for a file with no non-zero line forced false: the grouped read then binds no dates (BETWEEN NULL AND NULL finds nothing), nothing is fresh, nothing is inserted, and the answer is the same {imported: 0, skipped: zero}. The guard only saves a query.)
+- src/core/bank.ts:45 ObjectLiteral (equivalent: onConflictDoNothing({ target: code }) turned into onConflictDoNothing({}): an untargeted ON CONFLICT DO NOTHING; the insert can only conflict on gl_accounts_code_key (the id is new and system_key is null, and NULLs never conflict), so the same row is skipped and the 409 follows.)
+- src/core/bank.ts:52 StringLiteral (equivalent: the message of the 'Bank account insert returned no row' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/core/buybacks.ts:69 StringLiteral (equivalent: the message of the 'buyback not inserted' (INSERT ... RETURNING of one row) guard: it throws a plain Error that Fastify answers 500 with its generic body, so the text is never visible and no test can see it.)
+- src/core/client-ip.ts:3 Regex (equivalent: only the mutant that drops $ survives (a Stryker run on this line, 2026-12-04: the other 6 regex mutants are killed by the canonicalIp rows). It is equivalent: raw already passed isIP === 6, so an embedded dotted quad can only end the address, and the greedy \d{1,3} of its last octet reaches the end anyway.)
+- src/core/client-ip.ts:16 ConditionalExpression (equivalent: isIP(v4) === 4 turned into true: the address already passed isIP(raw) === 6, and Node accepts an embedded dotted quad only when it is a valid IPv4, so every match of MAPPED_V4 here is an IPv4.)
+- src/core/csv.ts:25 EqualityOperator (equivalent: readPlain's `end < text.length` turned into `<=`: at the end text[end] is undefined, which is neither ',' nor an end of line, so end steps once past the text; slice() clamps, the caller's text[end] is still not ',', and afterEol clamps the next start to text.length. Same cells, same rows.)
+- src/core/csv.ts:34 EqualityOperator (equivalent: readQuoted's `q < 0` turned into `q <= 0`: the search starts at i, just after an opening quote, so i >= 1 and indexOf answers -1 or at least 1; q is never 0.)
+- src/core/dashboard.ts:201 StringLiteral (equivalent: recent purchases' `r.supplier ?? '—'` with '—' turned into '' (no coverage): supplier_purchases.supplier_id is NOT NULL with a foreign key to suppliers, and suppliers.name is NOT NULL, so the LEFT JOIN always finds a name and the fallback can never be reached.)
+- src/core/daterange.ts:33 ConditionalExpression (equivalent: off1 === off2 turned into false: the result is off2 either way, because off1 is off2 whenever the test is true.)
+- src/core/daterange.ts:68 LogicalOperator (equivalent: isCalendarDate's round-trip check turned looser: for a month in 1..12 an overflowing day also changes the month, and a month outside 1..12 changes the year, so no input has exactly one of the year, month or day test false; each test alone (or the first two joined by ||) refuses the same dates as all three.)
+- src/core/daterange.ts:68 ConditionalExpression (equivalent: isCalendarDate's round-trip check turned looser: for a month in 1..12 an overflowing day also changes the month, and a month outside 1..12 changes the year, so no input has exactly one of the year, month or day test false; each test alone (or the first two joined by ||) refuses the same dates as all three.)
+- src/core/daterange.ts:68 ConditionalExpression (equivalent: isCalendarDate's round-trip check turned looser: for a month in 1..12 an overflowing day also changes the month, and a month outside 1..12 changes the year, so no input has exactly one of the year, month or day test false; each test alone (or the first two joined by ||) refuses the same dates as all three.)
+- src/core/daterange.ts:68 ConditionalExpression (equivalent: isCalendarDate's round-trip check turned looser: for a month in 1..12 an overflowing day also changes the month, and a month outside 1..12 changes the year, so no input has exactly one of the year, month or day test false; each test alone (or the first two joined by ||) refuses the same dates as all three.)
+- src/core/datetime-out.ts:8 StringLiteral (equivalent: the '' default of a missing fraction in utc() turned into text: the fraction is only tested for a digit 1-9 and the text has none, so the fraction is dropped as before.)
+- src/core/expenses.ts:54 ArrayDeclaration (equivalent: lineAccounts' empty `[]` for a line with an expense_account_id turned into ['Stryker was here']: the bogus key joins the `system_key IN (...)` list, where no account has it, and the lines are then looked up only by their own ids and keys.)
+- src/core/expenses.ts:85 ObjectLiteral (equivalent: assertSupplier's select({ id }) turned into select({}): Postgres accepts an empty select list, the WHERE id = $1 row still comes back or not, and only whether a row came back is read.)
+- src/core/expenses.ts:143 StringLiteral (equivalent: the message of the 'bill not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/core/expenses.ts:230 StringLiteral (equivalent: the message of the 'payment not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/core/expenses.ts:53 ArrayDeclaration (equivalent: lineAccounts' empty `[]` for a line without expense_account_id turned into ['Stryker was here']: the bogus id joins the `id IN (...)` list, where no account has it (ids are text, so no cast error), and the lines are then looked up only by their own ids and keys.)
+- src/core/expenses.ts:61 ConditionalExpression (equivalent: the `r.systemKey === null` filter of the by-key map forced false: a keyless account then sits under the key null, but `find` never looks a null key up (a line whose key is null answers undefined before the map is read).)
+- src/core/fields.ts:190 StringLiteral (equivalent: the '' default for regex group 1: the group is not optional, so a match always has it.)
+- src/core/gl-lines.ts:89 ArrayDeclaration (equivalent: the [] of a metal line with no karat turned into a bucket name: a metal line with no karat makes a bucket no line matches, so it nets to 0 and adds no error (Python's 'None' bucket).)
+- src/core/gold-feed.ts:29 ConditionalExpression (equivalent: typeof raw === 'number' turned into true: Number.isFinite does not coerce, so it is already false for every non-number and the next branch handles it.)
+- src/core/gold-feed.ts:91 StringLiteral (equivalent: the initial `cause = ''`: the loop always runs twice and sets cause from a retry result before the final throw (a final or ok result returns or throws earlier).)
+- src/core/gold-feed.ts:114 StringLiteral (equivalent: the 'unexpected error' text for a non-Error in causeOf: fetchFeed only ever throws Error objects, so the fallback is an unreachable defensive branch.)
+- src/core/gold-rate.ts:121 StringLiteral (equivalent: the message of the 'gold rate not inserted' guard: an INSERT ... RETURNING of one row always returns it; the guard only narrows the type under noUncheckedIndexedAccess.)
+- src/core/http-errors.ts:106 StringLiteral (equivalent: the '' default for a non-string email turned into text with no '@': emailReason answers 'An email address must have an @-sign.' for both.)
+- src/core/http-errors.ts:121 StringLiteral (equivalent: the '' separator of q.join('') in the one-value branch: join only places a separator between elements, and there is at most one here.)
+- src/core/http-errors.ts:129 ConditionalExpression (equivalent: `issue.code === 'invalid_value'` forced true: the `&& issue.values` test that follows is only set on invalid_value issues, and invalid_type is handled on the line before.)
+- src/core/http-errors.ts:82 ConditionalExpression (equivalent: `raw !== null` forced true in echoedInput: for null, `typeof null === 'object'` is true, so the answer is null either way, the same as `raw ?? null`.)
+- src/core/jwt.ts:70 ObjectLiteral (equivalent: the startup probe's payload {} instead of {sub}: the probe is only signed and verified again, nothing reads its claims.)
+- src/core/jwt.ts:70 StringLiteral (equivalent: the startup probe's sub '' instead of 'startup-self-check': nothing reads the probe's claims.)
+- src/core/jwt.ts:76 ObjectLiteral (equivalent: jwtVerify(probe, pub, {}) without algorithms: the probe is RS256 and the key an RSA key, so it verifies the same.)
+- src/core/jwt.ts:85 BlockStatement (equivalent: the catch block of decodeProtectedHeader emptied: alg stays undefined, no key matches it, and the next line throws the same InvalidTokenError (the same reason as the line 86 entry).)
+- src/core/jwt.ts:86 CallExpression (equivalent: catch without the throw: alg stays undefined, no key matches it, and the next line throws the same InvalidTokenError.)
+- src/core/kpis.ts:69 MethodExpression (equivalent: the KPI opening's `.toISOString().slice(0, 10)` without the slice: the day before start goes to trialBalance as '2026-05-31T00:00:00.000Z' instead of '2026-05-31', and Postgres reads that parameter against the date column entry_date as the same date (the time part is dropped), so the opening is the same. The arithmetic mutant on this line (+ a day) is killed by 'the opening balances' test.)
+- src/core/log-serializers.ts:13 StringLiteral (equivalent: the '' default of a missing err.stack turned into text: the filter keeps only lines that start with whitespace and 'at ', and the text has none, so the stack is the same.)
+- src/core/login-lockout.ts:83 ObjectLiteral (equivalent: the select {id: users.id} turned into select {}: that query exists only for its FOR NO KEY UPDATE row lock; its columns are never read.)
+- src/core/login-lockout.ts:84 ArithmeticOperator (equivalent: the fetch limit MAX - 1 turned into MAX + 1: only prior.length + 1 >= MAX is read, which is the same truth value whether the query stops at MAX - 1 or fetches more.)
+- src/core/lots.ts:38 StringLiteral (equivalent: the message of the 'not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/core/lots.ts:68 StringLiteral (equivalent: the message of the 'consumption not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/core/melts.ts:169 StringLiteral (equivalent: the message of the 'melted product missing' guard: it throws a plain Error that Fastify answers 500 with its generic body, so the text is never visible and no test can see it.)
+- src/core/melts.ts:184 StringLiteral (equivalent: the message of the 'melted buyback missing or not pointing at the lot' guard: it throws a plain Error that Fastify answers 500 with its generic body, so the text is never visible and no test can see it.)
+- src/core/notify.ts:31 ArrowFunction (equivalent: .finally(() => inFlight.delete(p)) turned into a no-op: it only frees the set entry; a settled promise makes flush() resolve the same, and the notifier lives as long as the process.)
+- src/core/orders.ts:234 StringLiteral (equivalent: the 'order not inserted' guard message: INSERT ... RETURNING always returns the row; the guard only narrows the type.)
+- src/core/orders.ts:238 ArithmeticOperator (equivalent: the sort comparator a.lineNo - c.lineNo turned into a sum: the sum is always positive, so V8's sort keeps the incoming order, which already is line order (as for the dropped .sort above).)
+- src/core/period-close.ts:57 MethodExpression (equivalent: the earlier-years list sort (comparator a - b, or the .sort itself): the order only shapes the detail text, and the GROUP BY y, account query returns its groups through a sorted GroupAggregate on every plan the planner picks for these tables, so no test can reach an unsorted order; the three-year test pins the text.)
+- src/core/period-close.ts:57 ArithmeticOperator (equivalent: the earlier-years list sort (comparator a - b, or the .sort itself): the order only shapes the detail text, and the GROUP BY y, account query returns its groups through a sorted GroupAggregate on every plan the planner picks for these tables, so no test can reach an unsorted order; the three-year test pins the text.)
+- src/core/period-close.ts:161 ObjectLiteral (equivalent: onConflictDoNothing({target: [year, period_no]}) turned into no target: DO NOTHING without a target skips on any unique conflict, and the only unique key a fresh row (random id) can hit is that one.)
+- src/core/pg-error.ts:1 ConditionalExpression (equivalent: pick's object test forced true: for null, undefined or a primitive, reading .code gives undefined (null?.code is safe), so pgError answers null exactly as before.)
+- src/core/polish.ts:62 StringLiteral (equivalent: the message of the 'product not inserted' (INSERT ... RETURNING of one row) guard: it throws a plain Error that Fastify answers 500 with its generic body, so the text is never visible and no test can see it.)
+- src/core/r2.ts:34 StringLiteral (equivalent: the 'unknown' fallback in the R2 failure log: the AWS SDK only throws Error objects, so a non-Error is unreachable.)
+- src/core/reconcile.ts:87 EqualityOperator (equivalent: the drift sign test `> 0` turned into `>= 0`: unitDriftAlert's only caller passes unitDrifts' rows, whose HAVING keeps stored <> computed, so drift is never 0 and both tests print the same sign.)
+- src/core/reconciliation.ts:179 ConditionalExpression (equivalent: writeMatch's `pg.constraint === 'uq_bank_stmt_lines_matched_gl_line'` forced true (with the 23505 check kept): the UPDATE sets only matched_gl_line_id and status, and the only unique index those columns are in is that one (the primary key does not change), so a 23505 from it always names that index. Forcing the whole condition true is killed by the lock-timeout test.)
+- src/core/statements.ts:151 ConditionalExpression (equivalent: cash flow's `type === null` check (no non-cash line: 'transfers') forced false: such an entry then falls through to 'other' (a null key and a null type match no later rule), but an entry made only of cash lines nets to zero in base, because postEntry refuses an entry whose base debits differ from its base credits, so the group's sum is 0.00 under either key and line 199's zero filter drops it; the answer is the same. The cash-to-bank test pins that no transfers row appears.)
+- src/core/stock-take.ts:66 EqualityOperator (equivalent: the id tie-break `a.id < b.id` turned into `<=`: the comparator only compares two different lines, and the line id is the primary key, so a.id === b.id never holds and both pick the same order.)
+- src/core/supplier-payments.ts:70 StringLiteral (equivalent: the message of the 'payment not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/core/supplier-purchases.ts:78 ArrayDeclaration (equivalent: typeIds' empty `[]` for an item of another kind (or without an id) turned into ['Stryker was here']: the bogus id goes into the coin or ounce lock list, where the SELECT ... WHERE id IN (...) FOR NO KEY UPDATE matches no row (type ids are text, so no cast error), so nothing is locked and the returned map holds only real rows; it is then looked up only by item ids. At most one extra no-row query runs. (Locally this mutant Timed out, which Stryker counts as a kill; CI's run showed it Survived.))
+- src/core/supplier-purchases.ts:199 StringLiteral (equivalent: the message of the 'purchase not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/plugins/auth.ts:25 EqualityOperator (equivalent: `space < 1` turned into `space <= 1`: a one-character scheme can never equal 'bearer', so the next line answers null for it anyway.)
+- src/routes/accounting/accounts.ts:17 ObjectLiteral (equivalent: the select {id: …} of assertParent turned into select {}: only whether a row exists is read, never a column.)
+- src/routes/accounting/accounts.ts:28 ConditionalExpression (equivalent: `if (diff.name)` forced true: keep() turns a null body field into undefined at parse time, so the body holds a string or undefined; set.name = undefined is left out of the UPDATE by Drizzle, and an empty diff returns before any write (the mixed null/real PATCH test pins it).)
+- src/routes/accounting/accounts.ts:29 ConditionalExpression (equivalent: `if (diff.parent_id)` forced true: keep() turns a null body field into undefined at parse time, so set.parentId is a string or undefined; undefined is left out of the UPDATE by Drizzle, and an empty diff returns before any write (the mixed null/real PATCH test pins it).)
+- src/routes/accounting/accounts.ts:30 ConditionalExpression (equivalent: `if (diff.is_active)` forced true: keep() turns a null body field into undefined at parse time, so set.isActive is a boolean or undefined; undefined is left out of the UPDATE by Drizzle, and an empty diff returns before any write (the mixed null/real PATCH test pins it).)
+- src/routes/accounting/journal.ts:19 ConditionalExpression (equivalent: the empty-entries early return forced false: inArray(entryId, []) is an always-false predicate in Drizzle, so the query returns no lines and the answer is the same [].)
+- src/routes/accounting/periods.ts:48 ObjectLiteral (equivalent: onConflictDoNothing({target: [year, period_no]}) turned into no target: DO NOTHING without a target skips on any unique conflict, and the only unique key a fresh row (random id) can hit is that one.)
+- src/routes/accounting/schemas.ts:101 MethodExpression (equivalent: the .sort of the response lines dropped: posted lines come from RETURNING (insert order, chunk by chunk) or ORDER BY line_no, already in line_no order (pinned in gl.test.ts).)
+- src/routes/accounting/schemas.ts:102 ArithmeticOperator (equivalent: the line_no comparator a - b turned into a + b: the lines already arrive in line_no order, so the sort never reorders.)
+- src/routes/accounting/statements.ts:23 StringLiteral (equivalent: the 'en' default of the income statement's lang turned into '': the PDF builders pick the Arabic pack and dir=rtl only for lang === 'ar', so '' prints the same English document as 'en'.)
+- src/routes/accounting/statements.ts:31 StringLiteral (equivalent: the 'en' default of the balance sheet's lang turned into '': the PDF builders pick the Arabic pack and dir=rtl only for lang === 'ar', so '' prints the same English document as 'en'.)
+- src/routes/accounting/statements.ts:39 StringLiteral (equivalent: the 'en' default of the cash flow's lang turned into '': the PDF builders pick the Arabic pack and dir=rtl only for lang === 'ar', so '' prints the same English document as 'en'.)
+- src/routes/adjustments/routes.ts:19 StringLiteral (equivalent: the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only.)
+- src/routes/ar/schemas.ts:57 StringLiteral (equivalent: the '' default of the statement's format, or the 'en' default of its lang, turned into other text: the route only compares format with 'pdf' (any other value answers JSON, as '' does) and does not read lang until Phase 14's PDF, so the answer is the same.)
+- src/routes/ar/schemas.ts:57 StringLiteral (equivalent: the '' default of the statement's format, or the 'en' default of its lang, turned into other text: the route only compares format with 'pdf' (any other value answers JSON, as '' does) and does not read lang until Phase 14's PDF, so the answer is the same.)
+- src/routes/auth/routes.ts:20 StringLiteral (equivalent: the 'unknown' fallback of the rate-limit key: clientIp(req) is null only when neither req.ip nor the socket peer is an address, and an accepted request always has a socket peer.)
+- src/routes/auth-audit/routes.ts:71 StringLiteral (equivalent: the list route's path '' instead of '/': inside the /api/auth-audit prefix both register exactly /api/auth-audit, and prefixTrailingSlash 'no-slash' refuses the slash form either way.)
+- src/routes/buybacks/routes.ts:45 StringLiteral (equivalent: the message of the 'settings row missing' (Python's 500; the seed always creates the row) guard: it throws a plain Error that Fastify answers 500 with its generic body, so the text is never visible and no test can see it.)
+- src/routes/buybacks/routes.ts:73 StringLiteral (equivalent: the route path '' instead of '/': inside its prefix (prefixTrailingSlash: 'no-slash') both register the same URL.)
+- src/routes/buybacks/routes.ts:106 StringLiteral (equivalent: the route path '' instead of '/': inside its prefix (prefixTrailingSlash: 'no-slash') both register the same URL.)
+- src/routes/catalog/unit-types.ts:94 StringLiteral (equivalent: the initial `code = b.code ?? ''`: the loop runs at least once and sets code before the final throw.)
+- src/routes/catalog/unit-types.ts:104 ObjectLiteral (equivalent: onConflictDoNothing({target: code}) turned into onConflictDoNothing({}): the id is a fresh random one, so code is the only unique key a new row can collide with, and DO NOTHING without a target skips it the same way.)
+- src/routes/catalog/unit-types.ts:139 StringLiteral (equivalent: the 404 text after UPDATE ... RETURNING on a row this transaction holds FOR NO KEY UPDATE: the update cannot miss it, so the throw is unreachable.)
+- src/routes/catalog/unit-types.ts:153 ObjectLiteral (equivalent: the select {id: ...} turned into select {}: the row is only tested for existing, and its columns are never read.)
+- src/routes/catalog/unit-types.ts:197 ConditionalExpression (equivalent: the empty-patch shortcut forced false: applyUpdate then computes an empty diff, writes nothing and returns the same row, so the answer is the same.)
+- src/routes/categories/routes.ts:21 ArrowFunction (equivalent: isEmpty turned into a no-op: an empty PATCH then goes through applyUpdate, whose empty diff writes nothing and returns the same row (a missing id is 404 on both paths).)
+- src/routes/categories/routes.ts:21 ConditionalExpression (equivalent: isEmpty forced false (or turned into a no-op): an empty PATCH then goes through applyUpdate, whose empty diff writes nothing and returns the same row (a missing id is 404 on both paths).)
+- src/routes/categories/routes.ts:42 ConditionalExpression (equivalent: `if (diff.name_en)` forced true: body.name_en is undefined or equal to the stored value then, and Drizzle skips undefined while an equal value rewrites the same column value.)
+- src/routes/categories/routes.ts:43 ConditionalExpression (equivalent: `if (diff.name_ar)` forced true: body.name_ar is undefined or equal to the stored value then, and Drizzle skips undefined while an equal value rewrites the same column value.)
+- src/routes/categories/routes.ts:44 ConditionalExpression (equivalent: `if (diff.slug)` forced true: body.slug is undefined or equal to the stored value then, and Drizzle skips undefined while an equal value rewrites the same column value.)
+- src/routes/categories/routes.ts:45 ConditionalExpression (equivalent: `if (diff.is_active)` forced true: body.is_active is undefined or equal to the stored value then, and Drizzle skips undefined while an equal value rewrites the same column value.)
+- src/routes/categories/routes.ts:73 ObjectLiteral (equivalent: the select {id: ...} turned into select {}: the row is only tested for existing, and its columns are never read.)
+- src/routes/categories/routes.ts:81 ObjectLiteral (equivalent: the select {id: ...} turned into select {}: the row is only tested for existing, and its columns are never read.)
+- src/routes/categories/routes.ts:82 ConditionalExpression (equivalent: the in-use guard forced false: the DELETE then hits fk_products_category_id (23503), the catch below answers the same 409 text, and the transaction rolls back before any ledger row is kept.)
+- src/routes/categories/routes.ts:115 ObjectLiteral (equivalent: the select {id: ...} turned into select {}: the row is only tested for existing, and its columns are never read.)
+- src/routes/categories/routes.ts:132 BlockStatement (equivalent: the empty-body branch emptied: the PATCH falls through to applyUpdate, whose empty diff writes nothing and returns the same row (a missing id is 404 on both paths).)
+- src/routes/categories/schemas.ts:10 Regex (equivalent: the end-trim regex /^-+|-+$/ reduced to one dash: the replace before it has already collapsed every run of non-alphanumerics into a single '-', so at most one dash can sit at either end.)
+- src/routes/categories/schemas.ts:10 Regex (equivalent: the end-trim regex /^-+|-+$/ reduced to one dash: the replace before it has already collapsed every run of non-alphanumerics into a single '-', so at most one dash can sit at either end.)
+- src/routes/gold-price/routes.ts:98 StringLiteral (equivalent: the '24h' default key of `RANGE_HOURS.get(range ?? '24h')` turned into '': no key matches, so the `?? 24` fallback gives the same 24 hours.)
+- src/routes/gold-price/schemas.ts:19 StringLiteral (equivalent: the '24h' key of RANGE_HOURS turned into '': '24h' then falls back to the `?? 24` default of the handler, the same 24 hours.)
+- src/routes/lots/routes.ts:96 ConditionalExpression (equivalent: the read in PATCH never taking FOR NO KEY UPDATE: a PATCH with notes still blocks on the row at its UPDATE, so only the read-then-compare of identical notes under a concurrent writer differs, with the same answer.)
+- src/routes/orders/routes.ts:67 StringLiteral (equivalent: the '0' fallback of total_revenue: the aggregate (coalesce(sum(...), 0), no GROUP BY) always returns one row, so rev is never undefined.)
+- src/routes/orders/routes.ts:68 StringLiteral (equivalent: the '0' fallback of avg_order_value's sum: same aggregate row as line 67, never undefined (and n is 0 when it would apply).)
+- src/routes/products/routes.ts:31 StringLiteral (equivalent: the '' default of the status filter turned into text: status is only compared with 'active' and 'inactive', so any other value means no filter.)
+- src/routes/products/routes.ts:123 StringLiteral (equivalent: the message of the 'not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/routes/products/routes.ts:159 ObjectLiteral (equivalent: the select {id: ...} turned into select {}: the row is only tested for existing, and its columns are never read.)
+- src/routes/products/routes.ts:234 ConditionalExpression (equivalent: the empty-patch shortcut forced false: applyUpdate then computes an empty diff, writes nothing and returns the same row, so the answer is the same.)
+- src/routes/products/upload.ts:47 CallExpression (equivalent: part.file.resume() removed before the 400: it only drains the rest of a refused body; inject has no socket to back up, and the response is the same.)
+- src/routes/staff/routes.ts:73 ObjectLiteral (equivalent: onConflictDoNothing({target: users.email}) turned into onConflictDoNothing({}): the id is a fresh random one, so email is the only unique key a new row can collide with, and DO NOTHING without a target skips it the same way.)
+- src/routes/staff/routes.ts:113 ObjectLiteral (equivalent: the select {id: users.id} turned into select {}: the row is only tested for existing, and its columns are never read.)
+- src/routes/stock-takes/routes.ts:39 StringLiteral (equivalent: the message of the 'stock take not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/routes/stock-takes/routes.ts:93 ObjectLiteral (equivalent: onConflictDoNothing({target: [stock_take_id, ref_type, ref_id]}) turned into no target: DO NOTHING without a target skips on any unique conflict, and the only unique key a fresh row (random id) can hit is uq_stock_take_lines_unique_per_take.)
+- src/routes/stock-takes/routes.ts:135 StringLiteral (equivalent: the message of the 'stock take vanished under its lock' guard: the UPDATE ... RETURNING targets the take this transaction holds FOR NO KEY UPDATE (lockDraft), and no code deletes a take, so the update cannot miss it.)
+- src/routes/stock-takes/routes.ts:201 StringLiteral (equivalent: the message of the 'stock take line vanished under its take lock' guard: lockPendingLine read the line under the take lock of a SUBMITTED take, and the only line delete (the DELETE route) takes that lock first and refuses a non-DRAFT take, so the update cannot miss it.)
+- src/routes/suppliers/routes.ts:139 StringLiteral (equivalent: the message of the 'settings row missing' (Python's 500) guard on the supplier receipt: it throws a plain Error that Fastify answers 500 with its generic body, so the text is never visible and no test can see it (the 500 itself is tested).)
+- src/routes/suppliers/routes.ts:154 StringLiteral (equivalent: the detail of the 'Supplier insert returned no row' 500 after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/routes/tax/routes.ts:24 StringLiteral (equivalent: the VAT return's `format` default '' turned into 'Stryker was here!': the format is only compared with 'xlsx', and neither default is 'xlsx', so a query without format answers the same JSON return.)
+- src/routes/zakat/routes.ts:43 StringLiteral (equivalent: the message of the 'zakat snapshot not inserted' guard after an INSERT ... RETURNING of one row: the row always comes back; the throw only narrows the type under noUncheckedIndexedAccess.)
+- src/routes/zakat/routes.ts:32 StringLiteral (equivalent: the route path '' instead of '/': inside its prefix both register exactly the same URL, and prefixTrailingSlash 'no-slash' serves one spelling only.)
+- src/db/schema-guard.ts:20 EqualityOperator (equivalent: when > last.when turned into when >= last.when: equality returns 'current' on the line before, so the two conditions differ only for a value that never reaches this line.)
+- src/routes/pdf/schemas.ts:5 StringLiteral (equivalent: the 'en' default of the invoice and bill PDFs' lang turned into '': invoiceHtml and billHtml pick the Arabic pack and dir=rtl only for lang === 'ar', so a request without lang gets the same English PDF either way (lang reaches nothing else).)
+- src/core/pdf-renderer.ts:94 StringLiteral (equivalent: the message of the 'PDF render passed its deadline' throw: s.expired is set only by expire(), which the deadline timer calls just before it rejects the race, so the race has already settled with the deadline's error and Promise.race drops the work's rejection; the throw is observable (pdf() is never called), its message is not.)
+- src/jobs/chain-heads.ts:18 ArrayDeclaration (equivalent: the `?? []` fallbacks turned into `?? ['Stryker was here']`: inv, gl and auth are destructured from the three-element array the snapshot callback returns, so they are never undefined (the fallback satisfies noUncheckedIndexedAccess only); and a string element has no rowCount or latestEntryHash, so part() would print '? ?' exactly as for [].)
+- src/jobs/chain-heads.ts:18 ArrayDeclaration (equivalent: the `?? []` fallbacks turned into `?? ['Stryker was here']`: inv, gl and auth are destructured from the three-element array the snapshot callback returns, so they are never undefined (the fallback satisfies noUncheckedIndexedAccess only); and a string element has no rowCount or latestEntryHash, so part() would print '? ?' exactly as for [].)
+- src/jobs/chain-heads.ts:18 ArrayDeclaration (equivalent: the `?? []` fallbacks turned into `?? ['Stryker was here']`: inv, gl and auth are destructured from the three-element array the snapshot callback returns, so they are never undefined (the fallback satisfies noUncheckedIndexedAccess only); and a string element has no rowCount or latestEntryHash, so part() would print '? ?' exactly as for [].)
+
+## Stale equivalent-mutant entries
+- src/config.ts:147 Regex
+- src/core/canonical.ts:41 MethodExpression
+- src/core/datetime-out.ts:42 StringLiteral
+- src/core/fields.ts:165 MethodExpression
+- src/db/seed.ts:52 ObjectLiteral
+- src/plugins/auth.ts:24 UnaryOperator
+- src/routes/catalog/unit-types.ts:170 StringLiteral
+- src/routes/catalog/unit-types.ts:190 StringLiteral
+- src/routes/categories/routes.ts:96 StringLiteral
+- src/routes/categories/routes.ts:105 StringLiteral
+- src/routes/gold-price/routes.ts:89 StringLiteral
+- src/routes/lots/routes.ts:28 StringLiteral
+- src/routes/lots/routes.ts:74 StringLiteral
+- src/routes/products/routes.ts:61 ConditionalExpression
+- src/routes/products/routes.ts:211 StringLiteral
+- src/routes/products/routes.ts:223 StringLiteral
+- src/routes/products/upload.ts:19 StringLiteral
+- src/routes/products/upload.ts:43 ObjectLiteral
+- src/routes/settings/routes.ts:105 StringLiteral
+- src/routes/settings/routes.ts:106 StringLiteral
+- src/routes/staff/routes.ts:60 StringLiteral
+- src/routes/staff/routes.ts:65 StringLiteral
+- src/core/coa.ts:115 ObjectLiteral
+- src/core/gl-lines.ts:89 MethodExpression
+- src/core/gl.ts:59 ObjectLiteral
+- src/core/gl.ts:60 ObjectLiteral
+- src/core/gl.ts:75 ObjectLiteral
+- src/core/gl.ts:159 ObjectLiteral
+- src/core/http-errors.ts:193 StringLiteral
+- src/routes/accounting/accounts.ts:64 ObjectLiteral
+- src/routes/adjustments/routes.ts:34 StringLiteral
+- src/routes/ledger/routes.ts:57 StringLiteral
+- src/routes/stock-takes/routes.ts:35 StringLiteral
+- src/routes/stock-takes/routes.ts:52 StringLiteral
+- src/core/melts.ts:211 ObjectLiteral
+- src/routes/melts/routes.ts:10 StringLiteral
+- src/routes/polish/routes.ts:9 StringLiteral
+- src/core/orders.ts:235 MethodExpression
+- src/core/orders.ts:260 ObjectLiteral
+- src/routes/orders/schemas.ts:23 StringLiteral
+- src/routes/orders/routes.ts:37 StringLiteral
+- src/routes/orders/routes.ts:46 StringLiteral
+- src/routes/suppliers/routes.ts:94 StringLiteral
+- src/routes/suppliers/routes.ts:144 StringLiteral
+- src/routes/suppliers/routes.ts:189 StringLiteral
+- src/routes/suppliers/routes.ts:49 ArrayDeclaration
+- src/routes/suppliers/routes.ts:97 ConditionalExpression
+- src/routes/suppliers/routes.ts:97 StringLiteral
+- src/core/supplier-purchases.ts:175 ArrayDeclaration
+
+## Result
+- all targets met

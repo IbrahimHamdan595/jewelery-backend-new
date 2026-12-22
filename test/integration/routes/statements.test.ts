@@ -7,6 +7,7 @@ import { bankAccounts, glAccounts } from '../../../src/db/schema.js';
 import { readXlsx } from '../../../tools/record/contract-types.js';
 import { adminCookie, roleCookie, type Harness } from '../../helpers/app.js';
 import { accountingHarness, adminId, countQueries, issues, openPeriodRow, postManual } from '../../helpers/gl.js';
+import { fakePdf } from '../../helpers/pdf.js';
 
 const KEYS = [
   'CASH', 'CASH_LBP', 'BANK', 'CASH_PETTY', 'CREDIT_CARD_CLEARING', 'SALES_REVENUE', 'VAT_PAYABLE', 'METAL_COGS', 'STONE_COGS',
@@ -44,7 +45,7 @@ let arabicId: string;
 const ACCOUNT = () => `/account-statement?account_id=${cashId}&${Q1}`;
 
 beforeAll(async () => {
-  h = await accountingHarness();
+  h = await accountingHarness({}, { pdf: fakePdf() });
   admin = await adminCookie(h.app);
   accountant = await roleCookie(h.app, h.db, 'ACCOUNTANT');
   cashier = await roleCookie(h.app, h.db, 'CASHIER');
@@ -185,10 +186,11 @@ describe('JSON', () => {
 });
 
 describe('format', () => {
-  it("format=pdf → 501 'PDF export is not available yet.' on the three statements; on the account statement → JSON", async () => {
+  it("format=pdf → a PDF download on the three statements; on the account statement → JSON", async () => {
     for (const url of ALL) {
       const res = await get(`${url}&format=pdf&lang=ar`);
-      expect([res.statusCode, res.json()], url).toEqual([501, { detail: 'PDF export is not available yet.' }]);
+      expect([res.statusCode, res.headers['content-type']], url).toEqual([200, 'application/pdf']);
+      expect(res.rawPayload.subarray(0, 5).toString(), url).toBe('%PDF-');
     }
     const res = await get(`${ACCOUNT()}&format=pdf`);
     expect(res.statusCode).toBe(200);

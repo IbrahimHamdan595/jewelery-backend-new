@@ -34,3 +34,5 @@ export DASHBOARD_MAX_SESSIONS=6
 export DISCORD_WEBHOOK_URL=
 export DISCORD_ALERT_USER_ID=
 export TZ=UTC
+# WeasyPrint loads Pango and friends from Homebrew; set here because macOS strips DYLD_* from the environment of protected shells
+export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib

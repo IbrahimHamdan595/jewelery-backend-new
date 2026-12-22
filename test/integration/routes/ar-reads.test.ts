@@ -5,6 +5,7 @@ import { Dec } from '../../../src/core/money.js';
 import { arInvoices, settings } from '../../../src/db/schema.js';
 import { adminCookie, harness, roleCookie, type Harness } from '../../helpers/app.js';
 import { addArInvoice, addArReceipt, addCustomer } from '../../helpers/ar.js';
+import { fakePdf } from '../../helpers/pdf.js';
 import { accountingHarness, countQueries, issues, openPeriodRow } from '../../helpers/gl.js';
 
 const BASE = '/api/accounting/ar';
@@ -24,7 +25,7 @@ const pay = (invoiceId: string | null, customerId: string, date: string, amount:
   addArReceipt(h.db, { customerId, receiptDate: date, amount, ...(invoiceId ? {} : { unappliedAmount: amount }), ...over }, invoiceId ? [{ invoiceId, amount }] : []);
 
 beforeAll(async () => {
-  h = await harness();
+  h = await harness({}, { pdf: fakePdf() });
   await adminCookie(h.app);
   accountant = await roleCookie(h.app, h.db, 'ACCOUNTANT');
   g = await accountingHarness();
@@ -230,11 +231,11 @@ describe('statement', () => {
     expect(res.json()).toEqual({ customer_id: 'nobody', from: '2026-11-01', until: '2026-12-31', currency: 'USD', opening_balance: '0.00', events: [], closing_balance: '0.00' });
   });
 
-  it('format=pdf → 501, format=xlsx → JSON', async () => {
+  it('format=pdf → a PDF download, format=xlsx → JSON', async () => {
     const c = await addCustomer(h.db);
     const pdf = await stmt(c.id, `${NOV}&format=pdf`);
-    expect(pdf.statusCode).toBe(501);
-    expect(pdf.json()).toEqual({ detail: 'PDF export is not available yet.' });
+    expect(pdf.statusCode).toBe(200);
+    expect(pdf.headers['content-type']).toBe('application/pdf');
     const xlsx = await stmt(c.id, `${NOV}&format=xlsx&lang=ar`);
     expect(xlsx.statusCode).toBe(200);
     expect(xlsx.json()).toMatchObject({ customer_id: c.id });

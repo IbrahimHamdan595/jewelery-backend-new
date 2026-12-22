@@ -11,9 +11,11 @@ import { registerErrorHandling, validatorCompiler } from './core/http-errors.js'
 import { createJwt } from './core/jwt.js';
 import { errSerializer } from './core/log-serializers.js';
 import { createNotifier } from './core/notify.js';
+import { createPdfRenderer, type PdfRenderer } from './core/pdf-renderer.js';
 import { pgRateLimitStore } from './core/rate-limit-store.js';
 import { createImageStore } from './core/r2.js';
 import { createDb } from './db/client.js';
+import { startChainHeadExport } from './jobs/chain-heads.js';
 import { goldPoller } from './jobs/gold-poller.js';
 import { authHooks } from './plugins/auth.js';
 import { accountingRoutes } from './routes/accounting/routes.js';
@@ -21,6 +23,7 @@ import { arRoutes } from './routes/ar/routes.js';
 import { bankImportRoutes } from './routes/bank/import.js';
 import { bankRoutes } from './routes/bank/routes.js';
 import { expenseRoutes } from './routes/expenses/routes.js';
+import { pdfRoutes } from './routes/pdf/routes.js';
 import { authAuditRoutes } from './routes/auth-audit/routes.js';
 import { authRoutes } from './routes/auth/routes.js';
 import { buybackRoutes } from './routes/buybacks/routes.js';
@@ -51,6 +54,8 @@ declare module 'fastify' {
   interface FastifyInstance {
     /** The 1 s rate read; tests that write rates straight to the database call goldRates.invalidate(). */
     goldRates: RateCache;
+    /** The Chromium PDF renderer; tests pass fakePdf() through buildApp. */
+    pdf: PdfRenderer;
   }
 }
 
@@ -70,8 +75,8 @@ function acceptEmptyJson(app: FastifyInstance): void {
 
 const hops = (n: number) => (_address: string, hop: number): boolean => hop < n;
 
-/** `logStream` is for tests, which capture the log; the default is stdout. */
-export async function buildApp(opts: { config: Config; logStream?: Writable }): Promise<FastifyInstance> {
+/** `logStream` is for tests, which capture the log; the default is stdout. `pdf` is for tests too. */
+export async function buildApp(opts: { config: Config; logStream?: Writable; pdf?: PdfRenderer }): Promise<FastifyInstance> {
   const { config } = opts;
   // a key setup that could not accept its own tokens stops the start here, as Python's check at import does
   const jwt = await createJwt(config.jwt);
@@ -92,9 +97,20 @@ export async function buildApp(opts: { config: Config; logStream?: Writable }): 
   registerErrorHandling(app);
   acceptEmptyJson(app);
 
+  // Shutdown (server.ts calls close() on SIGTERM), in order:
+  //   preClose: mark closing; stop the gold poller and the chain-head export; close Chromium (a render in flight answers 503)
+  //   Fastify stops listening and waits for the requests in flight
+  //   onClose, last registered first: flush Discord alerts; end the pool
+  let closing = false;
+  app.addHook('preClose', async () => {
+    closing = true;
+  });
+
   // ZAP 10021: no answer may be sniffed into another content type, error pages included
   app.addHook('onSend', async (_req, reply) => {
     reply.header('x-content-type-options', 'nosniff');
+    // a request in flight at close() ends its keep-alive socket with its answer, or the drain waits out the keep-alive timeout
+    if (closing) reply.header('connection', 'close');
   });
 
   // Match Starlette's CORSMiddleware: a preflight from an unlisted origin is 400 with no allow-origin.
@@ -133,8 +149,25 @@ export async function buildApp(opts: { config: Config; logStream?: Writable }): 
       await poller.stop();
     });
   }
-  // reconcile alerts too, so the flush is not tied to the poller; it runs after the poller has stopped
+  if (config.isProduction) {
+    let heads: { stop(): void } | undefined;
+    app.addHook('onReady', async () => {
+      heads = startChainHeadExport({ db, notify, log: app.log });
+    });
+    // stopped with the poller, before the flush, so its last post is sent with Discord's
+    app.addHook('preClose', async () => heads?.stop());
+  }
+  const pdf = opts.pdf ?? createPdfRenderer({ log: app.log });
+  app.decorate('pdf', pdf);
+  // warming never throws and does not hold boot: a hung launch must not stop listen()
+  if (config.isProduction) app.addHook('onReady', async () => void pdf.warm());
+  // preClose, before the drain: closing the browser fails a render in flight at once, so the drain never waits out its 20 s deadline
   app.addHook('preClose', async () => {
+    await pdf.close();
+  });
+  // reconcile alerts too, so the flush is not tied to the poller; onClose runs after the drain, so a request finishing
+  // during close() still has its alert sent, and before the pool's onClose (registered earlier, so run later)
+  app.addHook('onClose', async () => {
     await notify.flush();
   });
   await app.register(healthRoutes);
@@ -162,6 +195,7 @@ export async function buildApp(opts: { config: Config; logStream?: Writable }): 
   await app.register(bankRoutes, { prefix: '/api/accounting/bank', db, auth });
   await app.register(bankImportRoutes, { prefix: '/api/accounting/bank', db, auth });
   await app.register(expenseRoutes, { prefix: '/api/accounting/expenses', db, auth });
+  await app.register(pdfRoutes, { prefix: '/api/accounting', db, auth });
   await app.register(taxRoutes, { prefix: '/api/accounting/tax', db, auth });
   await app.register(unitTypeRoutes, { prefix: '/api/coins', db, auth, kind: COIN_KIND, rates, gold: config.gold });
   await app.register(unitTypeRoutes, { prefix: '/api/ounces', db, auth, kind: OUNCE_KIND, rates, gold: config.gold });

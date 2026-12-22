@@ -143,10 +143,10 @@ const NOT_IN_THE_RECORDING = [
     tests: ["GL live with VAT_RECEIVABLE missing → 422 'GL system account VAT_RECEIVABLE not seeded' (R-4; Python 500)"],
   },
   {
-    // Phase 14's Task 5 renames this test and rewrites this row
-    why: 'format=pdf → 501 on the three statements until Phase 14 (Python rendered a PDF)',
+    // Phase 14 recorded the three statement PDFs against Python (test/contract/phase-14)
+    why: 'format=pdf → a PDF download on the three statements, as Python; JSON on the account statement, as Python',
     pinnedBy: STATEMENTS,
-    tests: ["format=pdf → 501 'PDF export is not available yet.' on the three statements"],
+    tests: ['format=pdf → a PDF download on the three statements; on the account statement → JSON'],
   },
   {
     why: 'never -0.00, FX lines under other, the year close left out, a tie → the lowest line_no, code-point order',

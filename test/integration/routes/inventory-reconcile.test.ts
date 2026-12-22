@@ -1,8 +1,9 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { sql } from 'drizzle-orm';
+import pg from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { adminCookie, cashierCookie, harness, roleCookie, type Harness } from '../../helpers/app.js';
+import { adminCookie, cashierCookie, harness, roleCookie, waitForLockWaiters, type Harness } from '../../helpers/app.js';
 import { addUnitType } from '../../helpers/catalog.js';
 import { addPurchase, addSupplier, addSupplierBalance, addTake, addTakeLine } from '../../helpers/stock.js';
 
@@ -127,6 +128,31 @@ describe('GET /reconcile', () => {
       // read before the database drop, which can outlast the webhook's 500 ms on its own
       expect(w.answered()).toBe(1);
     } finally {
+      await app.close();
+    }
+  });
+
+  it('an alert raised by a request finishing during close() is sent before close() resolves (R16: flush after the drain)', async () => {
+    const w = await webhook(300);
+    const app = await harness({ DISCORD_WEBHOOK_URL: w.url });
+    const lock = new pg.Client({ connectionString: app.url });
+    try {
+      await driftySupplier(app);
+      const cookie = await adminCookie(app.app);
+      const base = await app.app.listen({ port: 0, host: '127.0.0.1' });
+      await lock.connect();
+      await lock.query('BEGIN');
+      await lock.query('LOCK TABLE supplier_balances IN ACCESS EXCLUSIVE MODE');
+      const res = fetch(`${base}/api/inventory/reconcile?alert=true`, { headers: { cookie } }).then((r) => r.json());
+      await waitForLockWaiters(app.url, 1, 'supplier_balances');
+      const closed = app.app.close();
+      await vi.waitFor(() => expect(app.app.server.listening).toBe(false)); // preClose is over and the drain has begun
+      await lock.query('ROLLBACK');
+      expect(await res).toMatchObject({ discord_alerted: true });
+      await closed;
+      expect(w.answered()).toBe(1);
+    } finally {
+      await lock.end();
       await app.close();
     }
   });

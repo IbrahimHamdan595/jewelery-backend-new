@@ -59,6 +59,7 @@ export const buybackOut = (r: BuybackRow) => ({
 /** Python's list_buybacks parameters, in its order (the order of the 422 items). The page cap is Python's: the admin screen sees the newest 50 (owner list). */
 export const listQuery = z.object({
   kind: textField.default(''),
+  status: textField.default(''), // 'pending' only: used pieces bought and not yet melted or restocked (carry 10; Python ignored it)
   cashier_id: textField.default(''),
   granularity: textField.default(''),
   date: textField.default(''),

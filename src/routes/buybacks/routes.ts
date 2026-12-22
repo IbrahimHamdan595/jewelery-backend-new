@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, lt } from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNull, lt } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { Config } from '../../config.js';
 import { assertRateDrift, buybackPrice } from '../../core/buyback-price.js';
@@ -18,11 +18,12 @@ import { signedIn, type AuthHooks } from '../../plugins/auth.js';
 import { pageOffset } from '../query.js';
 import { buybackBody, buybackOut, buybackParams, listQuery, quoteQuery } from './schemas.js';
 
-type Page = { kind: BuybackKind | null; cashier_id: string; range: UtcRange | null; page: number; page_size: number };
+type Page = { kind: BuybackKind | null; pending?: boolean; cashier_id: string; range: UtcRange | null; page: number; page_size: number };
 
 const filters = (q: Page) =>
   and(
     q.kind ? eq(t.kind, q.kind) : undefined,
+    q.pending ? and(eq(t.kind, 'USED_PRODUCT'), isNull(t.productId), isNull(t.resultLotId)) : undefined,
     q.cashier_id ? eq(t.cashierId, q.cashier_id) : undefined,
     q.range ? and(gte(t.occurredAt, q.range.start), lt(t.occurredAt, q.range.end)) : undefined,
   );
@@ -70,9 +71,10 @@ export const buybackRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; rat
 
   // Python's order: kind, then the calendar filter
   app.get('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.requireUser, schema: { querystring: listQuery } }, async (req) => {
-    const { kind, cashier_id, granularity, date, page, page_size } = req.query;
+    const { kind, status, cashier_id, granularity, date, page, page_size } = req.query;
     const q: Page = {
       kind: kind ? parseChoice(buybackkindEnum.enumValues, kind, `Invalid kind '${kind}'`) : null,
+      pending: status ? parseChoice(['pending'], status, `Invalid status '${status}'`) === 'pending' : false,
       cashier_id,
       range: parseCalendarFilter(granularity, date),
       page,

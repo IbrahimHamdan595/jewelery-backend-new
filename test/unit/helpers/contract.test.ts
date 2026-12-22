@@ -1,6 +1,6 @@
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
-import { maskCookie, parseSetCookie, requestHeaders, updateJar } from '../../../tools/record/contract-types.js';
+import { maskCookie, parseSetCookie, readBody, requestHeaders, updateJar } from '../../../tools/record/contract-types.js';
 import { maskVolatile, replayRecording, type RecordedResponse, type Recording } from '../../helpers/contract.js';
 
 describe('maskVolatile', () => {
@@ -147,5 +147,14 @@ describe('replayRecording with an attachment', () => {
     expect(await replayRecording(app, step('attachment; filename="kpis.xlsx"'))).toEqual([{ name: 'f', ok: true }]);
     const [r] = await replayRecording(app, step('attachment; filename="other.xlsx"'));
     expect(r?.ok).toBe(false);
+  });
+});
+
+describe('readBody', () => {
+  it("readBody marks a PDF '<pdf>' and a non-PDF under application/pdf '<not a pdf>'", () => {
+    expect(readBody('application/pdf', '%PDF-1.7\n…')).toEqual({ contentType: 'application/pdf', body: '<pdf>' });
+    expect(readBody('application/pdf', 'Internal Server Error')).toEqual({ contentType: 'application/pdf', body: '<not a pdf>' });
+    expect(readBody('application/pdf', '')).toEqual({ contentType: 'application/pdf', body: '<not a pdf>' });
+    expect(readBody('text/plain', '%PDF-1.7')).toEqual({ contentType: 'text/plain', body: '%PDF-1.7' });
   });
 });

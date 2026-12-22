@@ -1,0 +1,399 @@
+{
+  "phase": "phase-14",
+  "recordedAt": "2026-12-11T17:10:31.214Z",
+  "steps": [
+    {
+      "name": "pdf-without-session",
+      "request": {
+        "name": "pdf-without-session",
+        "method": "GET",
+        "path": "/api/accounting/ar/invoices/ref_pdf_inv/pdf",
+        "cookies": "none"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "login-cashier",
+      "request": {
+        "name": "login-cashier",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.140"
+        },
+        "body": {
+          "email": "cashier@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_cashier_000000000000000000001",
+            "email": "cashier@example.com",
+            "name": "Cashier",
+            "role": "CASHIER",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "invoice-pdf-as-cashier",
+      "request": {
+        "name": "invoice-pdf-as-cashier",
+        "method": "GET",
+        "path": "/api/accounting/ar/invoices/ref_pdf_inv/pdf"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Accounting access required"
+        }
+      }
+    },
+    {
+      "name": "login-admin",
+      "request": {
+        "name": "login-admin",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.141"
+        },
+        "body": {
+          "email": "owner@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_admin_0000000000000000000001",
+            "email": "owner@example.com",
+            "name": "Store Owner",
+            "role": "ADMIN",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "statement-pdf-en",
+      "request": {
+        "name": "statement-pdf-en",
+        "method": "GET",
+        "path": "/api/accounting/ar/customers/ref_cust_a/statement?from=2026-08-01&until=2026-08-31&format=pdf&lang=en"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/pdf",
+        "body": "<pdf>",
+        "contentDisposition": "attachment; filename=\"statement-ref_cust_a-2026-08-01-2026-08-31.pdf\""
+      }
+    },
+    {
+      "name": "statement-pdf-ar",
+      "request": {
+        "name": "statement-pdf-ar",
+        "method": "GET",
+        "path": "/api/accounting/ar/customers/ref_pdf_cust/statement?from=2026-08-01&until=2026-08-31&format=pdf&lang=ar"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/pdf",
+        "body": "<pdf>",
+        "contentDisposition": "attachment; filename=\"statement-ref_pdf_cust-2026-08-01-2026-08-31.pdf\""
+      }
+    },
+    {
+      "name": "statement-pdf-unknown-customer",
+      "request": {
+        "name": "statement-pdf-unknown-customer",
+        "method": "GET",
+        "path": "/api/accounting/ar/customers/no-such-customer/statement?from=2026-08-01&until=2026-08-31&format=pdf&lang=ar"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/pdf",
+        "body": "<pdf>",
+        "contentDisposition": "attachment; filename=\"statement-no-such-customer-2026-08-01-2026-08-31.pdf\""
+      }
+    },
+    {
+      "name": "statement-pdf-bad-date",
+      "request": {
+        "name": "statement-pdf-bad-date",
+        "method": "GET",
+        "path": "/api/accounting/ar/customers/ref_cust_a/statement?from=2026-02-30&until=2026-08-31&format=pdf&lang=en"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "date_from_datetime_parsing",
+              "loc": [
+                "query",
+                "from"
+              ],
+              "msg": "Input should be a valid date or datetime, day value is outside expected range",
+              "input": "2026-02-30",
+              "ctx": {
+                "error": "day value is outside expected range"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "invoice-pdf-en",
+      "request": {
+        "name": "invoice-pdf-en",
+        "method": "GET",
+        "path": "/api/accounting/ar/invoices/ref_inv_a_old/pdf?lang=en"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/pdf",
+        "body": "<pdf>",
+        "contentDisposition": "attachment; filename=\"invoice-AR-20260801-001.pdf\""
+      }
+    },
+    {
+      "name": "invoice-pdf-ar",
+      "request": {
+        "name": "invoice-pdf-ar",
+        "method": "GET",
+        "path": "/api/accounting/ar/invoices/ref_pdf_inv/pdf?lang=ar"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/pdf",
+        "body": "<pdf>",
+        "contentDisposition": "attachment; filename=\"invoice-AR-20260805-009.pdf\""
+      }
+    },
+    {
+      "name": "invoice-pdf-void",
+      "request": {
+        "name": "invoice-pdf-void",
+        "method": "GET",
+        "path": "/api/accounting/ar/invoices/ref_pdf_inv_void/pdf?lang=en"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/pdf",
+        "body": "<pdf>",
+        "contentDisposition": "attachment; filename=\"invoice-AR-20260806-009.pdf\""
+      }
+    },
+    {
+      "name": "invoice-pdf-lang-fr",
+      "request": {
+        "name": "invoice-pdf-lang-fr",
+        "method": "GET",
+        "path": "/api/accounting/ar/invoices/ref_inv_a_old/pdf?lang=fr"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/pdf",
+        "body": "<pdf>",
+        "contentDisposition": "attachment; filename=\"invoice-AR-20260801-001.pdf\""
+      }
+    },
+    {
+      "name": "invoice-pdf-unknown",
+      "request": {
+        "name": "invoice-pdf-unknown",
+        "method": "GET",
+        "path": "/api/accounting/ar/invoices/no-such-invoice/pdf?lang=en"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Invoice not found"
+        }
+      }
+    },
+    {
+      "name": "bill-pdf-en",
+      "request": {
+        "name": "bill-pdf-en",
+        "method": "GET",
+        "path": "/api/accounting/expenses/bills/ref_pdf_bill/pdf?lang=en"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/pdf",
+        "body": "<pdf>",
+        "contentDisposition": "attachment; filename=\"bill-BILL-9.pdf\""
+      }
+    },
+    {
+      "name": "bill-pdf-ar",
+      "request": {
+        "name": "bill-pdf-ar",
+        "method": "GET",
+        "path": "/api/accounting/expenses/bills/ref_pdf_bill/pdf?lang=ar"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/pdf",
+        "body": "<pdf>",
+        "contentDisposition": "attachment; filename=\"bill-BILL-9.pdf\""
+      }
+    },
+    {
+      "name": "bill-pdf-unknown",
+      "request": {
+        "name": "bill-pdf-unknown",
+        "method": "GET",
+        "path": "/api/accounting/expenses/bills/no-such-bill/pdf?lang=en"
+      },
+      "response": {
+        "status": 404,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Bill not found"
+        }
+      }
+    },
+    {
+      "name": "bill-pdf-arabic-number",
+      "request": {
+        "name": "bill-pdf-arabic-number",
+        "method": "GET",
+        "path": "/api/accounting/expenses/bills/ref_pdf_bill_ar/pdf?lang=ar"
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "income-statement-pdf-en",
+      "request": {
+        "name": "income-statement-pdf-en",
+        "method": "GET",
+        "path": "/api/accounting/statements/income-statement?start=2026-08-01&end=2026-08-31&format=pdf&lang=en"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/pdf",
+        "body": "<pdf>",
+        "contentDisposition": "attachment; filename=\"income-statement-2026-08-01-2026-08-31.pdf\""
+      }
+    },
+    {
+      "name": "income-statement-pdf-ar",
+      "request": {
+        "name": "income-statement-pdf-ar",
+        "method": "GET",
+        "path": "/api/accounting/statements/income-statement?start=2026-08-01&end=2026-08-31&format=pdf&lang=ar"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/pdf",
+        "body": "<pdf>",
+        "contentDisposition": "attachment; filename=\"income-statement-2026-08-01-2026-08-31.pdf\""
+      }
+    },
+    {
+      "name": "balance-sheet-pdf-ar",
+      "request": {
+        "name": "balance-sheet-pdf-ar",
+        "method": "GET",
+        "path": "/api/accounting/statements/balance-sheet?as_of=2026-08-31&format=pdf&lang=ar"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/pdf",
+        "body": "<pdf>",
+        "contentDisposition": "attachment; filename=\"balance-sheet-2026-08-31.pdf\""
+      }
+    },
+    {
+      "name": "cash-flow-pdf-en",
+      "request": {
+        "name": "cash-flow-pdf-en",
+        "method": "GET",
+        "path": "/api/accounting/statements/cash-flow?start=2026-08-01&end=2026-08-31&format=pdf&lang=en"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/pdf",
+        "body": "<pdf>",
+        "contentDisposition": "attachment; filename=\"cash-flow-2026-08-01-2026-08-31.pdf\""
+      }
+    },
+    {
+      "name": "income-statement-pdf-missing-start",
+      "request": {
+        "name": "income-statement-pdf-missing-start",
+        "method": "GET",
+        "path": "/api/accounting/statements/income-statement?end=2026-08-31&format=pdf&lang=en"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "query",
+                "start"
+              ],
+              "msg": "Field required",
+              "input": null
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

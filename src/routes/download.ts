@@ -22,3 +22,6 @@ export function sendXlsx(reply: FastifyReply, sheets: Sheet[], baseName: string)
   });
   return reply.send(pass);
 }
+
+export const sendPdf = (reply: FastifyReply, body: Buffer, name: string): FastifyReply =>
+  attachment(reply, `${name}.pdf`, 'application/pdf').send(body);
