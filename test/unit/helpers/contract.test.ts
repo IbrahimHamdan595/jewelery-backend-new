@@ -129,3 +129,23 @@ describe('replayRecording with a session', () => {
     expect(r).toEqual([{ name: 'who', ok: true }]);
   });
 });
+
+describe('replayRecording with an attachment', () => {
+  const app = Fastify();
+  app.get('/f', async (_req, reply) => reply.header('content-disposition', 'attachment; filename="kpis.xlsx"').send({ ok: true }));
+  const step = (contentDisposition?: string): Recording => ({
+    phase: 'p',
+    recordedAt: 'x',
+    steps: [{ name: 'f', request: { name: 'f', method: 'GET', path: '/f' }, response: { status: 200, contentType: 'application/json', body: { ok: true }, ...(contentDisposition ? { contentDisposition } : {}) } }],
+  });
+
+  it("a recorded step without contentDisposition ignores Node's header", async () => {
+    expect(await replayRecording(app, step())).toEqual([{ name: 'f', ok: true }]);
+  });
+
+  it('a recorded contentDisposition must match', async () => {
+    expect(await replayRecording(app, step('attachment; filename="kpis.xlsx"'))).toEqual([{ name: 'f', ok: true }]);
+    const [r] = await replayRecording(app, step('attachment; filename="other.xlsx"'));
+    expect(r?.ok).toBe(false);
+  });
+});

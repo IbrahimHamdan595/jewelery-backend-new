@@ -1,3 +1,6 @@
+import ExcelJS from 'exceljs';
+
+import { XLSX_MEDIA_TYPE } from '../../src/core/xlsx.js';
 import type { FeedMode } from '../ref/feed-stub.js';
 
 import { uploadFixture, type UploadFixture } from './upload-fixtures.js';
@@ -25,7 +28,8 @@ export type ContractRequest = {
 
 /** A Set-Cookie as recorded: the value masked (only whether it is empty counts), attribute names lower-cased. */
 export type RecordedCookie = { name: string; value: '' | '<masked>'; attributes: Record<string, string | true> };
-export type RecordedResponse = { status: number; contentType: string; body: unknown; setCookies?: RecordedCookie[] };
+/** contentDisposition is recorded when the header is present, and compared only when the recorded step has it. */
+export type RecordedResponse = { status: number; contentType: string; body: unknown; setCookies?: RecordedCookie[]; contentDisposition?: string };
 export type RecordedStep = { name: string; request: ContractRequest; response: RecordedResponse };
 export type Recording = { phase: string; recordedAt: string; steps: RecordedStep[] };
 
@@ -68,6 +72,12 @@ export function captureVars(body: unknown, capture: Record<string, string> | und
 export function readBody(contentTypeHeader: string, text: string): { contentType: string; body: unknown } {
   const contentType = (contentTypeHeader.split(';')[0] ?? '').trim();
   return { contentType, body: contentType === 'application/json' && text ? JSON.parse(text) : text };
+}
+
+/** As readBody, but an Excel answer is read as its cells (readXlsx), so no binary reaches a recording. */
+export async function readAnswer(contentTypeHeader: string, bytes: Uint8Array): Promise<{ contentType: string; body: unknown }> {
+  const read = readBody(contentTypeHeader, contentTypeHeader.split(';')[0]?.trim() === XLSX_MEDIA_TYPE ? '' : new TextDecoder().decode(bytes));
+  return read.contentType === XLSX_MEDIA_TYPE ? { ...read, body: await readXlsx(bytes) } : read;
 }
 
 /** "name=value; Attr=x; Flag" with attribute names lower-cased. Starlette's quoted empty value ("") is empty. */
@@ -129,4 +139,28 @@ export function multipartBody(u: ContractUpload): { payload: Buffer; headers: { 
   const head = `${fields.join('')}--${boundary}${crlf}Content-Disposition: form-data; name="${u.field ?? 'file'}"; filename="${u.filename}"${crlf}Content-Type: ${u.contentType}${crlf}${crlf}`;
   const payload = Buffer.concat([Buffer.from(head), uploadFixture(u.fixture), Buffer.from(`${crlf}--${boundary}--${crlf}`)]);
   return { payload, headers: { 'content-type': `multipart/form-data; boundary=${boundary}` } };
+}
+
+/** An Excel answer as its cells: rows from 1 to the last, columns from 1 to the sheet's last used one; empty cells are null; `bold` lists the rows whose first cell is bold. */
+export type XlsxBody = { sheets: { name: string; rows: (string | number | null)[][]; bold: number[] }[] };
+
+export async function readXlsx(bytes: ArrayBuffer | Uint8Array): Promise<XlsxBody> {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(bytes as Parameters<typeof workbook.xlsx.load>[0]);
+  return {
+    sheets: workbook.worksheets.map((ws) => {
+      const rows: XlsxBody['sheets'][number]['rows'] = [];
+      const bold: number[] = [];
+      const width = ws.columnCount; // a getter that scans every row: read once
+      for (let r = 1; r <= ws.rowCount; r++) {
+        const row = ws.getRow(r);
+        rows.push(Array.from({ length: width }, (_, c) => {
+          const v = row.getCell(c + 1).value;
+          return typeof v === 'number' || (typeof v === 'string' && v !== '') ? v : null;
+        }));
+        if (row.getCell(1).font?.bold) bold.push(r);
+      }
+      return { name: ws.name, rows, bold };
+    }),
+  };
 }

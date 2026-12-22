@@ -29,6 +29,7 @@ import { COIN_KIND, OUNCE_KIND, unitTypeRoutes } from './routes/catalog/unit-typ
 import { categoryRoutes } from './routes/categories/routes.js';
 import { goldPriceRoutes } from './routes/gold-price/routes.js';
 import { inventoryRoutes } from './routes/inventory/routes.js';
+import { dashboardRoutes } from './routes/dashboard/routes.js';
 import { adjustmentRoutes } from './routes/adjustments/routes.js';
 import { stockTakeRoutes } from './routes/stock-takes/routes.js';
 import { ledgerRoutes } from './routes/ledger/routes.js';
@@ -171,5 +172,6 @@ export async function buildApp(opts: { config: Config; logStream?: Writable }): 
   await app.register(supplierRoutes, { prefix: '/api/suppliers', db, auth });
   await app.register(apRoutes, { prefix: '/api/accounting/ap', db, auth });
   await app.register(accountsPayableRoutes, { prefix: '/api/accounts-payable', db, auth });
+  await app.register(dashboardRoutes, { prefix: '/api/reports', db, auth, gold: config.gold });
   return app;
 }

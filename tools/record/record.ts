@@ -10,7 +10,7 @@ import {
   maskCookie,
   multipartBody,
   parseSetCookie,
-  readBody,
+  readAnswer,
   requestHeaders,
   updateJar,
   type ContractRequest,
@@ -51,11 +51,13 @@ async function recordStep(baseUrl: string, request: ContractRequest, jar: Cookie
   });
   const cookies = res.headers.getSetCookie().map(parseSetCookie);
   updateJar(jar, cookies);
-  const { contentType, body } = readBody(res.headers.get('content-type') ?? '', await res.text());
+  const { contentType, body } = await readAnswer(res.headers.get('content-type') ?? '', new Uint8Array(await res.arrayBuffer()));
   captureVars(body, request.capture, vars);
   // cookies are recorded in maskCookie's form, and tokens in the body are masked by maskTokens
   const setCookies = cookies.length ? { setCookies: cookies.map(maskCookie) } : {};
-  return { name: request.name, request, response: { status: res.status, contentType, body: maskTokens(body), ...setCookies } };
+  const disposition = res.headers.get('content-disposition');
+  const contentDisposition = disposition ? { contentDisposition: disposition } : {};
+  return { name: request.name, request, response: { status: res.status, contentType, body: maskTokens(body), ...setCookies, ...contentDisposition } };
 }
 
 export async function recordPhase(

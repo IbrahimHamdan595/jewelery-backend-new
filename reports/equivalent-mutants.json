@@ -1,7 +1,7 @@
 [
   {
     "file": "src/app.ts",
-    "line": 63,
+    "line": 64,
     "mutator": "StringLiteral",
     "reason": "removeContentTypeParser('application/json') turned into removeContentTypeParser(''): no parser is registered under '', and Fastify's addContentTypeParser may replace the built-in JSON parser anyway (existingParser is false while the default is registered), so the next line installs the same single JSON parser either way."
   },
@@ -457,7 +457,7 @@
   },
   {
     "file": "src/app.ts",
-    "line": 103,
+    "line": 104,
     "mutator": "StringLiteral",
     "reason": ".type('text/plain') turned into .type(''): Fastify sends a string payload as text/plain; charset=utf-8 anyway."
   },
@@ -1063,8 +1063,26 @@
   },
   {
     "file": "src/routes/tax/routes.ts",
-    "line": 22,
+    "line": 24,
     "mutator": "StringLiteral",
     "reason": "the VAT return's `format` default '' turned into 'Stryker was here!': the format is only compared with 'xlsx', and neither default is 'xlsx', so a query without format answers the same JSON return."
+  },
+  {
+    "file": "src/core/statements.ts",
+    "line": 151,
+    "mutator": "ConditionalExpression",
+    "reason": "cash flow's `type === null` check (no non-cash line: 'transfers') forced false: such an entry then falls through to 'other' (a null key and a null type match no later rule), but an entry made only of cash lines nets to zero in base, because postEntry refuses an entry whose base debits differ from its base credits, so the group's sum is 0.00 under either key and line 199's zero filter drops it; the answer is the same. The cash-to-bank test pins that no transfers row appears."
+  },
+  {
+    "file": "src/core/dashboard.ts",
+    "line": 201,
+    "mutator": "StringLiteral",
+    "reason": "recent purchases' `r.supplier ?? '—'` with '—' turned into '' (no coverage): supplier_purchases.supplier_id is NOT NULL with a foreign key to suppliers, and suppliers.name is NOT NULL, so the LEFT JOIN always finds a name and the fallback can never be reached."
+  },
+  {
+    "file": "src/core/kpis.ts",
+    "line": 69,
+    "mutator": "MethodExpression",
+    "reason": "the KPI opening's `.toISOString().slice(0, 10)` without the slice: the day before start goes to trialBalance as '2026-05-31T00:00:00.000Z' instead of '2026-05-31', and Postgres reads that parameter against the date column entry_date as the same date (the time part is dropped), so the opening is the same. The arithmetic mutant on this line (+ a day) is killed by 'the opening balances' test."
   }
 ]

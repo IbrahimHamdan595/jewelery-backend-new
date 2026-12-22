@@ -69,47 +69,46 @@ export type AgingOut = {
 };
 
 /**
- * Aging as of a day (S8): three statements in one snapshot whatever the number of suppliers. The FIFO runs in SQL: the open purchases' running
+ * Aging as of a day (S8): three statements whatever the number of suppliers. The FIFO runs in SQL: the open purchases' running
  * total less the summed cash payments (one aggregated subquery, joined once) leaves what each purchase still owes. A NULL date counts on `as_of`.
+ * Callers run it in one snapshot (the /aging route and the dashboard).
  */
-export function apAging(db: Db, asOf: string): Promise<AgingOut> {
-  return readSnapshot(db, async (tx) => {
-    const sups = await tx.select({ id: suppliers.id, name: suppliers.name }).from(suppliers).orderBy(asc(suppliers.createdAt), asc(suppliers.id));
-    const { rows } = await tx.execute<{ supplier_id: string; day: string; owed: string }>(sql`SELECT q.supplier_id, q.day::text AS day, least(q.net, q.cum - COALESCE(pay.paid, 0)) AS owed
-        FROM (SELECT supplier_id, COALESCE(${day('occurred_at')}, ${asOf}::date) AS day, total_cash_due - cash_paid_at_creation AS net, created_at, id,
-                     sum(total_cash_due - cash_paid_at_creation) OVER (PARTITION BY supplier_id ORDER BY occurred_at, created_at, id) AS cum
-                FROM supplier_purchases
-               WHERE total_cash_due - cash_paid_at_creation > 0 AND COALESCE(${day('occurred_at')}, ${asOf}::date) <= ${asOf}::date) q
-        LEFT JOIN (SELECT supplier_id, sum(amount) AS paid FROM supplier_payments
-                    WHERE unit = 'CASH' AND COALESCE(${day('paid_at')}, ${asOf}::date) <= ${asOf}::date GROUP BY supplier_id) pay USING (supplier_id)
-       WHERE q.cum - COALESCE(pay.paid, 0) > 0
-       ORDER BY q.supplier_id, q.created_at, q.id`);
-    const gold = await goldOwed(tx, asOf);
-    const total = emptyBuckets();
-    const per = new Map<string, ReturnType<typeof emptyBuckets>>();
-    for (const r of rows) {
-      const b = agingBucket(daysBetween(r.day, asOf));
-      const mine = per.get(r.supplier_id) ?? emptyBuckets();
-      per.set(r.supplier_id, mine);
-      mine[b] = mine[b].plus(r.owed);
-      total[b] = total[b].plus(r.owed);
-    }
-    const metal = new Map<string, Dec>();
-    const by_supplier: AgingOut['by_supplier'] = {};
-    for (const s of sups) {
-      const mineGold = gold.get(s.id) ?? [];
-      for (const [k, g] of mineGold) metal.set(k, (metal.get(k) ?? new Dec(0)).plus(g));
-      by_supplier[s.id] = { name: s.name, cash_buckets: bucketsOut(per.get(s.id) ?? emptyBuckets()), metal_by_karat: Object.fromEntries(mineGold) };
-    }
-    const cash_buckets = bucketsOut(total);
-    return {
-      as_of: asOf,
-      cash_buckets,
-      cash_total: fixedHalfEven(Object.values(cash_buckets).reduce((s, v) => s.plus(v), new Dec(0)), 2), // R18: the rounded buckets, not Phase 9's rule
-      metal_owed_by_karat: Object.fromEntries([...metal].map(([k, v]) => [k, toScale(v, 3)])),
-      by_supplier,
-    };
-  });
+export async function apAging(q: DbOrTx, asOf: string): Promise<AgingOut> {
+  const sups = await q.select({ id: suppliers.id, name: suppliers.name }).from(suppliers).orderBy(asc(suppliers.createdAt), asc(suppliers.id));
+  const { rows } = await q.execute<{ supplier_id: string; day: string; owed: string }>(sql`SELECT q.supplier_id, q.day::text AS day, least(q.net, q.cum - COALESCE(pay.paid, 0)) AS owed
+      FROM (SELECT supplier_id, COALESCE(${day('occurred_at')}, ${asOf}::date) AS day, total_cash_due - cash_paid_at_creation AS net, created_at, id,
+                   sum(total_cash_due - cash_paid_at_creation) OVER (PARTITION BY supplier_id ORDER BY occurred_at, created_at, id) AS cum
+              FROM supplier_purchases
+             WHERE total_cash_due - cash_paid_at_creation > 0 AND COALESCE(${day('occurred_at')}, ${asOf}::date) <= ${asOf}::date) q
+      LEFT JOIN (SELECT supplier_id, sum(amount) AS paid FROM supplier_payments
+                  WHERE unit = 'CASH' AND COALESCE(${day('paid_at')}, ${asOf}::date) <= ${asOf}::date GROUP BY supplier_id) pay USING (supplier_id)
+     WHERE q.cum - COALESCE(pay.paid, 0) > 0
+     ORDER BY q.supplier_id, q.created_at, q.id`);
+  const gold = await goldOwed(q, asOf);
+  const total = emptyBuckets();
+  const per = new Map<string, ReturnType<typeof emptyBuckets>>();
+  for (const r of rows) {
+    const b = agingBucket(daysBetween(r.day, asOf));
+    const mine = per.get(r.supplier_id) ?? emptyBuckets();
+    per.set(r.supplier_id, mine);
+    mine[b] = mine[b].plus(r.owed);
+    total[b] = total[b].plus(r.owed);
+  }
+  const metal = new Map<string, Dec>();
+  const by_supplier: AgingOut['by_supplier'] = {};
+  for (const s of sups) {
+    const mineGold = gold.get(s.id) ?? [];
+    for (const [k, g] of mineGold) metal.set(k, (metal.get(k) ?? new Dec(0)).plus(g));
+    by_supplier[s.id] = { name: s.name, cash_buckets: bucketsOut(per.get(s.id) ?? emptyBuckets()), metal_by_karat: Object.fromEntries(mineGold) };
+  }
+  const cash_buckets = bucketsOut(total);
+  return {
+    as_of: asOf,
+    cash_buckets,
+    cash_total: fixedHalfEven(Object.values(cash_buckets).reduce((s, v) => s.plus(v), new Dec(0)), 2), // R18: the rounded buckets, not Phase 9's rule
+    metal_owed_by_karat: Object.fromEntries([...metal].map(([k, v]) => [k, toScale(v, 3)])),
+    by_supplier,
+  };
 }
 
 export type StatementOut = {

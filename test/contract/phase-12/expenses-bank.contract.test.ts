@@ -346,11 +346,6 @@ const NOT_IN_THE_RECORDING: { why: string; pinnedBy: string; tests: string[] }[]
     pinnedBy: VAT_CORE,
     tests: ['quarterRange(2026, 1..4) and (2024, 1) ends 2024-03-31', 'net 0.02 → 0.02 / 0.00, each rounded on its own', 'net −5.00 → REFUNDABLE, cash_split null'],
   },
-  {
-    why: "format=xlsx → 501 'Excel export is not available yet.' until Phase 13 (Python's file is recorded by Phase 13's vat-xlsx; Phase 13's Task 6 replaces this row and its test)",
-    pinnedBy: VAT,
-    tests: ['format=xlsx → 501'],
-  },
   { why: 'a trailing slash → 404 on the bank router, the import route included', pinnedBy: ACCOUNTS, tests: [SLASH, 'a NUL in name → 422'] },
   { why: 'a trailing slash → 404 on the expenses router', pinnedBy: BILLS, tests: [SLASH, 'a NUL in ?vendor_name → 422'] },
   { why: 'a trailing slash → 404 on the VAT return', pinnedBy: VAT, tests: [SLASH] },

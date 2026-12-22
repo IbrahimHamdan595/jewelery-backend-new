@@ -14,7 +14,7 @@ import {
   maskCookie,
   multipartBody,
   parseSetCookie,
-  readBody,
+  readAnswer,
   requestHeaders,
   updateJar,
   type ContractRequest,
@@ -54,17 +54,26 @@ const asList = (h: unknown): string[] => (Array.isArray(h) ? h.map(String) : h =
 
 type Mask = (body: unknown) => unknown;
 
-const comparable = (r: { contentType: string; body: unknown }, status: number, setCookies: RecordedCookie[], mask: Mask) => ({
+const comparable = (r: { contentType: string; body: unknown; contentDisposition?: string }, status: number, setCookies: RecordedCookie[], mask: Mask) => ({
   status,
   contentType: r.contentType,
   body: mask(maskVolatile(r.body)),
   setCookies,
+  ...('contentDisposition' in r ? { contentDisposition: r.contentDisposition } : {}),
 });
 
 const wantedFor = (p: PlannedDifference | undefined, recorded: RecordedResponse, mask: Mask) => {
   const want = p?.expect(recorded) ?? recorded;
   return comparable(want, want.status, want.setCookies ?? [], mask);
 };
+
+const injectStep = (app: FastifyInstance, request: ContractRequest, jar: CookieJar, vars: Map<string, string>) =>
+  app.inject({
+    method: request.method,
+    url: fillPath(request.path, vars),
+    headers: requestHeaders(request, jar),
+    ...(request.upload ? { payload: multipartBody(request.upload).payload } : request.body !== undefined ? { payload: JSON.stringify(fillBody(request.body, vars)) } : {}),
+  });
 
 export async function replayRecording(
   app: FastifyInstance,
@@ -78,18 +87,15 @@ export async function replayRecording(
   const mask = hooks.mask ?? ((b: unknown) => b); // applied to both sides, after maskVolatile
   for (const { name, request, response } of rec.steps) {
     await hooks.beforeStep?.(request);
-    const res = await app.inject({
-      method: request.method,
-      url: fillPath(request.path, vars),
-      headers: requestHeaders(request, jar),
-      ...(request.upload ? { payload: multipartBody(request.upload).payload } : request.body !== undefined ? { payload: JSON.stringify(fillBody(request.body, vars)) } : {}),
-    });
+    const res = await injectStep(app, request, jar, vars);
     const cookies = asList(res.headers['set-cookie']).map(parseSetCookie);
     updateJar(jar, cookies);
-    const read = readBody(String(res.headers['content-type'] ?? ''), res.body);
+    const read = await readAnswer(String(res.headers['content-type'] ?? ''), res.rawPayload);
     captureVars(read.body, request.capture, vars);
-    const actual = comparable(read, res.statusCode, cookies.map(maskCookie), mask);
     const expected = wantedFor(planned[name], response, mask);
+    // the header counts only where the recording has it, so earlier recordings compare as before
+    const disposition = 'contentDisposition' in expected ? { contentDisposition: String(res.headers['content-disposition'] ?? '') } : {};
+    const actual = comparable({ ...read, ...disposition }, res.statusCode, cookies.map(maskCookie), mask);
     const same = isDeepStrictEqual(actual, expected);
     results.push(same ? { name, ok: true } : { name, ok: false, diff: `expected ${JSON.stringify(expected)}\nactual   ${JSON.stringify(actual)}` });
   }

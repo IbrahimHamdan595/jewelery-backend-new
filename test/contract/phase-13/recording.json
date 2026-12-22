@@ -1,0 +1,2441 @@
+{
+  "phase": "phase-13",
+  "recordedAt": "2026-12-11T16:58:45.259Z",
+  "steps": [
+    {
+      "name": "dashboard-without-session",
+      "request": {
+        "name": "dashboard-without-session",
+        "method": "GET",
+        "path": "/api/reports/dashboard",
+        "cookies": "none"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "statements-without-session",
+      "request": {
+        "name": "statements-without-session",
+        "method": "GET",
+        "path": "/api/accounting/statements/income-statement?start=2026-01-01&end=2026-03-31",
+        "cookies": "none"
+      },
+      "response": {
+        "status": 401,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Not authenticated"
+        }
+      }
+    },
+    {
+      "name": "login-cashier",
+      "request": {
+        "name": "login-cashier",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.130"
+        },
+        "body": {
+          "email": "cashier@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_cashier_000000000000000000001",
+            "email": "cashier@example.com",
+            "name": "Cashier",
+            "role": "CASHIER",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "income-as-cashier",
+      "request": {
+        "name": "income-as-cashier",
+        "method": "GET",
+        "path": "/api/accounting/statements/income-statement?start=2026-01-01&end=2026-03-31"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Accounting access required"
+        }
+      }
+    },
+    {
+      "name": "dashboard-as-cashier",
+      "request": {
+        "name": "dashboard-as-cashier",
+        "method": "GET",
+        "path": "/api/reports/dashboard"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "login-accountant",
+      "request": {
+        "name": "login-accountant",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.131"
+        },
+        "body": {
+          "email": "accountant@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_accountant_00000000000000001",
+            "email": "accountant@example.com",
+            "name": "Accountant",
+            "role": "ACCOUNTANT",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "dashboard-as-accountant",
+      "request": {
+        "name": "dashboard-as-accountant",
+        "method": "GET",
+        "path": "/api/reports/dashboard"
+      },
+      "response": {
+        "status": 403,
+        "contentType": "application/json",
+        "body": {
+          "detail": "Admin access required"
+        }
+      }
+    },
+    {
+      "name": "login-admin",
+      "request": {
+        "name": "login-admin",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "headers": {
+          "x-forwarded-for": "192.0.2.132"
+        },
+        "body": {
+          "email": "owner@example.com",
+          "password": "Reference-Pass-2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "access_token": "<masked>",
+          "token_type": "bearer",
+          "user": {
+            "id": "ref_admin_0000000000000000000001",
+            "email": "owner@example.com",
+            "name": "Store Owner",
+            "role": "ADMIN",
+            "is_active": true
+          }
+        },
+        "setCookies": [
+          {
+            "name": "mz_token",
+            "value": "<masked>",
+            "attributes": {
+              "httponly": true,
+              "max-age": "28800",
+              "path": "/",
+              "samesite": "lax"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "seed-coa",
+      "request": {
+        "name": "seed-coa",
+        "method": "POST",
+        "path": "/api/accounting/seed-coa"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "created": 55
+        }
+      }
+    },
+    {
+      "name": "je-opening",
+      "request": {
+        "name": "je-opening",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-01-02",
+          "memo": "Opening balances",
+          "lines": [
+            {
+              "account_id": "ref_sys_cash",
+              "money_debit": "5000.00",
+              "money_credit": "0",
+              "base_debit": "5000.00",
+              "base_credit": "0"
+            },
+            {
+              "account_id": "ref_sys_bank",
+              "money_debit": "2000.00",
+              "money_credit": "0",
+              "base_debit": "2000.00",
+              "base_credit": "0"
+            },
+            {
+              "account_id": "ref_sys_cash_lbp",
+              "money_debit": "8950000.00",
+              "currency": "LBP",
+              "fx_rate": "89500",
+              "base_debit": "100.00"
+            },
+            {
+              "account_id": "ref_sys_obe",
+              "money_debit": "0",
+              "money_credit": "7100.00",
+              "base_debit": "0",
+              "base_credit": "7100.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "407149c3690c4ecf84a2fb08e8e39d6e",
+          "entry_no": "JE-20260102-001",
+          "entry_date": "2026-01-02",
+          "period_id": "ref_period_202601",
+          "memo": "Opening balances",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-11T16:58:44.873304Z",
+          "prev_hash": "GENESIS",
+          "entry_hash": "4090e7da0b9f8f315eeb975ed026ef9615cf8502e204a9f58af903e2a787162e",
+          "lines": [
+            {
+              "id": "a44f30c8a7734807a501857372c5f9d1",
+              "line_no": 0,
+              "account_id": "ref_sys_cash",
+              "money_debit": "5000.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "5000.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "411b6a90bcb540689d8c208909f694a2",
+              "line_no": 1,
+              "account_id": "ref_sys_bank",
+              "money_debit": "2000.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "2000.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "d3c73a63f6ef45aaa4afb6843597faad",
+              "line_no": 2,
+              "account_id": "ref_sys_cash_lbp",
+              "money_debit": "8950000.00",
+              "money_credit": "0.00",
+              "currency": "LBP",
+              "fx_rate": "89500.000000",
+              "base_debit": "100.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "0e58d5a48c8f434e8b83f0f6de71b2e7",
+              "line_no": 3,
+              "account_id": "ref_sys_obe",
+              "money_debit": "0.00",
+              "money_credit": "7100.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "7100.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-buyback",
+      "request": {
+        "name": "je-buyback",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-01-05",
+          "memo": "Buyback 10 g K21",
+          "lines": [
+            {
+              "account_id": "ref_sys_metal_inv",
+              "money_debit": "850.00",
+              "money_credit": "0",
+              "base_debit": "850.00",
+              "base_credit": "0",
+              "metal_debit_grams": "10.000",
+              "metal_credit_grams": "0",
+              "karat": "K21"
+            },
+            {
+              "account_id": "ref_sys_cash",
+              "money_debit": "0",
+              "money_credit": "850.00",
+              "base_debit": "0",
+              "base_credit": "850.00"
+            },
+            {
+              "account_id": "ref_sys_clearing",
+              "money_debit": "0",
+              "money_credit": "0",
+              "base_debit": "0",
+              "base_credit": "0",
+              "metal_debit_grams": "0",
+              "metal_credit_grams": "10.000",
+              "karat": "K21"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "80b5be521d2c4db8bd1541377b1eea90",
+          "entry_no": "JE-20260105-001",
+          "entry_date": "2026-01-05",
+          "period_id": "ref_period_202601",
+          "memo": "Buyback 10 g K21",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-11T16:58:44.915618Z",
+          "prev_hash": "4090e7da0b9f8f315eeb975ed026ef9615cf8502e204a9f58af903e2a787162e",
+          "entry_hash": "6a84abd63659cc874b25d5281effb79eb58e17cc2ba33a874d44f274e179abec",
+          "lines": [
+            {
+              "id": "78996d29086a4280ae07dad5ad76d697",
+              "line_no": 0,
+              "account_id": "ref_sys_metal_inv",
+              "money_debit": "850.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "850.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "10.000",
+              "metal_credit_grams": "0.000",
+              "karat": "K21",
+              "memo": ""
+            },
+            {
+              "id": "87e947f4ac844eaba9dcb53d1c8739ea",
+              "line_no": 1,
+              "account_id": "ref_sys_cash",
+              "money_debit": "0.00",
+              "money_credit": "850.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "850.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "651a91fa4b554154b88eb84f084c31f4",
+              "line_no": 2,
+              "account_id": "ref_sys_clearing",
+              "money_debit": "0.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "10.000",
+              "karat": "K21",
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-stones",
+      "request": {
+        "name": "je-stones",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-01-08",
+          "memo": "Stones bought",
+          "lines": [
+            {
+              "account_id": "ref_sys_stone_inv",
+              "money_debit": "400.00",
+              "money_credit": "0",
+              "base_debit": "400.00",
+              "base_credit": "0"
+            },
+            {
+              "account_id": "ref_sys_cash",
+              "money_debit": "0",
+              "money_credit": "400.00",
+              "base_debit": "0",
+              "base_credit": "400.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "f966252cfb4e41d1b2ab99d92321afe5",
+          "entry_no": "JE-20260108-001",
+          "entry_date": "2026-01-08",
+          "period_id": "ref_period_202601",
+          "memo": "Stones bought",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-11T16:58:44.950267Z",
+          "prev_hash": "6a84abd63659cc874b25d5281effb79eb58e17cc2ba33a874d44f274e179abec",
+          "entry_hash": "5a76124d86857ccd2d0dbafa67e45ce5d64d72de482794fa6ae13a7443c1033a",
+          "lines": [
+            {
+              "id": "09b8e1337c6344d1a51042949035cdd5",
+              "line_no": 0,
+              "account_id": "ref_sys_stone_inv",
+              "money_debit": "400.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "400.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "f578a8f0f750494c9a47de327056012a",
+              "line_no": 1,
+              "account_id": "ref_sys_cash",
+              "money_debit": "0.00",
+              "money_credit": "400.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "400.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-sale",
+      "request": {
+        "name": "je-sale",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-01-15",
+          "memo": "Sale with VAT",
+          "lines": [
+            {
+              "account_id": "ref_sys_cash",
+              "money_debit": "1332.00",
+              "money_credit": "0",
+              "base_debit": "1332.00",
+              "base_credit": "0"
+            },
+            {
+              "account_id": "ref_sys_sales",
+              "money_debit": "0",
+              "money_credit": "1200.00",
+              "base_debit": "0",
+              "base_credit": "1200.00"
+            },
+            {
+              "account_id": "ref_sys_vat_out",
+              "money_debit": "0",
+              "money_credit": "132.00",
+              "base_debit": "0",
+              "base_credit": "132.00"
+            },
+            {
+              "account_id": "ref_sys_metal_cogs",
+              "money_debit": "600.00",
+              "money_credit": "0",
+              "base_debit": "600.00",
+              "base_credit": "0",
+              "metal_debit_grams": "6.000",
+              "metal_credit_grams": "0",
+              "karat": "K21"
+            },
+            {
+              "account_id": "ref_sys_metal_inv",
+              "money_debit": "0",
+              "money_credit": "600.00",
+              "base_debit": "0",
+              "base_credit": "600.00",
+              "metal_debit_grams": "0",
+              "metal_credit_grams": "6.000",
+              "karat": "K21"
+            },
+            {
+              "account_id": "ref_sys_stone_cogs",
+              "money_debit": "150.00",
+              "money_credit": "0",
+              "base_debit": "150.00",
+              "base_credit": "0"
+            },
+            {
+              "account_id": "ref_sys_stone_inv",
+              "money_debit": "0",
+              "money_credit": "150.00",
+              "base_debit": "0",
+              "base_credit": "150.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "b42211c02ee7443685bd743b9d0e4166",
+          "entry_no": "JE-20260115-001",
+          "entry_date": "2026-01-15",
+          "period_id": "ref_period_202601",
+          "memo": "Sale with VAT",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-11T16:58:44.966392Z",
+          "prev_hash": "5a76124d86857ccd2d0dbafa67e45ce5d64d72de482794fa6ae13a7443c1033a",
+          "entry_hash": "d9bfa83323847385d7e143c259a105a44cc758394b860853a0d4a60be2e3756c",
+          "lines": [
+            {
+              "id": "669747bb8a86432f91ef85b96d2164c1",
+              "line_no": 0,
+              "account_id": "ref_sys_cash",
+              "money_debit": "1332.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "1332.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "7a090a7a7a2c4be0a84c9f30c9a00c8b",
+              "line_no": 1,
+              "account_id": "ref_sys_sales",
+              "money_debit": "0.00",
+              "money_credit": "1200.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "1200.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "00b4becfd9ac4bbe989f85ca5660d6c0",
+              "line_no": 2,
+              "account_id": "ref_sys_vat_out",
+              "money_debit": "0.00",
+              "money_credit": "132.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "132.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "37cad18744ee464592595ab6f6fb783d",
+              "line_no": 3,
+              "account_id": "ref_sys_metal_cogs",
+              "money_debit": "600.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "600.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "6.000",
+              "metal_credit_grams": "0.000",
+              "karat": "K21",
+              "memo": ""
+            },
+            {
+              "id": "a69bcc78a00d41bc8ed8f7f2cdc7f90c",
+              "line_no": 4,
+              "account_id": "ref_sys_metal_inv",
+              "money_debit": "0.00",
+              "money_credit": "600.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "600.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "6.000",
+              "karat": "K21",
+              "memo": ""
+            },
+            {
+              "id": "1c3efb2daf6e4d6682f1d8e134a8059d",
+              "line_no": 5,
+              "account_id": "ref_sys_stone_cogs",
+              "money_debit": "150.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "150.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "633a9d3d104b4cc4a3daca7b649ad3c0",
+              "line_no": 6,
+              "account_id": "ref_sys_stone_inv",
+              "money_debit": "0.00",
+              "money_credit": "150.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "150.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-lbp-sale",
+      "request": {
+        "name": "je-lbp-sale",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-01-20",
+          "memo": "LBP sale",
+          "lines": [
+            {
+              "account_id": "ref_sys_cash_lbp",
+              "money_debit": "4475000.00",
+              "currency": "LBP",
+              "fx_rate": "89500",
+              "base_debit": "50.00"
+            },
+            {
+              "account_id": "ref_sys_sales",
+              "money_debit": "0",
+              "money_credit": "50.00",
+              "base_debit": "0",
+              "base_credit": "50.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "c4eaebf1ca804070957ec1b5e08a07c0",
+          "entry_no": "JE-20260120-001",
+          "entry_date": "2026-01-20",
+          "period_id": "ref_period_202601",
+          "memo": "LBP sale",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-11T16:58:44.980183Z",
+          "prev_hash": "d9bfa83323847385d7e143c259a105a44cc758394b860853a0d4a60be2e3756c",
+          "entry_hash": "8fa641c10f5149a4359743071ef427e267396adecce2585db38c5c3988b81d6d",
+          "lines": [
+            {
+              "id": "9584e27f90ff46bebb719aab921655fb",
+              "line_no": 0,
+              "account_id": "ref_sys_cash_lbp",
+              "money_debit": "4475000.00",
+              "money_credit": "0.00",
+              "currency": "LBP",
+              "fx_rate": "89500.000000",
+              "base_debit": "50.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "e55fa02e605b4e55b5ceaabc1dabb2d9",
+              "line_no": 1,
+              "account_id": "ref_sys_sales",
+              "money_debit": "0.00",
+              "money_credit": "50.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "50.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-rent",
+      "request": {
+        "name": "je-rent",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-02-01",
+          "memo": "Rent",
+          "lines": [
+            {
+              "account_id": "ref_sys_rent",
+              "money_debit": "300.00",
+              "money_credit": "0",
+              "base_debit": "300.00",
+              "base_credit": "0"
+            },
+            {
+              "account_id": "ref_sys_bank",
+              "money_debit": "0",
+              "money_credit": "300.00",
+              "base_debit": "0",
+              "base_credit": "300.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "6039e7c4ba4b4bc485e869cc2a322a9d",
+          "entry_no": "JE-20260201-001",
+          "entry_date": "2026-02-01",
+          "period_id": "ref_period_202602",
+          "memo": "Rent",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-11T16:58:44.993004Z",
+          "prev_hash": "8fa641c10f5149a4359743071ef427e267396adecce2585db38c5c3988b81d6d",
+          "entry_hash": "2b722bb12b1b0ebe106c382243d74a796d271655036a5c6cd5fbf2d43006f7a6",
+          "lines": [
+            {
+              "id": "a60aa880cf09430f889ede80ddb64382",
+              "line_no": 0,
+              "account_id": "ref_sys_rent",
+              "money_debit": "300.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "300.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "b2f54c6d942f41b5b3f3debad5c54c3c",
+              "line_no": 1,
+              "account_id": "ref_sys_bank",
+              "money_debit": "0.00",
+              "money_credit": "300.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "300.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "je-cash-to-bank",
+      "request": {
+        "name": "je-cash-to-bank",
+        "method": "POST",
+        "path": "/api/accounting/journal-entries",
+        "body": {
+          "entry_date": "2026-02-10",
+          "memo": "Cash to bank",
+          "lines": [
+            {
+              "account_id": "ref_sys_bank",
+              "money_debit": "1000.00",
+              "money_credit": "0",
+              "base_debit": "1000.00",
+              "base_credit": "0"
+            },
+            {
+              "account_id": "ref_sys_cash",
+              "money_debit": "0",
+              "money_credit": "1000.00",
+              "base_debit": "0",
+              "base_credit": "1000.00"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "id": "85d8a78dd840401eb39bf9210cf078f8",
+          "entry_no": "JE-20260210-001",
+          "entry_date": "2026-02-10",
+          "period_id": "ref_period_202602",
+          "memo": "Cash to bank",
+          "source_type": "MANUAL",
+          "source_id": null,
+          "reverses_entry_id": null,
+          "actor_user_id": "ref_admin_0000000000000000000001",
+          "occurred_at": "2026-12-11T16:58:45.006519Z",
+          "prev_hash": "2b722bb12b1b0ebe106c382243d74a796d271655036a5c6cd5fbf2d43006f7a6",
+          "entry_hash": "664eeaaafae54aa26a50b8dc51da3398c1f2ac17899085d17fa65905e987f1f2",
+          "lines": [
+            {
+              "id": "88ccbf5a89994f479ad1be722dacaa50",
+              "line_no": 0,
+              "account_id": "ref_sys_bank",
+              "money_debit": "1000.00",
+              "money_credit": "0.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "1000.00",
+              "base_credit": "0.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            },
+            {
+              "id": "8c341605d52c4882acd66ca0594abd45",
+              "line_no": 1,
+              "account_id": "ref_sys_cash",
+              "money_debit": "0.00",
+              "money_credit": "1000.00",
+              "currency": "USD",
+              "fx_rate": "1.000000",
+              "base_debit": "0.00",
+              "base_credit": "1000.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "karat": null,
+              "memo": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "income-q1",
+      "request": {
+        "name": "income-q1",
+        "method": "GET",
+        "path": "/api/accounting/statements/income-statement?start=2026-01-01&end=2026-03-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "revenue_lines": [
+            {
+              "code": "701000",
+              "name": "Sales Revenue",
+              "system_key": "SALES_REVENUE",
+              "amount": "1250.00"
+            }
+          ],
+          "cogs_lines": [
+            {
+              "code": "611701",
+              "name": "Metal COGS",
+              "system_key": "METAL_COGS",
+              "amount": "600.00"
+            }
+          ],
+          "opex_lines": [
+            {
+              "code": "611703",
+              "name": "Stone COGS",
+              "system_key": "STONE_COGS",
+              "amount": "150.00"
+            },
+            {
+              "code": "626310",
+              "name": "Rent Expense",
+              "system_key": "RENT_EXPENSE",
+              "amount": "300.00"
+            }
+          ],
+          "other_lines": [],
+          "revenue": "1250.00",
+          "cogs": "600.00",
+          "gross_profit": "650.00",
+          "operating_expenses": "450.00",
+          "operating_profit": "200.00",
+          "other_income_expense": "0.00",
+          "net_profit": "200.00"
+        }
+      }
+    },
+    {
+      "name": "income-2025-jan",
+      "request": {
+        "name": "income-2025-jan",
+        "method": "GET",
+        "path": "/api/accounting/statements/income-statement?start=2025-01-01&end=2025-01-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "start": "2025-01-01",
+          "end": "2025-01-31",
+          "revenue_lines": [],
+          "cogs_lines": [],
+          "opex_lines": [],
+          "other_lines": [],
+          "revenue": "0.00",
+          "cogs": "0.00",
+          "gross_profit": "0.00",
+          "operating_expenses": "0.00",
+          "operating_profit": "0.00",
+          "other_income_expense": "0.00",
+          "net_profit": "0.00"
+        }
+      }
+    },
+    {
+      "name": "balance-mar",
+      "request": {
+        "name": "balance-mar",
+        "method": "GET",
+        "path": "/api/accounting/statements/balance-sheet?as_of=2026-03-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "as_of": "2026-03-31",
+          "all_current": true,
+          "asset_lines": [
+            {
+              "code": "370011",
+              "name": "Metal Inventory",
+              "system_key": "METAL_INVENTORY",
+              "amount": "250.00"
+            },
+            {
+              "code": "370013",
+              "name": "Stone Inventory",
+              "system_key": "STONE_INVENTORY",
+              "amount": "250.00"
+            },
+            {
+              "code": "370019",
+              "name": "Metal Clearing",
+              "system_key": "METAL_CLEARING",
+              "amount": "0.00"
+            },
+            {
+              "code": "512201",
+              "name": "Bank",
+              "system_key": "BANK",
+              "amount": "2700.00"
+            },
+            {
+              "code": "530001",
+              "name": "Cash (USD)",
+              "system_key": "CASH",
+              "amount": "4082.00"
+            },
+            {
+              "code": "530011",
+              "name": "Cash (LBP)",
+              "system_key": "CASH_LBP",
+              "amount": "150.00"
+            }
+          ],
+          "liability_lines": [
+            {
+              "code": "442701",
+              "name": "VAT Payable (output)",
+              "system_key": "VAT_PAYABLE",
+              "amount": "132.00"
+            }
+          ],
+          "equity_lines": [
+            {
+              "code": "101901",
+              "name": "Opening Balance Equity",
+              "system_key": "OPENING_BALANCE_EQUITY",
+              "amount": "7100.00"
+            },
+            {
+              "code": "—",
+              "name": "Current-period earnings",
+              "system_key": "CURRENT_EARNINGS",
+              "amount": "200.00"
+            }
+          ],
+          "total_assets": "7432.00",
+          "total_liabilities": "132.00",
+          "total_equity": "7300.00",
+          "balanced": true,
+          "metal_position": [
+            {
+              "karat": "K21",
+              "net_grams": "-6.000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "balance-2025",
+      "request": {
+        "name": "balance-2025",
+        "method": "GET",
+        "path": "/api/accounting/statements/balance-sheet?as_of=2025-12-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "as_of": "2025-12-31",
+          "all_current": true,
+          "asset_lines": [],
+          "liability_lines": [],
+          "equity_lines": [
+            {
+              "code": "—",
+              "name": "Current-period earnings",
+              "system_key": "CURRENT_EARNINGS",
+              "amount": "0.00"
+            }
+          ],
+          "total_assets": "0.00",
+          "total_liabilities": "0.00",
+          "total_equity": "0.00",
+          "balanced": true,
+          "metal_position": []
+        }
+      }
+    },
+    {
+      "name": "cashflow-q1",
+      "request": {
+        "name": "cashflow-q1",
+        "method": "GET",
+        "path": "/api/accounting/statements/cash-flow?start=2026-01-01&end=2026-03-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "opening_cash": "0.00",
+          "closing_cash": "6932.00",
+          "categories": [
+            {
+              "key": "sales",
+              "label": "Sales & receipts",
+              "amount": "4476332.00"
+            },
+            {
+              "key": "purchases",
+              "label": "Supplier & purchase payments",
+              "amount": "-850.00"
+            },
+            {
+              "key": "expenses",
+              "label": "Operating expenses paid",
+              "amount": "-300.00"
+            },
+            {
+              "key": "owner",
+              "label": "Owner / equity",
+              "amount": "8957000.00"
+            },
+            {
+              "key": "other",
+              "label": "Other",
+              "amount": "-400.00"
+            }
+          ],
+          "net_change": "13431782.00",
+          "reconciles": false
+        }
+      }
+    },
+    {
+      "name": "account-cash-q1",
+      "request": {
+        "name": "account-cash-q1",
+        "method": "GET",
+        "path": "/api/accounting/statements/account-statement?account_id=ref_sys_cash&start=2026-01-01&end=2026-03-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "account_id": "ref_sys_cash",
+          "code": "530001",
+          "name": "Cash (USD)",
+          "type": "ASSET",
+          "system_key": "CASH",
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "opening_balance": "0.00",
+          "closing_balance": "4082.00",
+          "opening_grams": "0.000",
+          "closing_grams": "0.000",
+          "rows": [
+            {
+              "entry_id": "407149c3690c4ecf84a2fb08e8e39d6e",
+              "entry_no": "JE-20260102-001",
+              "date": "2026-01-02",
+              "memo": "Opening balances",
+              "debit": "5000.00",
+              "credit": "0.00",
+              "running_balance": "5000.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "running_grams": "0.000"
+            },
+            {
+              "entry_id": "80b5be521d2c4db8bd1541377b1eea90",
+              "entry_no": "JE-20260105-001",
+              "date": "2026-01-05",
+              "memo": "Buyback 10 g K21",
+              "debit": "0.00",
+              "credit": "850.00",
+              "running_balance": "4150.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "running_grams": "0.000"
+            },
+            {
+              "entry_id": "f966252cfb4e41d1b2ab99d92321afe5",
+              "entry_no": "JE-20260108-001",
+              "date": "2026-01-08",
+              "memo": "Stones bought",
+              "debit": "0.00",
+              "credit": "400.00",
+              "running_balance": "3750.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "running_grams": "0.000"
+            },
+            {
+              "entry_id": "b42211c02ee7443685bd743b9d0e4166",
+              "entry_no": "JE-20260115-001",
+              "date": "2026-01-15",
+              "memo": "Sale with VAT",
+              "debit": "1332.00",
+              "credit": "0.00",
+              "running_balance": "5082.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "running_grams": "0.000"
+            },
+            {
+              "entry_id": "85d8a78dd840401eb39bf9210cf078f8",
+              "entry_no": "JE-20260210-001",
+              "date": "2026-02-10",
+              "memo": "Cash to bank",
+              "debit": "0.00",
+              "credit": "1000.00",
+              "running_balance": "4082.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "running_grams": "0.000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "account-lbp-q1",
+      "request": {
+        "name": "account-lbp-q1",
+        "method": "GET",
+        "path": "/api/accounting/statements/account-statement?account_id=ref_sys_cash_lbp&start=2026-01-01&end=2026-03-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "account_id": "ref_sys_cash_lbp",
+          "code": "530011",
+          "name": "Cash (LBP)",
+          "type": "ASSET",
+          "system_key": "CASH_LBP",
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "opening_balance": "0.00",
+          "closing_balance": "150.00",
+          "opening_grams": "0.000",
+          "closing_grams": "0.000",
+          "rows": [
+            {
+              "entry_id": "407149c3690c4ecf84a2fb08e8e39d6e",
+              "entry_no": "JE-20260102-001",
+              "date": "2026-01-02",
+              "memo": "Opening balances",
+              "debit": "100.00",
+              "credit": "0.00",
+              "running_balance": "100.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "running_grams": "0.000"
+            },
+            {
+              "entry_id": "c4eaebf1ca804070957ec1b5e08a07c0",
+              "entry_no": "JE-20260120-001",
+              "date": "2026-01-20",
+              "memo": "LBP sale",
+              "debit": "50.00",
+              "credit": "0.00",
+              "running_balance": "150.00",
+              "metal_debit_grams": "0.000",
+              "metal_credit_grams": "0.000",
+              "running_grams": "0.000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "account-unknown",
+      "request": {
+        "name": "account-unknown",
+        "method": "GET",
+        "path": "/api/accounting/statements/account-statement?account_id=no-such-account&start=2026-01-01&end=2026-03-31"
+      },
+      "response": {
+        "status": 500,
+        "contentType": "text/plain",
+        "body": "Internal Server Error"
+      }
+    },
+    {
+      "name": "kpis-q1",
+      "request": {
+        "name": "kpis-q1",
+        "method": "GET",
+        "path": "/api/accounting/statements/kpis?start=2026-01-01&end=2026-03-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "start": "2026-01-01",
+          "end": "2026-03-31",
+          "days": 90,
+          "dsi": {
+            "value": "18.75",
+            "avg_inventory": "125.00",
+            "cogs": "600.00"
+          },
+          "inventory_turnover": {
+            "value": "4.80",
+            "avg_inventory": "125.00",
+            "cogs": "600.00"
+          },
+          "dpo": {
+            "value": "0.00",
+            "avg_ap": "0.00",
+            "cogs": "600.00"
+          },
+          "gross_margin": {
+            "value": "52.00",
+            "gross_profit": "650.00",
+            "revenue": "1250.00"
+          },
+          "net_margin": {
+            "value": "16.00",
+            "net_profit": "200.00",
+            "revenue": "1250.00"
+          },
+          "metal_turnover": {
+            "value": "3.00",
+            "avg_metal_grams": "2.000",
+            "metal_cogs_grams": "6.000"
+          },
+          "dso": {
+            "value": null,
+            "avg_ar": "0.00",
+            "credit_sales": "0.00"
+          },
+          "ccc": {
+            "value": null,
+            "dso": null,
+            "dsi": "18.75",
+            "dpo": "0.00"
+          },
+          "current_ratio": {
+            "value": "56.30",
+            "current_assets": "7432.00",
+            "current_liabilities": "132.00"
+          },
+          "quick_ratio": {
+            "value": "54.41",
+            "current_assets": "7432.00",
+            "inventory": "250.00",
+            "current_liabilities": "132.00"
+          }
+        }
+      }
+    },
+    {
+      "name": "kpis-2025-jan",
+      "request": {
+        "name": "kpis-2025-jan",
+        "method": "GET",
+        "path": "/api/accounting/statements/kpis?start=2025-01-01&end=2025-01-31"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/json",
+        "body": {
+          "start": "2025-01-01",
+          "end": "2025-01-31",
+          "days": 31,
+          "dsi": {
+            "value": null,
+            "avg_inventory": "0.00",
+            "cogs": "0.00"
+          },
+          "inventory_turnover": {
+            "value": null,
+            "avg_inventory": "0.00",
+            "cogs": "0.00"
+          },
+          "dpo": {
+            "value": null,
+            "avg_ap": "0.00",
+            "cogs": "0.00"
+          },
+          "gross_margin": {
+            "value": null,
+            "gross_profit": "0.00",
+            "revenue": "0.00"
+          },
+          "net_margin": {
+            "value": null,
+            "net_profit": "0.00",
+            "revenue": "0.00"
+          },
+          "metal_turnover": {
+            "value": null,
+            "avg_metal_grams": "0.000",
+            "metal_cogs_grams": "0.000"
+          },
+          "dso": {
+            "value": null,
+            "avg_ar": "0.00",
+            "credit_sales": "0.00"
+          },
+          "ccc": {
+            "value": null,
+            "dso": null,
+            "dsi": null,
+            "dpo": null
+          },
+          "current_ratio": {
+            "value": null,
+            "current_assets": "0.00",
+            "current_liabilities": "0.00"
+          },
+          "quick_ratio": {
+            "value": null,
+            "current_assets": "0.00",
+            "inventory": "0.00",
+            "current_liabilities": "0.00"
+          }
+        }
+      }
+    },
+    {
+      "name": "income-missing-start",
+      "request": {
+        "name": "income-missing-start",
+        "method": "GET",
+        "path": "/api/accounting/statements/income-statement?end=2026-03-31"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "query",
+                "start"
+              ],
+              "msg": "Field required",
+              "input": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "balance-bad-date",
+      "request": {
+        "name": "balance-bad-date",
+        "method": "GET",
+        "path": "/api/accounting/statements/balance-sheet?as_of=2026-02-30"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "date_from_datetime_parsing",
+              "loc": [
+                "query",
+                "as_of"
+              ],
+              "msg": "Input should be a valid date or datetime, day value is outside expected range",
+              "input": "2026-02-30",
+              "ctx": {
+                "error": "day value is outside expected range"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "kpis-missing-end",
+      "request": {
+        "name": "kpis-missing-end",
+        "method": "GET",
+        "path": "/api/accounting/statements/kpis?start=2026-01-01"
+      },
+      "response": {
+        "status": 422,
+        "contentType": "application/json",
+        "body": {
+          "detail": [
+            {
+              "type": "missing",
+              "loc": [
+                "query",
+                "end"
+              ],
+              "msg": "Field required",
+              "input": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "tb-xlsx",
+      "request": {
+        "name": "tb-xlsx",
+        "method": "GET",
+        "path": "/api/accounting/trial-balance?as_of=2026-03-31&format=xlsx"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "body": {
+          "sheets": [
+            {
+              "name": "Trial Balance",
+              "rows": [
+                [
+                  "Trial Balance as of 2026-03-31",
+                  null,
+                  null,
+                  null,
+                  null
+                ],
+                [
+                  "Code",
+                  "Account",
+                  "Debit (USD)",
+                  "Credit (USD)",
+                  "Metal (g/karat)"
+                ],
+                [
+                  "101901",
+                  "Opening Balance Equity",
+                  0,
+                  7100,
+                  null
+                ],
+                [
+                  "370011",
+                  "Metal Inventory",
+                  850,
+                  600,
+                  "K21: 4.000"
+                ],
+                [
+                  "370013",
+                  "Stone Inventory",
+                  400,
+                  150,
+                  null
+                ],
+                [
+                  "370019",
+                  "Metal Clearing",
+                  0,
+                  0,
+                  "K21: -10.000"
+                ],
+                [
+                  "442701",
+                  "VAT Payable (output)",
+                  0,
+                  132,
+                  null
+                ],
+                [
+                  "512201",
+                  "Bank",
+                  3000,
+                  300,
+                  null
+                ],
+                [
+                  "530001",
+                  "Cash (USD)",
+                  6332,
+                  2250,
+                  null
+                ],
+                [
+                  "530011",
+                  "Cash (LBP)",
+                  150,
+                  0,
+                  null
+                ],
+                [
+                  "611701",
+                  "Metal COGS",
+                  600,
+                  0,
+                  "K21: 6.000"
+                ],
+                [
+                  "611703",
+                  "Stone COGS",
+                  150,
+                  0,
+                  null
+                ],
+                [
+                  "626310",
+                  "Rent Expense",
+                  300,
+                  0,
+                  null
+                ],
+                [
+                  "701000",
+                  "Sales Revenue",
+                  0,
+                  1250,
+                  null
+                ],
+                [
+                  null,
+                  "Total",
+                  11782,
+                  11782,
+                  null
+                ]
+              ],
+              "bold": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        "contentDisposition": "attachment; filename=\"trial-balance-2026-03-31.xlsx\""
+      }
+    },
+    {
+      "name": "gl-xlsx",
+      "request": {
+        "name": "gl-xlsx",
+        "method": "GET",
+        "path": "/api/accounting/general-ledger?account_id=ref_sys_cash&start=2026-01-01&end=2026-03-31&format=xlsx"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "body": {
+          "sheets": [
+            {
+              "name": "Account",
+              "rows": [
+                [
+                  "530001 Cash (USD) — 2026-01-01 → 2026-03-31",
+                  null,
+                  null,
+                  null,
+                  null,
+                  null
+                ],
+                [
+                  "Entry",
+                  "Date",
+                  "Memo",
+                  "Debit/Open",
+                  "Credit",
+                  "Balance"
+                ],
+                [
+                  "Opening balance",
+                  null,
+                  null,
+                  0,
+                  null,
+                  null
+                ],
+                [
+                  "JE-20260102-001",
+                  "2026-01-02",
+                  "Opening balances",
+                  5000,
+                  0,
+                  5000
+                ],
+                [
+                  "JE-20260105-001",
+                  "2026-01-05",
+                  "Buyback 10 g K21",
+                  0,
+                  850,
+                  4150
+                ],
+                [
+                  "JE-20260108-001",
+                  "2026-01-08",
+                  "Stones bought",
+                  0,
+                  400,
+                  3750
+                ],
+                [
+                  "JE-20260115-001",
+                  "2026-01-15",
+                  "Sale with VAT",
+                  1332,
+                  0,
+                  5082
+                ],
+                [
+                  "JE-20260210-001",
+                  "2026-02-10",
+                  "Cash to bank",
+                  0,
+                  1000,
+                  4082
+                ],
+                [
+                  "Closing balance",
+                  null,
+                  null,
+                  4082,
+                  null,
+                  null
+                ]
+              ],
+              "bold": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        "contentDisposition": "attachment; filename=\"general-ledger-530001-2026-01-01-2026-03-31.xlsx\""
+      }
+    },
+    {
+      "name": "income-xlsx",
+      "request": {
+        "name": "income-xlsx",
+        "method": "GET",
+        "path": "/api/accounting/statements/income-statement?start=2026-01-01&end=2026-03-31&format=xlsx"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "body": {
+          "sheets": [
+            {
+              "name": "P&L",
+              "rows": [
+                [
+                  "Income Statement 2026-01-01 → 2026-03-31",
+                  null,
+                  null
+                ],
+                [
+                  "Account",
+                  "Code",
+                  "Amount"
+                ],
+                [
+                  "Revenue",
+                  null,
+                  null
+                ],
+                [
+                  "Sales Revenue",
+                  "701000",
+                  1250
+                ],
+                [
+                  "COGS",
+                  null,
+                  null
+                ],
+                [
+                  "Metal COGS",
+                  "611701",
+                  600
+                ],
+                [
+                  "Operating expenses",
+                  null,
+                  null
+                ],
+                [
+                  "Stone COGS",
+                  "611703",
+                  150
+                ],
+                [
+                  "Rent Expense",
+                  "626310",
+                  300
+                ],
+                [
+                  "Other income/(expense)",
+                  null,
+                  null
+                ],
+                [
+                  "Revenue",
+                  null,
+                  1250
+                ],
+                [
+                  "COGS",
+                  null,
+                  600
+                ],
+                [
+                  "Gross profit",
+                  null,
+                  650
+                ],
+                [
+                  "Operating expenses",
+                  null,
+                  450
+                ],
+                [
+                  "Operating profit",
+                  null,
+                  200
+                ],
+                [
+                  "Other income/(expense)",
+                  null,
+                  0
+                ],
+                [
+                  "Net profit",
+                  null,
+                  200
+                ]
+              ],
+              "bold": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        "contentDisposition": "attachment; filename=\"income-statement-2026-01-01-2026-03-31.xlsx\""
+      }
+    },
+    {
+      "name": "balance-xlsx",
+      "request": {
+        "name": "balance-xlsx",
+        "method": "GET",
+        "path": "/api/accounting/statements/balance-sheet?as_of=2026-03-31&format=xlsx"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "body": {
+          "sheets": [
+            {
+              "name": "Balance Sheet",
+              "rows": [
+                [
+                  "Balance Sheet as of 2026-03-31",
+                  null
+                ],
+                [
+                  "Account",
+                  "Amount"
+                ],
+                [
+                  "ASSETS",
+                  null
+                ],
+                [
+                  "Metal Inventory",
+                  250
+                ],
+                [
+                  "Stone Inventory",
+                  250
+                ],
+                [
+                  "Metal Clearing",
+                  0
+                ],
+                [
+                  "Bank",
+                  2700
+                ],
+                [
+                  "Cash (USD)",
+                  4082
+                ],
+                [
+                  "Cash (LBP)",
+                  150
+                ],
+                [
+                  "Total assets",
+                  7432
+                ],
+                [
+                  "LIABILITIES",
+                  null
+                ],
+                [
+                  "VAT Payable (output)",
+                  132
+                ],
+                [
+                  "Total liabilities",
+                  132
+                ],
+                [
+                  "EQUITY",
+                  null
+                ],
+                [
+                  "Opening Balance Equity",
+                  7100
+                ],
+                [
+                  "Current-period earnings",
+                  200
+                ],
+                [
+                  "Total equity",
+                  7300
+                ]
+              ],
+              "bold": [
+                1,
+                2
+              ]
+            },
+            {
+              "name": "Metal Position",
+              "rows": [
+                [
+                  "Metal position (grams per karat)",
+                  null
+                ],
+                [
+                  "Karat",
+                  "Net grams"
+                ],
+                [
+                  "K21",
+                  -6
+                ]
+              ],
+              "bold": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        "contentDisposition": "attachment; filename=\"balance-sheet-2026-03-31.xlsx\""
+      }
+    },
+    {
+      "name": "cashflow-xlsx",
+      "request": {
+        "name": "cashflow-xlsx",
+        "method": "GET",
+        "path": "/api/accounting/statements/cash-flow?start=2026-01-01&end=2026-03-31&format=xlsx"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "body": {
+          "sheets": [
+            {
+              "name": "Cash Flow",
+              "rows": [
+                [
+                  "Cash Flow 2026-01-01 → 2026-03-31",
+                  null
+                ],
+                [
+                  "Item",
+                  "Amount"
+                ],
+                [
+                  "Opening cash",
+                  0
+                ],
+                [
+                  "Sales & receipts",
+                  4476332
+                ],
+                [
+                  "Supplier & purchase payments",
+                  -850
+                ],
+                [
+                  "Operating expenses paid",
+                  -300
+                ],
+                [
+                  "Owner / equity",
+                  8957000
+                ],
+                [
+                  "Other",
+                  -400
+                ],
+                [
+                  "Net change",
+                  13431782
+                ],
+                [
+                  "Closing cash",
+                  6932
+                ]
+              ],
+              "bold": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        "contentDisposition": "attachment; filename=\"cash-flow-2026-01-01-2026-03-31.xlsx\""
+      }
+    },
+    {
+      "name": "account-xlsx",
+      "request": {
+        "name": "account-xlsx",
+        "method": "GET",
+        "path": "/api/accounting/statements/account-statement?account_id=ref_sys_cash&start=2026-01-01&end=2026-03-31&format=xlsx"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "body": {
+          "sheets": [
+            {
+              "name": "Account",
+              "rows": [
+                [
+                  "530001 Cash (USD) — 2026-01-01 → 2026-03-31",
+                  null,
+                  null,
+                  null,
+                  null,
+                  null
+                ],
+                [
+                  "Entry",
+                  "Date",
+                  "Memo",
+                  "Debit/Open",
+                  "Credit",
+                  "Balance"
+                ],
+                [
+                  "Opening balance",
+                  null,
+                  null,
+                  0,
+                  null,
+                  null
+                ],
+                [
+                  "JE-20260102-001",
+                  "2026-01-02",
+                  "Opening balances",
+                  5000,
+                  0,
+                  5000
+                ],
+                [
+                  "JE-20260105-001",
+                  "2026-01-05",
+                  "Buyback 10 g K21",
+                  0,
+                  850,
+                  4150
+                ],
+                [
+                  "JE-20260108-001",
+                  "2026-01-08",
+                  "Stones bought",
+                  0,
+                  400,
+                  3750
+                ],
+                [
+                  "JE-20260115-001",
+                  "2026-01-15",
+                  "Sale with VAT",
+                  1332,
+                  0,
+                  5082
+                ],
+                [
+                  "JE-20260210-001",
+                  "2026-02-10",
+                  "Cash to bank",
+                  0,
+                  1000,
+                  4082
+                ],
+                [
+                  "Closing balance",
+                  null,
+                  null,
+                  4082,
+                  null,
+                  null
+                ]
+              ],
+              "bold": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        "contentDisposition": "attachment; filename=\"account-530001-2026-01-01-2026-03-31.xlsx\""
+      }
+    },
+    {
+      "name": "kpis-xlsx",
+      "request": {
+        "name": "kpis-xlsx",
+        "method": "GET",
+        "path": "/api/accounting/statements/kpis?start=2026-01-01&end=2026-03-31&format=xlsx"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "body": {
+          "sheets": [
+            {
+              "name": "KPIs",
+              "rows": [
+                [
+                  "Financial KPIs 2026-01-01 → 2026-03-31 (90 days)",
+                  null,
+                  null
+                ],
+                [
+                  "KPI",
+                  "Value",
+                  "Inputs"
+                ],
+                [
+                  "DSI (days)",
+                  18.75,
+                  "avg inv 125.00 / COGS 600.00"
+                ],
+                [
+                  "Inventory turnover",
+                  4.8,
+                  "COGS 600.00 / avg inv 125.00"
+                ],
+                [
+                  "DPO (days)",
+                  0,
+                  "avg AP 0.00 / COGS 600.00"
+                ],
+                [
+                  "Gross margin (%)",
+                  52,
+                  "gross 650.00 / rev 1250.00"
+                ],
+                [
+                  "Net margin (%)",
+                  16,
+                  "net 200.00 / rev 1250.00"
+                ],
+                [
+                  "Metal turnover (grams)",
+                  3,
+                  "metal COGS 6.000g / avg 2.000g"
+                ],
+                [
+                  "DSO (days)",
+                  "n/a",
+                  "avg AR 0.00 / credit sales 0.00"
+                ],
+                [
+                  "Cash Conversion Cycle (days)",
+                  "n/a",
+                  "DSO None + DSI 18.75 − DPO 0.00"
+                ],
+                [
+                  "Current ratio",
+                  56.3,
+                  "assets 7432.00 / liab 132.00"
+                ],
+                [
+                  "Quick ratio",
+                  54.41,
+                  "(assets 7432.00 − inv 250.00) / liab 132.00"
+                ]
+              ],
+              "bold": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        "contentDisposition": "attachment; filename=\"kpis-2026-01-01-2026-03-31.xlsx\""
+      }
+    },
+    {
+      "name": "kpis-empty-xlsx",
+      "request": {
+        "name": "kpis-empty-xlsx",
+        "method": "GET",
+        "path": "/api/accounting/statements/kpis?start=2025-01-01&end=2025-01-31&format=xlsx"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "body": {
+          "sheets": [
+            {
+              "name": "KPIs",
+              "rows": [
+                [
+                  "Financial KPIs 2025-01-01 → 2025-01-31 (31 days)",
+                  null,
+                  null
+                ],
+                [
+                  "KPI",
+                  "Value",
+                  "Inputs"
+                ],
+                [
+                  "DSI (days)",
+                  "n/a",
+                  "avg inv 0.00 / COGS 0.00"
+                ],
+                [
+                  "Inventory turnover",
+                  "n/a",
+                  "COGS 0.00 / avg inv 0.00"
+                ],
+                [
+                  "DPO (days)",
+                  "n/a",
+                  "avg AP 0.00 / COGS 0.00"
+                ],
+                [
+                  "Gross margin (%)",
+                  "n/a",
+                  "gross 0.00 / rev 0.00"
+                ],
+                [
+                  "Net margin (%)",
+                  "n/a",
+                  "net 0.00 / rev 0.00"
+                ],
+                [
+                  "Metal turnover (grams)",
+                  "n/a",
+                  "metal COGS 0.000g / avg 0.000g"
+                ],
+                [
+                  "DSO (days)",
+                  "n/a",
+                  "avg AR 0.00 / credit sales 0.00"
+                ],
+                [
+                  "Cash Conversion Cycle (days)",
+                  "n/a",
+                  "DSO None + DSI None − DPO None"
+                ],
+                [
+                  "Current ratio",
+                  "n/a",
+                  "assets 0.00 / liab 0.00"
+                ],
+                [
+                  "Quick ratio",
+                  "n/a",
+                  "(assets 0.00 − inv 0.00) / liab 0.00"
+                ]
+              ],
+              "bold": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        "contentDisposition": "attachment; filename=\"kpis-2025-01-01-2025-01-31.xlsx\""
+      }
+    },
+    {
+      "name": "vat-xlsx",
+      "request": {
+        "name": "vat-xlsx",
+        "method": "GET",
+        "path": "/api/accounting/tax/vat-return?year=2026&quarter=1&format=xlsx"
+      },
+      "response": {
+        "status": 200,
+        "contentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "body": {
+          "sheets": [
+            {
+              "name": "VAT Return",
+              "rows": [
+                [
+                  "VAT Return 2026 Q1 (2026-01-01 → 2026-03-31)",
+                  null
+                ],
+                [
+                  "Item",
+                  "Amount"
+                ],
+                [
+                  "Output VAT",
+                  132
+                ],
+                [
+                  "Input VAT",
+                  0
+                ],
+                [
+                  "Net payable",
+                  132
+                ],
+                [
+                  "Direction",
+                  "PAYABLE"
+                ]
+              ],
+              "bold": [
+                1,
+                2
+              ]
+            },
+            {
+              "name": "Transactions",
+              "rows": [
+                [
+                  "VAT transactions",
+                  null,
+                  null,
+                  null,
+                  null
+                ],
+                [
+                  "Entry",
+                  "Date",
+                  "Source",
+                  "Kind",
+                  "VAT"
+                ],
+                [
+                  "JE-20260115-001",
+                  "2026-01-15",
+                  "MANUAL",
+                  "output",
+                  132
+                ]
+              ],
+              "bold": [
+                1,
+                2
+              ]
+            }
+          ]
+        },
+        "contentDisposition": "attachment; filename=\"vat-return-2026-Q1.xlsx\""
+      }
+    }
+  ]
+}

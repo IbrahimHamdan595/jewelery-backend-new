@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { adminCookie, roleCookie, type Harness } from '../../helpers/app.js';
+import { readXlsx } from '../../../tools/record/contract-types.js';
 import { accountingHarness, adminId, countQueries, issues, openPeriodRow, postManual, snapshotSelects, systemAccountId } from '../../helpers/gl.js';
 
 let h: Harness;
@@ -143,11 +144,31 @@ describe('trial balance', () => {
     expect(issues(res)[0]).toMatchObject({ type: 'date_from_datetime_parsing', ctx: { error: 'input is too short' } });
   });
 
-  it('format=xlsx → 501 and any other format is plain JSON', async () => {
+  it('format=xlsx → an Excel file; any other format is plain JSON', async () => {
     const res = await get(`${TB}&format=xlsx`);
-    expect(res.statusCode).toBe(501);
-    expect(res.json()).toEqual({ detail: 'Excel export is not available yet.' });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    expect(res.headers['content-disposition']).toBe('attachment; filename="trial-balance-2026-11-30.xlsx"');
+    const [sheet, ...rest] = (await readXlsx(res.rawPayload)).sheets;
+    expect(rest).toEqual([]);
+    expect(sheet?.name).toBe('Trial Balance');
+    expect(sheet?.rows[0]?.[0]).toBe('Trial Balance as of 2026-11-30');
+    expect(sheet?.rows[1]).toEqual(['Code', 'Account', 'Debit (USD)', 'Credit (USD)', 'Metal (g/karat)']);
+    expect(sheet?.bold).toEqual([1, 2]);
     for (const f of ['csv', 'XLSX', '']) expect((await get(`${TB}&format=${f}`)).statusCode, f).toBe(200);
+  });
+
+  it("trial balance xlsx: the same figures as the JSON; last row ['', 'Total', total debit, total credit, null]; debit and credit are number cells; the metal column is the TB's karat order", async () => {
+    const json = (await get(TB)).json();
+    const sheet = (await readXlsx((await get(`${TB}&format=xlsx`)).rawPayload)).sheets[0];
+    const rows = sheet?.rows.slice(2) ?? [];
+    expect(rows).toHaveLength(json.accounts.length + 1);
+    expect(rows.at(-1)).toEqual([null, 'Total', Number(json.total_base_debit), Number(json.total_base_credit), null]);
+    json.accounts.forEach((a: { code: string; name: string; base_debit: string; base_credit: string; metal_by_karat: Record<string, { net_grams: string }> }, i: number) => {
+      const metal = Object.entries(a.metal_by_karat).map(([k, m]) => `${k}: ${m.net_grams}`).join(', ');
+      expect(rows[i], a.code).toEqual([a.code, a.name, Number(a.base_debit), Number(a.base_credit), metal || null]);
+    });
+    expect(rows.some((r) => r[4] === 'K21: -1.111')).toBe(true);
   });
 
   it('one select, inside one repeatable-read snapshot', async () => {
@@ -214,11 +235,28 @@ describe('general ledger', () => {
     expect(issues(res)).toEqual([expect.objectContaining({ type: 'value_error', loc: ['query', 'account_id'], msg: 'Value error, text must not contain NUL characters' })]);
   });
 
-  it('format=xlsx → 501 on the ledger too; an unknown account with xlsx is still 404 (Python builds the data first)', async () => {
+  it('format=xlsx on the ledger → an Excel file named general-ledger-{code}-{start}-{end}.xlsx; an unknown account with xlsx is still 404', async () => {
+    const json = (await get(GL(cash))).json();
     const res = await get(`${GL(cash)}&format=xlsx`);
-    expect(res.statusCode).toBe(501);
-    expect(res.json()).toEqual({ detail: 'Excel export is not available yet.' });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-disposition']).toBe(`attachment; filename="general-ledger-${json.code}-2026-11-01-2026-11-30.xlsx"`);
+    const sheet = (await readXlsx(res.rawPayload)).sheets[0];
+    expect(sheet?.name).toBe('Account');
+    expect(sheet?.rows).toEqual([
+      [`${json.code} ${json.name} — 2026-11-01 → 2026-11-30`, null, null, null, null, null],
+      ['Entry', 'Date', 'Memo', 'Debit/Open', 'Credit', 'Balance'],
+      ['Opening balance', null, null, Number(json.opening_balance), null, null],
+      ...json.rows.map((r: { entry_no: string; date: string; memo: string; debit: string; credit: string; running_balance: string }) => [r.entry_no, r.date, r.memo, Number(r.debit), Number(r.credit), Number(r.running_balance)]),
+      ['Closing balance', null, null, Number(json.closing_balance), null, null],
+    ]);
+    expect(sheet?.bold).toEqual([1, 2]);
     expect((await get(`${GL('no-such-account')}&format=xlsx`)).statusCode).toBe(404);
+  });
+
+  it("a 10,000-character account_id → 404 'Account not found'", async () => {
+    const res = await get(GL('a'.repeat(10_000)));
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({ detail: 'Account not found' });
   });
 
   it('three selects, inside one repeatable-read snapshot', async () => {

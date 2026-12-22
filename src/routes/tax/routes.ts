@@ -5,10 +5,12 @@ import { seedTaxCodes } from '../../core/coa.js';
 import { decimalString, keep, shortTextField, textField } from '../../core/fields.js';
 import { HttpError } from '../../core/http-errors.js';
 import { newId } from '../../core/ids.js';
+import { vatReturnSheets } from '../../core/report-sheets.js';
 import { vatReturn } from '../../core/vat.js';
 import { readSnapshot, type Db } from '../../db/client.js';
 import { taxCodes } from '../../db/schema.js';
 import type { AuthHooks } from '../../plugins/auth.js';
+import { sendXlsx } from '../download.js';
 import { requiredQueryInt } from '../query.js';
 
 // Python stored any numeric(5,2) rate (150 and -5 included); a VAT percent is 0 to 100
@@ -56,11 +58,11 @@ export const taxRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = asy
     return { id: row.id, code: row.code, rate: row.rate, is_active: row.isActive };
   });
 
-  app.get('/vat-return', { ...accounting, schema: { querystring: vatReturnQuery } }, async (req) => {
+  app.get('/vat-return', { ...accounting, schema: { querystring: vatReturnQuery } }, async (req, reply) => {
     const { year, quarter, format } = req.query;
     // Python builds the return before it reads the format, so an unseeded VAT account is 422 either way
     const data = await readSnapshot(db, (tx) => vatReturn(tx, year, quarter));
-    if (format === 'xlsx') throw new HttpError(501, 'Excel export is not available yet.');
+    if (format === 'xlsx') return sendXlsx(reply, vatReturnSheets(data), `vat-return-${year}-Q${quarter}`);
     return data;
   });
 };

@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { seedChartOfAccounts } from '../../../src/core/coa.js';
 import { reverseEntry, type PostedEntry } from '../../../src/core/gl.js';
 import { postSale } from '../../../src/core/gl-postings.js';
+import { XLSX_MEDIA_TYPE } from '../../../src/core/xlsx.js';
 import { glAccounts, glEntrySequence, settings, taxCodes } from '../../../src/db/schema.js';
 import { adminCookie, harness, roleCookie, type Harness } from '../../helpers/app.js';
 import { addCustomer } from '../../helpers/ar.js';
@@ -174,9 +175,11 @@ describe('what counts', () => {
 });
 
 describe('the query and access', () => {
-  it('format=xlsx → 501', async () => {
+  it('format=xlsx → an Excel file', async () => {
     const res = await get('/vat-return?year=2026&quarter=2&format=xlsx');
-    expect([res.statusCode, res.json()]).toEqual([501, { detail: 'Excel export is not available yet.' }]);
+    expect([res.statusCode, res.headers['content-type'], res.headers['content-disposition']]).toEqual([
+      200, XLSX_MEDIA_TYPE, 'attachment; filename="vat-return-2026-Q2.xlsx"',
+    ]);
   });
 
   it('quarter 5 → 422 less_than_equal', async () => {

@@ -100,7 +100,6 @@ const ROUTES = (f: string) => `test/integration/routes/${f}.test.ts`;
 const ACCOUNTS = ROUTES('accounting-accounts');
 const JOURNAL = ROUTES('accounting-journal');
 const PERIODS = ROUTES('accounting-periods');
-const REPORTS = ROUTES('accounting-reports');
 const OPENING = ROUTES('accounting-opening');
 const TAX = ROUTES('tax-codes');
 const GL = 'test/integration/core/gl.test.ts';
@@ -174,7 +173,6 @@ const NOT_IN_THE_RECORDING: { why: string; pinnedBy: string; tests: string[] }[]
   { why: 'G6: verify reads entries, lines and head in one snapshot, 5 statements for any size (Python: a query per entry)', pinnedBy: CHAIN, tests: ['G6: verify makes the same number of queries for 5 and for 60 entries'] },
 
   // reports
-  { why: "format=xlsx → 501 'Excel export is not available yet.' until Phase 13 (open point 7)", pinnedBy: REPORTS, tests: ['format=xlsx → 501 and any other format is plain JSON', 'format=xlsx → 501 on the ledger too'] },
   { why: 'general-ledger rows add a line_no tie-break inside an entry (Python: heap order)', pinnedBy: 'test/integration/core/gl-reports.test.ts', tests: ['rows run in date order, then entry_no by code point, then line_no'] },
   {
     why: 'digit-only currency keys from legacy rows sort first, in numeric order (JS object order), where Python sorts by code point; unreachable through the API (currency ^[A-Z]{3}$)',
