@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "mutation": "stryker run",
+    "mutation:seed": "gzip -kf9 reports/mutation/stryker-incremental.json",
     "metrics": "tsx tools/metrics/report.ts",
     "record": "tsx tools/record/record.ts",
     "db:migrate": "tsx --env-file-if-exists=.env tools/migrate.ts",

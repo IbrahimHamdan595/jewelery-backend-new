@@ -1,6 +1,7 @@
 node_modules
 coverage
-reports/mutation
+reports/mutation/*
+!reports/mutation/stryker-incremental.json.gz
 .env
 .stryker-tmp
 dist

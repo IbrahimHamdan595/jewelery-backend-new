@@ -38,9 +38,10 @@ jobs:
         with:
           path: reports/mutation/stryker-incremental.json
           key: stryker-${{ github.ref_name }}-${{ github.sha }}
-          restore-keys: |
-            stryker-${{ github.ref_name }}-
-            stryker-
+      # No cache for this commit: start from the committed seed (the last merge's final local report), so a run
+      # re-tests only what changed since and stays well inside the 6 h job limit. Refresh it with `npm run mutation:seed`.
+      - if: steps.stryker-cache.outputs.cache-hit != 'true'
+        run: gunzip -kc reports/mutation/stryker-incremental.json.gz > reports/mutation/stryker-incremental.json
       - run: npm run mutation
       - run: npm run metrics -- ci
       # Saved even when the metrics gate fails, so the next run re-tests only what changed instead of every mutant.
