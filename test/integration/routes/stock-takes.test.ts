@@ -1,12 +1,13 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { lockTake } from '../../../src/core/stock-take.js';
+import { lockTake, unitQty } from '../../../src/core/stock-take.js';
 import { newId } from '../../../src/core/ids.js';
 import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import { coinTypes, manualAdjustments, ounceTypes, products, stockTakeLines, stockTakes, stocktakereftypeEnum, users } from '../../../src/db/schema.js';
 import { adminCookie, cashierCookie, harness, holdRowLock, ledgerRows, race as raceOn, roleCookie, waitForLockWaiters, type Harness } from '../../helpers/app.js';
 import { addProduct, addUnitType } from '../../helpers/catalog.js';
+import { countQueries } from '../../helpers/gl.js';
 import { addOrder, addOrderLine, addTake, addTakeLine } from '../../helpers/stock.js';
 
 let h: Harness;
@@ -628,6 +629,38 @@ describe('submit, approve and reject', () => {
     await addLine(take.id, { ref_id: c.id, counted_qty: 2 });
     const res = await submit(take.id);
     expect(res.json().lines[0]).toMatchObject({ expected_qty_at_submit: 2, variance: 0, resolution: 'NO_VARIANCE' });
+  });
+
+  describe('the expected count while the till keeps selling', () => {
+    const KINDS = [
+      ['PRODUCT', products, 'PRODUCT', 'productId'],
+      ['COIN_STOCK', coinTypes, 'COIN', 'coinTypeId'],
+      ['OUNCE_STOCK', ounceTypes, 'OUNCE', 'ounceTypeId'],
+    ] as const;
+    const add = (kind: 'PRODUCT' | 'COIN' | 'OUNCE') => (kind === 'PRODUCT' ? addProduct(h.db, { onHandQty: 1 }) : addUnitType(h.db, kind, { onHandQty: 1 }));
+
+    it.each(KINDS)('%s: a pending order landing during the read never counts its piece twice', async (ref, table, itemKind, idCol) => {
+      const seen: (number | null)[] = [];
+      for (let i = 0; i < 20; i++) {
+        const { id } = await add(itemKind);
+        const sell = h.db.transaction(async (tx) => {
+          await tx.update(table).set({ onHandQty: sql`on_hand_qty - 1` }).where(eq(table.id, id));
+          const o = await addOrder(tx as unknown as typeof h.db, { status: 'PENDING' });
+          await addOrderLine(tx as unknown as typeof h.db, o.id, { itemKind, [idCol]: id, quantity: 1 });
+        });
+        const reads = Array.from({ length: 5 }, () => unitQty(h.db, ref, id));
+        seen.push(...(await Promise.all(reads)), await unitQty(h.db, ref, id));
+        await sell;
+        seen.push(await unitQty(h.db, ref, id));
+      }
+      expect(seen).toEqual(seen.map(() => 1));
+    });
+
+    // the race above depends on timing; this is what rules it out
+    it.each(KINDS)('%s: on hand and held are read in one statement', async (ref, _table, itemKind) => {
+      const { id } = await add(itemKind);
+      expect(await countQueries(() => unitQty(h.db, ref, id))).toMatchObject({ result: 1, queries: 1 });
+    });
   });
 
   it('happy path: approve adjusts qty and links the adjustment', async () => {

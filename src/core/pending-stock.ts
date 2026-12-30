@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL, type SQLWrapper } from 'drizzle-orm';
 
 // A PENDING order took its pieces off on_hand at checkout, but the shop owns them, on the shelf, until it is paid or cancelled.
 const HELD_BY = { products: 'product_id', coin_types: 'coin_type_id', ounce_types: 'ounce_type_id' } as const;
@@ -10,6 +10,10 @@ const heldPieces = (table: StockTable) => {
   return sql.raw(`(SELECT oi.${col} AS id, sum(oi.quantity)::int AS held FROM order_items oi JOIN orders o ON o.id = oi.order_id
     WHERE o.status = 'PENDING' AND oi.${col} IS NOT NULL GROUP BY oi.${col})`);
 };
+
+/** The quantity of the item `id` that PENDING orders hold (0 when none), as a scalar. */
+export const heldQty = (table: StockTable, id: SQLWrapper | string): SQL<number> =>
+  sql<number>`COALESCE((SELECT h.held FROM ${heldPieces(table)} h WHERE h.id = ${id}), 0)`;
 
 /**
  * The stock table as a FROM item with `owned_qty`: on hand plus held. A product's on-hand count matters only while it is AVAILABLE or
