@@ -176,15 +176,15 @@ describe('GET /api/reports/dashboard: R-4', () => {
 });
 
 describe('GET /api/reports/dashboard: pieces a PENDING order holds', () => {
-  it('keep their stock value until the order is paid; cancelling keeps it too', async () => {
+  it('keep their stock value and the coin and bar counts until the order is paid; cancelling keeps them too', async () => {
     const h = await accountingHarness();
     try {
       await seedRate(h.db, { rate24k: '100.00', fetchedAt: ago(HOUR / 60) });
       const admin = await adminCookie(h.app);
       const send = (url: string, payload: object) => h.app.inject({ method: 'POST', url, headers: { cookie: admin }, payload });
       const value = async () => {
-        const v = (await h.app.inject({ method: 'GET', url: URL, headers: { cookie: admin } })).json().inventory_value;
-        return [v.products_usd, v.coins_usd, v.ounces_usd];
+        const { inventory_value: v, inventory: i } = (await h.app.inject({ method: 'GET', url: URL, headers: { cookie: admin } })).json();
+        return [v.products_usd, v.coins_usd, v.ounces_usd, i.coins.on_hand_total, i.ounces.on_hand_total];
       };
       const p = await addProduct(h.db, { karat: 'K21', weightGrams: '4.000', onHandQty: 1, costBasisUsd: '250.00' });
       const c = await addUnitType(h.db, 'COIN', { karat: 'K22', weightGrams: '8.000', onHandQty: 1 });
@@ -196,14 +196,14 @@ describe('GET /api/reports/dashboard: pieces a PENDING order holds', () => {
         expect(res.statusCode, res.body).toBe(201);
         return res.json<{ id: string }>().id;
       };
-      const all = ['250.00', '733.60', '999.00'];
+      const all = ['250.00', '733.60', '999.00', 1, 1];
       expect(await value()).toEqual(all);
       const cancelled = await order();
       expect(await value()).toEqual(all);
       expect((await send(`/api/orders/${cancelled}/cancel`, { reason: 'left' })).statusCode).toBe(200);
       expect(await value()).toEqual(all);
       expect((await send(`/api/orders/${await order()}/pay`, { payment_method: 'CASH' })).statusCode).toBe(200);
-      expect(await value()).toEqual(['0.00', '0.00', '0.00']);
+      expect(await value()).toEqual(['0.00', '0.00', '0.00', 0, 0]);
     } finally {
       await h.close();
     }

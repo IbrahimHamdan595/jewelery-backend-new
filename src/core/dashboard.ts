@@ -159,7 +159,8 @@ type StockRow = {
 
 /**
  * [SCALE] 6: the stock counts, low stock, aging, dead stock, the valuation sums and the newest history rate (R15) in one statement of scalar
- * subqueries. The valuation counts what the shop owns, PENDING orders' pieces included; the other figures count what is on hand.
+ * subqueries. The valuation and the coin and bar counts take what the shop owns, PENDING
+ * orders' pieces included; low stock, aging and dead stock count what is on hand.
  * [SCALE] 9: the aging instants come from TypeScript; each bucket is counted on its own, so a lot with no date counts nowhere (R17).
  */
 async function stockSums(tx: Tx, nowMs: number, rate24k: string): Promise<StockRow> {
@@ -168,8 +169,8 @@ async function stockSums(tx: Tx, nowMs: number, rate24k: string): Promise<StockR
   const low = (table: string, more = '') => sql.raw(`(SELECT count(*) FROM ${table} WHERE is_active AND min_stock_qty IS NOT NULL AND on_hand_qty <= min_stock_qty${more})`);
   const { rows: [r] } = await tx.execute<StockRow>(sql`
     SELECT (SELECT rate_24k FROM gold_rate_history ORDER BY fetched_at DESC LIMIT 1) AS history_rate,
-           (SELECT COALESCE(sum(on_hand_qty), 0) FROM coin_types WHERE is_active) AS coins, (SELECT count(*) FROM coin_types WHERE is_active) AS coin_types,
-           (SELECT COALESCE(sum(on_hand_qty), 0) FROM ounce_types WHERE is_active) AS ounces, (SELECT count(*) FROM ounce_types WHERE is_active) AS ounce_types,
+           (SELECT COALESCE(sum(owned_qty), 0) FROM ${ownedStock('coin_types')} t WHERE is_active) AS coins, (SELECT count(*) FROM coin_types WHERE is_active) AS coin_types,
+           (SELECT COALESCE(sum(owned_qty), 0) FROM ${ownedStock('ounce_types')} t WHERE is_active) AS ounces, (SELECT count(*) FROM ounce_types WHERE is_active) AS ounce_types,
            ${low('coin_types')} + ${low('ounce_types')} + ${low('products', ` AND status NOT IN ('MELTED', 'INACTIVE')`)} AS low_stock,
            a.d0_90, a.d90_180, a.d180_365, a.d365_plus,
            (SELECT count(*) FROM products WHERE ${LIVE_PRODUCT} AND on_hand_qty > 0 AND created_at < ${dead}) AS dead,
