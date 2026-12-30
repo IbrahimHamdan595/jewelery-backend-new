@@ -1,7 +1,7 @@
-import { asc, eq, inArray, sql } from 'drizzle-orm';
+import { asc, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { DbOrTx, Tx } from '../db/client.js';
-import { coinTypes, customers, orderItems, orders, products, users } from '../db/schema.js';
+import { coinTypes, customers, orderItems, orders, ounceTypes, products, users } from '../db/schema.js';
 import type { Config } from '../config.js';
 import { UNIT, productStatusAfter } from './adjustments.js';
 import { createSaleInvoice, lockCreditCustomer, lockSaleInvoice, voidSaleInvoice, type SaleInvoiceIn, type SaleInvoiceLock } from './ar.js';
@@ -24,7 +24,7 @@ export type OrderRow = typeof orders.$inferSelect;
 export type LineRow = typeof orderItems.$inferSelect;
 type UserBrief = { id: string; name: string; email: string };
 type CustomerBrief = { id: string; name: string; phone: string | null; email: string | null };
-export type LoadedOrder = OrderRow & { cashier: UserBrief; paidByUser: UserBrief | null; customer: CustomerBrief | null; items: LineRow[] };
+export type LoadedOrder = OrderRow & { cashier: UserBrief; paidByUser: UserBrief | null; customer: CustomerBrief | null; items: (LineRow & { productNameAr: string | null })[] };
 
 const payer = alias(users, 'payer');
 
@@ -44,8 +44,15 @@ export async function loadOrder(q: DbOrTx, id: string): Promise<LoadedOrder | un
     .where(eq(orders.id, id));
   if (!row) return undefined;
   const items = await q
-    .select()
+    .select({
+      ...getTableColumns(orderItems),
+      // the item's name today: the line itself keeps only the English name it was sold under
+      productNameAr: sql<string | null>`nullif(coalesce(${products.nameAr}, ${coinTypes.nameAr}, ${ounceTypes.nameAr}), '')`,
+    })
     .from(orderItems)
+    .leftJoin(products, eq(products.id, orderItems.productId))
+    .leftJoin(coinTypes, eq(coinTypes.id, orderItems.coinTypeId))
+    .leftJoin(ounceTypes, eq(ounceTypes.id, orderItems.ounceTypeId))
     .where(eq(orderItems.orderId, id))
     .orderBy(sql`${orderItems.lineNo} ASC NULLS LAST`, asc(orderItems.createdAt), asc(orderItems.id));
   return { ...row.order, cashier: row.cashier, paidByUser: row.payer, customer: row.customer, items };

@@ -115,7 +115,7 @@ export function buybackReceipt(r: BuybackReceiptRow, s: SettingsRow): ReceiptOut
 
 type SaleLine = {
   description: string;
-  description_ar: null;
+  description_ar: string | null;
   code: string;
   karat: string | null;
   weight_grams: string | null;
@@ -159,7 +159,7 @@ export function saleReceipt(o: LoadedOrder, s: SettingsRow): SaleReceiptOut {
     party: { role: 'customer', name: o.customerName, phone: null },
     lines: o.items.map((i) => ({
       description: i.productName,
-      description_ar: null,
+      description_ar: i.productNameAr,
       code: i.productCode,
       karat: KARAT_LABEL[i.karat],
       weight_grams: i.weightGrams,

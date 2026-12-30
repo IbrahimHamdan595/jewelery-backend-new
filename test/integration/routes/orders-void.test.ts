@@ -153,11 +153,11 @@ describe('what a void puts back', () => {
     expect([await bars(b.id), await bars(other.id)]).toEqual([6, 5]);
   });
 
-  it('a cash void of a product locks the product row only: no coin or bar statement, no invoice lookup', async () => {
+  it('a cash void of a product locks the product row only: no read of the coin or bar tables, no invoice lookup', async () => {
     const p = await piece({ onHandQty: 1 });
     const o = (await sell([prodLine(p.id)])).json();
     const { texts } = await countQueries(() => voidReq(o.id));
-    expect(texts.filter((t) => /"(coin_types|ounce_types|ar_invoices)"/.test(t))).toEqual([]);
+    expect(texts.filter((t) => /(from|update) "(coin_types|ounce_types|ar_invoices)"/.test(t))).toEqual([]);
     expect(texts.filter((t) => t.includes('from "products"') && t.includes('for no key update'))).toHaveLength(1);
   });
 

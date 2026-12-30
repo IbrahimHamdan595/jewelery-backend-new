@@ -3,7 +3,7 @@ import { DATE_SHAPE, isCalendarDate, resolveRange } from '../../core/daterange.j
 import { pydanticJson, pydanticJsonOrNull } from '../../core/datetime-out.js';
 import { atMost, decimalTextWith, INT4_MAX, intField, orNull, textField } from '../../core/fields.js';
 import { staleRateAckField } from '../../core/gold-guard.js';
-import type { LineRow, LoadedOrder, OrderRow } from '../../core/orders.js';
+import type { LoadedOrder, OrderRow } from '../../core/orders.js';
 import { queryDatetime, queryInt } from '../query.js';
 
 /** Python's OrderItemIn. The kind is judged in the handler (its 400 text), the quantity's lower bound too. */
@@ -48,7 +48,7 @@ export const orderParams = z.object({ id: textField });
 export const refundParams = z.object({ id: textField, itemId: textField });
 
 /** OrderItemOut, in Python's key order. */
-const lineOut = (l: LineRow, showCost: boolean) => ({
+const lineOut = (l: LoadedOrder['items'][number], showCost: boolean) => ({
   id: l.id,
   item_kind: l.itemKind,
   product_id: l.productId,
@@ -57,6 +57,7 @@ const lineOut = (l: LineRow, showCost: boolean) => ({
   quantity: l.quantity,
   product_code: l.productCode,
   product_name: l.productName,
+  product_name_ar: l.productNameAr,
   karat: l.karat,
   weight_grams: l.weightGrams,
   gold_rate_at_sale: l.goldRateAtSale,

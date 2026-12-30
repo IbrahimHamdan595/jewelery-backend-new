@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { glEntrySequence, settings } from '../../../src/db/schema.js';
 import { countQueries, snapshotSelects } from '../../helpers/gl.js';
 import { addUser, harness, holdRowLock, login, sessionOf, adminCookie, type Harness } from '../../helpers/app.js';
+import { addProduct, addUnitType } from '../../helpers/catalog.js';
 import { addOrder, addOrderLine } from '../../helpers/stock.js';
 
 let h: Harness;
@@ -46,12 +47,12 @@ describe('GET /api/orders/:id', () => {
     });
     expect(body.items.map((i) => i.id)).toEqual([l1.id, l2.id, l3.id, old1.id, old2.id]);
     expect(Object.keys(body.items[0] ?? {})).toEqual([
-      'id', 'item_kind', 'product_id', 'coin_type_id', 'ounce_type_id', 'quantity', 'product_code', 'product_name', 'karat', 'weight_grams',
+      'id', 'item_kind', 'product_id', 'coin_type_id', 'ounce_type_id', 'quantity', 'product_code', 'product_name', 'product_name_ar', 'karat', 'weight_grams',
       'gold_rate_at_sale', 'margin_percent', 'making_charge', 'final_price', 'stone_value_at_sale', 'stone_cost_at_sale', 'refunded_qty',
       'refunded_amount', 'refunded_at',
     ]);
     expect(body.items[0]).toEqual({
-      id: l1.id, item_kind: 'PRODUCT', product_id: null, coin_type_id: null, ounce_type_id: null, quantity: 1, product_code: 'A', product_name: 'Ref',
+      id: l1.id, item_kind: 'PRODUCT', product_id: null, coin_type_id: null, ounce_type_id: null, quantity: 1, product_code: 'A', product_name: 'Ref', product_name_ar: null,
       karat: 'K18', weight_grams: '1.000', gold_rate_at_sale: '100.00', margin_percent: '0.00', making_charge: '0.00', final_price: '10.00',
       stone_value_at_sale: '5.00', stone_cost_at_sale: '2.50', refunded_qty: 0, refunded_amount: '0.00', refunded_at: null,
     });
@@ -69,6 +70,24 @@ describe('GET /api/orders/:id', () => {
     await addOrderLine(h.db, o.id, { lineNo: 1, productCode: 'S', marginPercent: '15.00' });
     expect((await get(`/${o.id}`)).json().items[0].margin_percent).toBeNull();
     expect((await get(`/${o.id}`, admin)).json().items[0].margin_percent).toBe('15.00');
+  });
+
+  it("each line carries its item's Arabic name, on the order and on the receipt; null when it has none or the item is gone", async () => {
+    const o = await addOrder(h.db, { cashierId: cashierRow.id });
+    const p = await addProduct(h.db, { nameAr: 'خاتم' });
+    const c = await addUnitType(h.db, 'COIN', { nameAr: 'ليرة' });
+    const b = await addUnitType(h.db, 'OUNCE', { nameAr: 'أونصة' });
+    const unnamed = await addProduct(h.db, { nameAr: '' });
+    await addOrderLine(h.db, o.id, { lineNo: 1, productId: p.id });
+    await addOrderLine(h.db, o.id, { lineNo: 2, itemKind: 'COIN', coinTypeId: c.id });
+    await addOrderLine(h.db, o.id, { lineNo: 3, itemKind: 'OUNCE', ounceTypeId: b.id });
+    await addOrderLine(h.db, o.id, { lineNo: 4, productId: unnamed.id });
+    await addOrderLine(h.db, o.id, { lineNo: 5, productId: null });
+    const names = ['خاتم', 'ليرة', 'أونصة', null, null];
+    const items = (await get(`/${o.id}`)).json<{ items: { id: string; product_name: string; product_name_ar: string | null }[] }>().items;
+    expect(items.map((i) => i.product_name_ar)).toEqual(names);
+    expect(items.map((i) => i.product_name)).toEqual(Array(5).fill('Ref')); // the English name stays the one sold under
+    expect((await get(`/${o.id}/receipt`)).json<{ lines: { description_ar: string | null }[] }>().lines.map((l) => l.description_ar)).toEqual(names);
   });
 
   it('401 without a session; a cashier and an admin get in; unknown → 404 Order not found', async () => {

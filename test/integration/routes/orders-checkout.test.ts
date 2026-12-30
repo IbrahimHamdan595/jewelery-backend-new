@@ -89,7 +89,7 @@ describe('POST /api/orders: totals', () => {
     });
     expect(o.items).toEqual([
       {
-        id: expect.any(String), item_kind: 'COIN', product_id: null, coin_type_id: c.id, ounce_type_id: null, quantity: 2, product_code: c.code, product_name: c.nameEn,
+        id: expect.any(String), item_kind: 'COIN', product_id: null, coin_type_id: c.id, ounce_type_id: null, quantity: 2, product_code: c.code, product_name: c.nameEn, product_name_ar: null,
         karat: 'K22', weight_grams: '4.000', gold_rate_at_sale: '100.00', margin_percent: null, making_charge: '0.00', final_price: '1000.00',
         stone_value_at_sale: null, stone_cost_at_sale: null, refunded_qty: 0, refunded_amount: '0.00', refunded_at: null,
       },

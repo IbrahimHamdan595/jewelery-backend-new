@@ -78,7 +78,7 @@ const payAfterCheckout = async (r: ContractRequest, res: Answer, send: (r: Contr
 
 const P4 = 'P4: no whole-order refund route (Python had one)';
 const P5 = 'P5: a credit sale is voided or refunded with its invoice in step (Python left the invoice open)';
-const P6 = 'P6: the receipt says what became of the sale';
+const P6 = 'P6: the receipt says what became of the sale, and gives each item its Arabic name';
 const STRICT = 'strict input (Python took it)';
 const P500 = 'Python answered 500';
 
@@ -86,7 +86,8 @@ const receipt = (r: RecordedResponse): RecordedResponse =>
   withBody(r, (b) => ({
     ...b,
     status: 'COMPLETED',
-    lines: (b.lines as Obj[]).map((l) => ({ ...l, refunded_qty: 0 })),
+    // the ring has no Arabic name in the seed, the coin has one
+    lines: (b.lines as Obj[]).map((l) => ({ ...l, description_ar: l.code === 'REF-COIN-LIRA' ? 'ليرة ذهب' : null, refunded_qty: 0 })),
   }));
 const receiptPartial = (r: RecordedResponse): RecordedResponse =>
   withBody(r, (b) => ({
