@@ -22,6 +22,8 @@ export type NewLot = {
   refType?: string;
   refId?: string;
   notes: string | null;
+  /** The owner's name for the lot, shown wherever a lot is picked (Node only). */
+  label?: string | null;
   acquiredAt?: string;
 };
 
@@ -32,7 +34,7 @@ export async function createLot(tx: Tx, v: NewLot, from: Record<string, Canonica
     .values({
       id: newId(), karat: v.karat, weightGrams: v.grams, weightRemainingGrams: v.grams, source: v.source,
       ...(v.refType ? { sourceRefType: v.refType, sourceRefId: v.refId } : {}),
-      costBasisUsd: v.cost, ...(v.acquiredAt ? { acquiredAt: v.acquiredAt } : {}), notes: v.notes, isDepleted: false,
+      costBasisUsd: v.cost, ...(v.acquiredAt ? { acquiredAt: v.acquiredAt } : {}), notes: v.notes, label: v.label ?? null, isDepleted: false,
     })
     .returning();
   if (!lot) throw new Error('lot not inserted');

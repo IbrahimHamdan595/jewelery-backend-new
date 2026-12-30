@@ -31,6 +31,7 @@ export type BuybackIn = {
   margin_mode: string | null;
   margin_value: string | null;
   notes: string | null;
+  lot_label?: string | null;
   stale_rate_ack?: StaleRateAck | null;
 };
 export type BuyCtx = { actorId: string; rate: CurrentRate; settings: SettingsRow };
@@ -79,7 +80,7 @@ async function buyPureGold(tx: Tx, b: BuybackIn, ctx: BuyCtx): Promise<BuybackRo
   assertFits({ weight, price });
   const id = newId();
   const lot = await createLot(
-    tx, { karat, grams: weight, cost: price, source: 'BUYBACK', refType: 'walkin_buyback', refId: id, notes: `From walk-in buyback ${id}` }, { from_buyback_id: id }, ctx.actorId,
+    tx, { karat, grams: weight, cost: price, source: 'BUYBACK', refType: 'walkin_buyback', refId: id, notes: `From walk-in buyback ${id}`, label: b.lot_label }, { from_buyback_id: id }, ctx.actorId,
   );
   const lotId = lot.id;
   const row = await insertBuyback(tx, b, ctx, { id, kind: 'PURE_GOLD', karat, weightGrams: weight, resultLotId: lotId, buyPriceUsd: price, ...marginCols(margin) });

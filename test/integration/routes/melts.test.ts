@@ -103,6 +103,14 @@ describe('access', () => {
 const MELT_OUT_KEYS = ['id', 'occurred_at', 'source_type', 'source_id', 'lot'];
 
 describe('I3: five K21 4.800 g chains costing 120.00 each (Review Focus 1)', () => {
+  it('lot_label names the lot the melt makes (Node only)', async () => {
+    const p = await chains();
+    const res = await post({ product_id: p.id, quantity: 1, lot_label: 'Old chains' });
+    expect(res.statusCode).toBe(201);
+    expect(res.json().lot.label).toBe('Old chains');
+    expect((await lotRow(res.json().id)).label).toBe('Old chains');
+  });
+
   it("melt 2 → 201 MeltOut keys only; the lot K21 9.600/9.600 g, cost '240.00', source MELT, product/id, note 'Melted from product REF-…'; id and occurred_at are the lot's and the MELT row's", async () => {
     const p = await chains();
     const res = await post({ product_id: p.id, quantity: 2 });
@@ -210,12 +218,23 @@ describe('I3: five K21 4.800 g chains costing 120.00 each (Review Focus 1)', () 
     expect((await post({ product_id: p.id, notes: '' })).json().lot.notes).toBe(`Melted from product ${p.code}`);
   });
 
-  it("a product with no cost → cost '0.00' in the lot and both payloads", async () => {
+  it("a product with no cost is valued as a sale would cost it: rate × grams × purity (100 × 9.600 × 0.875 = '840.00'), not $0", async () => {
+    await h.db.delete(goldRateOverrides);
+    await h.db.insert(goldRateOverrides).values({ id: newId(), rate24K: '100.00', setBy: 'admin', isActive: true });
     const p = await chains({ costBasisUsd: null });
     const lotId = (await post({ product_id: p.id, quantity: 2 })).json().id as string;
-    expect((await lotRow(lotId)).costBasisUsd).toBe('0.00');
-    expect((await ledgerOf(lotId))[0]!.payload).toMatchObject({ cost_basis_usd: '0.00' });
-    expect((await ledgerOf(p.id))[0]!.payload).toMatchObject({ cost_basis_usd: '0.00' });
+    expect((await lotRow(lotId)).costBasisUsd).toBe('840.00');
+    expect((await ledgerOf(lotId))[0]!.payload).toMatchObject({ cost_basis_usd: '840.00' });
+    expect((await ledgerOf(p.id))[0]!.payload).toMatchObject({ cost_basis_usd: '840.00' });
+  });
+
+  it('a market cost with more than 2 places rounds half-even to cents (85.18 × 9.600 × 0.875 = 715.512 → 715.51), not a 500', async () => {
+    await h.db.delete(goldRateOverrides);
+    await h.db.insert(goldRateOverrides).values({ id: newId(), rate24K: '85.18', setBy: 'admin', isActive: true });
+    const p = await chains({ costBasisUsd: null });
+    const res = await post({ product_id: p.id, quantity: 2 });
+    expect(res.statusCode).toBe(201);
+    expect((await lotRow(res.json().id as string)).costBasisUsd).toBe('715.51');
   });
 
   it("zakat's holdingRows: the 3 chains left stay as products and the 9.600 g lot joins the lots; K21 grams are conserved (Python lost the other 4)", async () => {

@@ -46,6 +46,19 @@ export function maskVolatile(v: unknown): unknown {
   return v;
 }
 
+/** Keys Node adds that Python's models lack: a lot's `label`, a ledger entry's `actor_name` and `ref_label`. */
+const nodeOnly = (o: object, k: string) =>
+  ('weight_remaining_grams' in o && k === 'label') || ('event_type' in o && 'payload' in o && (k === 'actor_name' || k === 'ref_label'));
+
+/** Drops the Node-only keys at any depth; every replay applies it, so recordings stay Python's. */
+export function dropNodeOnly(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(dropNodeOnly);
+  if (v !== null && typeof v === 'object') {
+    return Object.fromEntries(Object.entries(v).filter(([k]) => !nodeOnly(v, k)).map(([k, x]) => [k, dropNodeOnly(x)]));
+  }
+  return v;
+}
+
 /** A step where Node answers differently from the recording on purpose: `why` names the finding, `expect` gives Node's answer. */
 export type PlannedDifference = { why: string; expect: (recorded: RecordedResponse) => RecordedResponse };
 export type PlannedDifferences = Record<string, PlannedDifference>;
@@ -53,11 +66,12 @@ export type PlannedDifferences = Record<string, PlannedDifference>;
 const asList = (h: unknown): string[] => (Array.isArray(h) ? h.map(String) : h === undefined ? [] : [String(h)]);
 
 type Mask = (body: unknown) => unknown;
+export type Answer = Awaited<ReturnType<FastifyInstance['inject']>>;
 
 const comparable = (r: { contentType: string; body: unknown; contentDisposition?: string }, status: number, setCookies: RecordedCookie[], mask: Mask) => ({
   status,
   contentType: r.contentType,
-  body: mask(maskVolatile(r.body)),
+  body: mask(dropNodeOnly(maskVolatile(r.body))),
   setCookies,
   ...('contentDisposition' in r ? { contentDisposition: r.contentDisposition } : {}),
 });
@@ -79,7 +93,12 @@ export async function replayRecording(
   app: FastifyInstance,
   rec: Recording,
   planned: PlannedDifferences = {},
-  hooks: { beforeStep?(r: ContractRequest): void | Promise<void>; mask?: Mask } = {},
+  hooks: {
+    beforeStep?(r: ContractRequest): void | Promise<void>;
+    /** May send follow-up requests (same jar and vars) and answer for the step in its place; the step's own cookies still count. */
+    afterStep?(r: ContractRequest, res: Answer, send: (r: ContractRequest) => Promise<Answer>): Promise<Answer | void>;
+    mask?: Mask;
+  } = {},
 ): Promise<{ name: string; ok: boolean; diff?: string }[]> {
   const jar: CookieJar = new Map();
   const vars = new Map<string, string>(); // Node's own ids, captured as the recorder captured Python's
@@ -87,20 +106,26 @@ export async function replayRecording(
   const mask = hooks.mask ?? ((b: unknown) => b); // applied to both sides, after maskVolatile
   for (const { name, request, response } of rec.steps) {
     await hooks.beforeStep?.(request);
-    const res = await injectStep(app, request, jar, vars);
-    const cookies = asList(res.headers['set-cookie']).map(parseSetCookie);
+    const first = await injectStep(app, request, jar, vars);
+    const cookies = asList(first.headers['set-cookie']).map(parseSetCookie);
     updateJar(jar, cookies);
+    const res = (await hooks.afterStep?.(request, first, (r) => injectStep(app, r, jar, vars))) ?? first;
     const read = await readAnswer(String(res.headers['content-type'] ?? ''), res.rawPayload);
     captureVars(read.body, request.capture, vars);
     const expected = wantedFor(planned[name], response, mask);
-    // the header counts only where the recording has it, so earlier recordings compare as before
-    const disposition = 'contentDisposition' in expected ? { contentDisposition: String(res.headers['content-disposition'] ?? '') } : {};
-    const actual = comparable({ ...read, ...disposition }, res.statusCode, cookies.map(maskCookie), mask);
-    const same = isDeepStrictEqual(actual, expected);
-    results.push(same ? { name, ok: true } : { name, ok: false, diff: `expected ${JSON.stringify(expected)}\nactual   ${JSON.stringify(actual)}` });
+    results.push(stepResult(name, expected, comparableAnswer(res, read, expected, cookies, mask)));
   }
   return results;
 }
+
+function comparableAnswer(res: Answer, read: Awaited<ReturnType<typeof readAnswer>>, expected: object, cookies: ReturnType<typeof parseSetCookie>[], mask: Mask) {
+  // the header counts only where the recording has it, so earlier recordings compare as before
+  const disposition = 'contentDisposition' in expected ? { contentDisposition: String(res.headers['content-disposition'] ?? '') } : {};
+  return comparable({ ...read, ...disposition }, res.statusCode, cookies.map(maskCookie), mask);
+}
+
+const stepResult = (name: string, expected: unknown, actual: unknown): { name: string; ok: boolean; diff?: string } =>
+  isDeepStrictEqual(actual, expected) ? { name, ok: true } : { name, ok: false, diff: `expected ${JSON.stringify(expected)}\nactual   ${JSON.stringify(actual)}` };
 
 // 422 redaction: FastAPI echoes a missing field's parent object, and any password; Node echoes neither
 export const nullInputs = (r: RecordedResponse): RecordedResponse => {

@@ -10,7 +10,9 @@ const prod = (o: Partial<PricedProduct>): PricedProduct => ({
   stoneValueUsd: null,
   ...o,
 });
+// K21 (0.875): a 24K rate of 80 is 70 a gram
 const unit = (o: Partial<PricedUnit>): PricedUnit => ({
+  karat: 'K21',
   weightGrams: '10.000',
   markupPerGram: '0',
   marginMode: 'USD',
@@ -77,9 +79,13 @@ describe('karatMarkup', () => {
   });
 });
 
-describe('priceUnit (ports of test_unit_pricing.py)', () => {
+describe('priceUnit (ports of test_unit_pricing.py, at the type\'s karat)', () => {
+  it('the rate follows the karat, as a product\'s does', () => {
+    const at = (karat: PricedUnit['karat']) => priceUnit(unit({ karat, weightGrams: '8.000' }), '100').finalPrice;
+    expect([at('K18'), at('K21'), at('K22'), at('K24')]).toEqual(['600.00', '700.00', '733.60', '799.20']);
+  });
   it('flat margin, positive markup', () => {
-    expect(priceUnit(unit({ markupPerGram: '5', marginValue: '20' }), '70')).toEqual({
+    expect(priceUnit(unit({ markupPerGram: '5', marginValue: '20' }), '80')).toEqual({
       effectiveRate: '75.00',
       metalValue: '750.00',
       marginAmount: '20.00',
@@ -87,29 +93,30 @@ describe('priceUnit (ports of test_unit_pricing.py)', () => {
     });
   });
   it('flat margin, negative markup', () => {
-    expect(priceUnit(unit({ weightGrams: '8.000', markupPerGram: '-3', marginValue: '10' }), '70').finalPrice).toBe('546.00');
+    expect(priceUnit(unit({ weightGrams: '8.000', markupPerGram: '-3', marginValue: '10' }), '80').finalPrice).toBe('546.00');
   });
   it('percent margin', () => {
-    expect(priceUnit(unit({ weightGrams: '5', marginMode: 'PERCENT', marginValue: '12' }), '100').finalPrice).toBe('560.00');
+    expect(priceUnit(unit({ weightGrams: '5', marginMode: 'PERCENT', marginValue: '12' }), '80').finalPrice).toBe('392.00');
   });
   it('rounds to 2 places', () => {
-    expect(priceUnit(unit({ weightGrams: '3.333' }), '71.234').finalPrice).toBe('237.42');
+    expect(priceUnit(unit({ weightGrams: '3.333' }), '81.41').finalPrice).toBe('237.42');
   });
   it('ties round half up at the third decimal', () => {
-    expect(priceUnit(unit({ weightGrams: '0.001', marginMode: 'PERCENT', marginValue: '25' }), '100')).toMatchObject({ metalValue: '0.10', marginAmount: '0.03', finalPrice: '0.13' });
+    // 65 × 0.001 = 0.065: half-even would give 0.06
+    expect(priceUnit(unit({ weightGrams: '0.001', markupPerGram: '-5' }), '80')).toMatchObject({ metalValue: '0.07', finalPrice: '0.07' });
   });
   it('an invalid mode throws', () => {
     expect(() => priceUnit(unit({ marginMode: 'BOGUS' as 'USD' }), '100')).toThrow("margin_mode must be 'USD' or 'PERCENT', got 'BOGUS'");
   });
-  it('the seeded lira and the bar', () => {
-    expect(priceUnit(unit({ weightGrams: '8.000', markupPerGram: '1.5', marginValue: '10' }), '100')).toEqual({
-      effectiveRate: '101.50',
-      metalValue: '812.00',
+  it('the seeded K22 lira and K24 bar (Python: 822.00 and 3172.51, both at 24K)', () => {
+    expect(priceUnit(unit({ karat: 'K22', weightGrams: '8.000', markupPerGram: '1.5', marginValue: '10' }), '100')).toEqual({
+      effectiveRate: '93.20',
+      metalValue: '745.60',
       marginAmount: '10.00',
-      finalPrice: '822.00',
+      finalPrice: '755.60',
     });
     expect(
-      priceUnit(unit({ weightGrams: '31.103', marginMode: 'PERCENT', marginValue: '2' }), '100'),
-    ).toMatchObject({ metalValue: '3110.30', marginAmount: '62.21', finalPrice: '3172.51' });
+      priceUnit(unit({ karat: 'K24', weightGrams: '31.103', marginMode: 'PERCENT', marginValue: '2' }), '100'),
+    ).toMatchObject({ effectiveRate: '99.90', metalValue: '3107.19', marginAmount: '62.14', finalPrice: '3169.33' });
   });
 });

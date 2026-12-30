@@ -1,0 +1,1 @@
+ALTER TYPE "public"."stocktakereftype_enum" ADD VALUE 'PRODUCT';

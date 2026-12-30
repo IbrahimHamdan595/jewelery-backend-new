@@ -18,6 +18,8 @@ describe('csvRow', () => {
     ["'=1", "'=1"],
     ['a=1', 'a=1'],
     ['=A1,B1', `"'=A1,B1"`],
+    ['\t=1', "'\t=1"], // OWASP: a leading TAB or CR also starts a formula in some spreadsheets
+    ['\r=1', `"'\r=1"`],
   ])('formula guard: %s -> %s', (cell, out) => {
     expect(csvRow([cell])).toBe(`${out}\r\n`);
   });

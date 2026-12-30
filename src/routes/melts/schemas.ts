@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { pydanticJson } from '../../core/datetime-out.js';
 import { decimalString, INT4_MAX, intField, maxChars, minChars, orNull, textField } from '../../core/fields.js';
 import type { MeltResult, UndoResult } from '../../core/melts.js';
-import { lotOut } from '../lots/schemas.js';
+import { lotLabelField, lotOut } from '../lots/schemas.js';
 
 /** Python's MeltCreate, in its key order, plus I3's `quantity` (null or absent means 1, ruling 13). Unknown keys are dropped. */
 export const meltBody = z.object({
@@ -12,6 +12,7 @@ export const meltBody = z.object({
   override_weight_grams: orNull(decimalString({ precision: 10, scale: 3, gt: 0 })),
   override_karat: orNull(textField),
   notes: orNull(textField),
+  lot_label: lotLabelField, // Node only: names the lot the melt makes
 });
 
 /** Python's MeltOut; `occurred_at` is the stored MELT row's instant (Python printed its own clock after commit). */

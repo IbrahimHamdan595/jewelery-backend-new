@@ -131,7 +131,7 @@ describe('credit limit', () => {
 });
 
 describe('GET /customers', () => {
-  it('keys in order, ordered by name then id, credit_limit null or "150.00", open_balance "0.00" for none', async () => {
+  it('keys in order; who owes first, then by name then id; credit_limit null or "150.00", open_balance "0.00" for none', async () => {
     const t = await harness();
     try {
       const a = await addCustomer(t.db, { id: 'b', name: 'Same', creditLimit: '150.00' });
@@ -141,9 +141,9 @@ describe('GET /customers', () => {
       const cookie = await roleCookie(t.app, t.db, 'ACCOUNTANT');
       const res = await t.app.inject({ method: 'GET', url: `${BASE}/customers`, headers: { cookie } });
       const items = (res.json() as { items: Array<Record<string, unknown>> }).items;
-      expect(items.map((i) => i.id)).toEqual(['c', 'a', 'b']);
+      expect(items.map((i) => i.id)).toEqual(['b', 'c', 'a']); // b owes, so it is never cut off by the 200 cap
       expect(Object.keys(items[0]!)).toEqual(['id', 'name', 'phone', 'email', 'currency', 'credit_limit', 'is_active', 'open_balance']);
-      expect(items.map((i) => [i.credit_limit, i.open_balance])).toEqual([[null, '0.00'], [null, '0.00'], ['150.00', '100.00']]);
+      expect(items.map((i) => [i.credit_limit, i.open_balance])).toEqual([['150.00', '100.00'], [null, '0.00'], [null, '0.00']]);
     } finally {
       await t.close();
     }
@@ -154,6 +154,20 @@ describe('GET /customers', () => {
     const { texts } = await countQueries(() => listCustomers(h.db));
     // BEGIN, SET TRANSACTION and COMMIT are not queries of ours
     expect(texts.filter((x) => /^\s*(select|with)/.test(x))).toHaveLength(2);
+  });
+});
+
+describe('GET /customers search and cap (audit #12: every POS phone becomes a customer)', () => {
+  it('?search= finds by name or by phone digits; ?limit caps the rows (default 200, at most 500)', async () => {
+    const tag = `Zed${Date.now()}`;
+    await addCustomer(h.db, { name: `${tag} Haddad`, phone: '+961 71 555 001', phoneKey: '96171555001' });
+    await addCustomer(h.db, { name: `${tag} Khoury`, phone: '+961 03 222 002', phoneKey: '96103222002' });
+    const names = async (q: string) => ((await call('GET', `/customers?${q}`)).json() as { items: { name: string }[] }).items.map((i) => i.name);
+    expect(await names(`search=${tag}`)).toEqual([`${tag} Haddad`, `${tag} Khoury`]);
+    expect(await names(`search=${tag.toLowerCase()} kho`)).toEqual([`${tag} Khoury`]);
+    expect(await names('search=96171555')).toContain(`${tag} Haddad`);
+    expect(await names(`search=${tag}&limit=1`)).toHaveLength(1);
+    expect((await call('GET', '/customers?limit=501')).statusCode).toBe(422);
   });
 });
 

@@ -63,15 +63,16 @@ function parseSameSite(raw: string | undefined): Config['cookieSameSite'] {
   return hit;
 }
 
-const TRUE = new Set(['1', 'true', 't', 'yes', 'y', 'on']);
-const FALSE = new Set(['0', 'false', 'f', 'no', 'n', 'off']);
+/** Pydantic's lax boolean words, shared with query strings. */
+export const TRUE_WORDS = new Set(['1', 'true', 't', 'yes', 'y', 'on']);
+export const FALSE_WORDS = new Set(['0', 'false', 'f', 'no', 'n', 'off']);
 
 // pydantic-style booleans; unset or empty gives the fallback
 function parseBool(name: string, raw: string | undefined, fallback: boolean): boolean {
   const v = (raw ?? '').trim().toLowerCase();
   if (v === '') return fallback;
-  if (TRUE.has(v)) return true;
-  if (FALSE.has(v)) return false;
+  if (TRUE_WORDS.has(v)) return true;
+  if (FALSE_WORDS.has(v)) return false;
   throw new Error(`${name} must be a boolean (true/false, 1/0, yes/no, on/off)`);
 }
 
@@ -121,8 +122,8 @@ function parseJwt(env: NodeJS.ProcessEnv, isProduction: boolean): JwtConfig {
 function parseTrustProxy(raw: string | undefined): boolean | number | string {
   const v = (raw ?? '').trim();
   if (/^\d+$/.test(v)) return Number(v) || false;
-  if (TRUE.has(v.toLowerCase())) return true;
-  return v === '' || FALSE.has(v.toLowerCase()) ? false : v;
+  if (TRUE_WORDS.has(v.toLowerCase())) return true;
+  return v === '' || FALSE_WORDS.has(v.toLowerCase()) ? false : v;
 }
 
 // empty means unset, as everywhere else

@@ -1,0 +1,1 @@
+ALTER TABLE "gold_lots" ADD COLUMN "label" varchar;

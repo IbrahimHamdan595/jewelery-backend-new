@@ -212,6 +212,14 @@ describe('create: access', () => {
 describe('create: pure gold', () => {
   beforeEach(() => override('100.00'));
 
+  it("lot_label names the lot the buyback makes (Node only); none → null", async () => {
+    const named = await post(pure({ lot_label: 'Scrap from Ahmad' }));
+    expect(named.statusCode).toBe(201);
+    const lot = async (id: string) => (await h.db.select().from(goldLots).where(eq(goldLots.id, id)))[0]!;
+    expect((await lot(named.json().result_lot_id)).label).toBe('Scrap from Ahmad');
+    expect((await lot((await post(pure())).json().result_lot_id)).label).toBeNull();
+  });
+
   it("K21 10.000 g by formula → 201 BuybackReceiptOut keys only; buy_price_usd '855.00', gold_rate_at_buy '100.00', margin 'USD_PER_GRAM'/'2.0000', FORMULA, the cashier", async () => {
     // keys the client must not set are dropped
     const res = await post(pure({ notes: 'ring', id: 'mine', cashier_id: 'mallory', result_lot_id: 'x', price_mode: 'MANUAL' }));

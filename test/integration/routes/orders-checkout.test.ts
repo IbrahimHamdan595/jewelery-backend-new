@@ -41,15 +41,16 @@ beforeEach(async () => {
 const post = (body: unknown, cookie: string | null = cashier) =>
   h.app.inject({ method: 'POST', url: '/api/orders', headers: cookie ? { cookie } : {}, payload: body as object });
 const detail = (res: { json(): unknown }) => (res.json() as { detail: unknown }).detail;
-const cart = (lines: unknown[], over: Record<string, unknown> = {}) => ({ items: lines, payment_method: 'CASH', ...over });
+const cart = (lines: unknown[], over: Record<string, unknown> = {}) => ({ items: lines, ...over });
+const payReq = (id: string, body: unknown) => h.app.inject({ method: 'POST', url: `/api/orders/${id}/pay`, headers: { cookie: cashier }, payload: body as object });
 const prodLine = (id: string, quantity = 1) => ({ item_kind: 'PRODUCT', product_id: id, quantity });
 const unitLine = (kind: 'COIN' | 'OUNCE', id: string, quantity = 1) => ({ item_kind: kind, [kind === 'COIN' ? 'coin_type_id' : 'ounce_type_id']: id, quantity });
 
-// at rate 100.00: the coin is 4.000 g × 100 + 100 = 500.00; the product K18 10.000 g is 100 × 0.750 × 10 = 750.00
+// at rate 100.00: the K22 coin is 4.000 g × (91.70 + 8.30 markup) + 100 = 500.00; the product K18 10.000 g is 100 × 0.750 × 10 = 750.00
 const coin = (over: Partial<typeof coinTypes.$inferInsert> = {}) =>
-  addUnitType(h.db, 'COIN', { weightGrams: '4.000', markupPerGram: '0.0000', marginMode: 'USD', marginValue: '100.00', onHandQty: 10, ...over });
+  addUnitType(h.db, 'COIN', { weightGrams: '4.000', markupPerGram: '8.3000', marginMode: 'USD', marginValue: '100.00', onHandQty: 10, ...over });
 const bar = (over: Partial<typeof coinTypes.$inferInsert> = {}) =>
-  addUnitType(h.db, 'OUNCE', { weightGrams: '4.000', markupPerGram: '0.0000', marginMode: 'PERCENT', marginValue: '25.00', onHandQty: 10, ...over });
+  addUnitType(h.db, 'OUNCE', { weightGrams: '4.000', markupPerGram: '8.3000', marginMode: 'PERCENT', marginValue: '25.00', onHandQty: 10, ...over });
 const piece = (over: Partial<typeof products.$inferInsert> = {}) => addProduct(h.db, { weightGrams: '10.000', onHandQty: 5, ...over });
 
 const qty = async (table: 'products' | 'coins' | 'ounces', id: string) => {
@@ -78,10 +79,11 @@ describe('POST /api/orders: totals', () => {
     const o = res.json() as Record<string, unknown> & { items: Record<string, unknown>[] };
     expect(Object.keys(o)).toEqual([
       'id', 'order_number', 'status', 'payment_method', 'customer_name', 'cashier_id', 'cashier', 'subtotal', 'vat_percent', 'vat_amount',
-      'discount_percent', 'discount_amount', 'total_usd', 'total_lbp', 'lbp_exchange_rate', 'voided_at', 'voided_by', 'void_reason', 'created_at', 'items',
+      'discount_percent', 'discount_amount', 'total_usd', 'total_lbp', 'lbp_exchange_rate', 'voided_at', 'voided_by', 'void_reason',
+      'paid_at', 'paid_by', 'paid_by_user', 'customer_id', 'customer', 'created_at', 'items',
     ]);
     expect(o).toMatchObject({
-      status: 'COMPLETED', payment_method: 'CASH', customer_name: 'Sam', cashier_id: cashierId, cashier: { id: cashierId, name: 'Nora Till', email: 'till-checkout@example.test' },
+      status: 'PENDING', payment_method: null, paid_at: null, paid_by: null, paid_by_user: null, customer_id: null, customer: null, customer_name: 'Sam', cashier_id: cashierId, cashier: { id: cashierId, name: 'Nora Till', email: 'till-checkout@example.test' },
       subtotal: '1000.00', vat_percent: '11.00', vat_amount: '110.00', discount_percent: '10.00', discount_amount: '100.00', total_usd: '1010.00',
       total_lbp: '90395000.00', lbp_exchange_rate: '89500.00', voided_at: null, voided_by: null, void_reason: null,
     });
@@ -115,12 +117,12 @@ describe('POST /api/orders: totals', () => {
     expect(o).toMatchObject({ subtotal: '1.50', vat_amount: '0.16', total_usd: '1.66', total_lbp: '148570.00' });
   });
 
-  it('a diamond product includes its stone value, and the line keeps the stone value and cost', async () => {
+  it('a diamond product includes its stone value, and the line keeps the stone value and cost (the cashier is not shown the cost)', async () => {
     const p = await piece({ stoneValueUsd: '200.00', stoneCostUsd: '120.00', costBasisUsd: '400.00' });
     const o = (await post(cart([prodLine(p.id)]))).json();
-    expect(o.items[0]).toMatchObject({ final_price: '950.00', stone_value_at_sale: '200.00', stone_cost_at_sale: '120.00', margin_percent: '0.00', making_charge: '0.00' });
+    expect(o.items[0]).toMatchObject({ final_price: '950.00', stone_value_at_sale: '200.00', stone_cost_at_sale: null, margin_percent: '0.00', making_charge: '0.00' });
     const [line] = await h.db.select().from(orderItems).where(eq(orderItems.orderId, o.id));
-    expect(line!.costBasisUsd).toBe('400.00'); // the product's cost, not the formula
+    expect([line!.costBasisUsd, line!.stoneCostAtSale]).toEqual(['400.00', '120.00']); // the product's cost, not the formula
   });
 
   it("the till's own body: discount 10, 12.5 and 0 as numbers, customer_name and stale_rate_ack null", async () => {
@@ -129,17 +131,21 @@ describe('POST /api/orders: totals', () => {
     for (const [d, pct, amount] of [[10, '10.00', '50.00'], [12.5, '12.50', '62.50'], [0, '0.00', '0.00']] as const) {
       const res = await post({
         items: [{ item_kind: 'COIN', product_id: null, coin_type_id: c.id, ounce_type_id: null, quantity: 1 }],
-        payment_method: 'CARD', customer_name: null, customer_id: null, discount_percent: d, stale_rate_ack: null,
+        customer_name: null, customer_id: null, discount_percent: d, stale_rate_ack: null,
       });
       expect(res.statusCode).toBe(201);
-      expect(res.json()).toMatchObject({ payment_method: 'CARD', customer_name: null, discount_percent: pct, discount_amount: amount });
+      expect(res.json()).toMatchObject({ status: 'PENDING', payment_method: null, customer_name: null, discount_percent: pct, discount_amount: amount });
     }
   });
 
-  it.each(['CASH', 'CARD', 'MIXED'] as const)('%s is accepted and echoed', async (pm) => {
+  it.each(['CASH', 'CARD', 'MIXED'] as const)('%s is accepted at payment and echoed; the order is COMPLETED, paid by the cashier', async (pm) => {
     const c = await coin();
-    const res = await post(cart([unitLine('COIN', c.id)], { payment_method: pm }));
-    expect([res.statusCode, res.json().payment_method]).toEqual([201, pm]);
+    const created = await post(cart([unitLine('COIN', c.id)], { payment_method: pm })); // ignored here: the cashier picks it
+    expect([created.statusCode, created.json().payment_method]).toEqual([201, null]);
+    const res = await payReq(created.json().id, { payment_method: pm });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ status: 'COMPLETED', payment_method: pm, paid_by: cashierId, paid_by_user: { id: cashierId, name: 'Nora Till' } });
+    expect(res.json().paid_at).toEqual(expect.any(String));
   });
 
   it('a cashier and an admin get in; no session → 401; a trailing slash → 404', async () => {
@@ -346,8 +352,8 @@ describe('POST /api/orders: discount places, cart size, mass assignment', () => 
     }));
     expect(res.statusCode).toBe(201);
     const o = res.json();
-    expect([o.status, o.total_usd, o.cashier_id, o.order_number.startsWith('ORD-FAKE'), o.items[0].final_price]).toEqual(['COMPLETED', '555.00', cashierId, false, '500.00']);
-    expect((await h.db.select().from(orders).where(eq(orders.id, o.id)))[0]).toMatchObject({ status: 'COMPLETED', totalUsd: '555.00', cashierId });
+    expect([o.status, o.total_usd, o.cashier_id, o.order_number.startsWith('ORD-FAKE'), o.items[0].final_price]).toEqual(['PENDING', '555.00', cashierId, false, '500.00']);
+    expect((await h.db.select().from(orders).where(eq(orders.id, o.id)))[0]).toMatchObject({ status: 'PENDING', totalUsd: '555.00', cashierId });
   });
 });
 
@@ -373,11 +379,14 @@ describe('POST /api/orders: strict input', () => {
     expect([res.statusCode, res.json().items[0].quantity]).toEqual([201, 1]);
   });
 
-  it('payment_method CHEQUE → 422 enum (before any stock check); a missing items → 422', async () => {
-    const res = await post(cart([unitLine('COIN', 'nope')], { payment_method: 'CHEQUE' }));
+  it('payment_method CHEQUE at payment → 422 enum, the order still PENDING; a missing items → 422', async () => {
+    const c = await coin();
+    const { id } = (await post(cart([unitLine('COIN', c.id)]))).json();
+    const res = await payReq(id, { payment_method: 'CHEQUE' });
     expect(res.statusCode).toBe(422);
     expect(issues(res)[0]).toMatchObject({ type: 'enum', loc: ['body', 'payment_method'], msg: "Input should be 'CASH', 'CARD', 'MIXED' or 'CREDIT'" });
-    expect((await post({ payment_method: 'CASH' })).statusCode).toBe(422);
+    expect((await h.db.select().from(orders).where(eq(orders.id, id)))[0]).toMatchObject({ status: 'PENDING', paymentMethod: null });
+    expect((await post({})).statusCode).toBe(422);
   });
 
   it('a NUL in customer_name → 422; discount null → decimal_type, "abc" → decimal_parsing', async () => {
@@ -403,7 +412,7 @@ describe('POST /api/orders: the rate', () => {
     const c = await coin({ markupPerGram: '0.0000', marginValue: '0.00' });
     const res = await post(cart([unitLine('COIN', c.id)]));
     expect(res.statusCode).toBe(201);
-    expect(res.json().items[0]).toMatchObject({ gold_rate_at_sale: '105.00', final_price: '420.00' });
+    expect(res.json().items[0]).toMatchObject({ gold_rate_at_sale: '105.00', final_price: '385.14' }); // 4 g × 105 × 0.917 (K22)
   });
 
   describe('a stale live rate (market closed)', () => {

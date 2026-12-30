@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { pydanticJsonOrNull } from '../../core/datetime-out.js';
-import { clear, decimalString, instantField, INT4_MAX, intField, keep, minChars, orNull, shortTextField, textField } from '../../core/fields.js';
+import { atMost, clear, decimalString, instantField, INT4_MAX, intField, keep, minChars, orNull, shortTextField, textField } from '../../core/fields.js';
 import type { BalanceRow, SupplierRow } from '../../core/supplier-balances.js';
 import type { PurchaseRow } from '../../core/supplier-purchases.js';
 import type { supplierPayments, supplierPurchaseItems } from '../../db/schema.js';
+import { lotLabelField } from '../lots/schemas.js';
 import { PRODUCT_DECIMALS, blankToNull, photosField } from '../products/schemas.js';
 import { queryBool, queryInt } from '../query.js';
 
@@ -84,7 +85,7 @@ export const purchaseBody = z.object({
   total_cash_due: cash.default('0.00'),
   total_grams_due_by_karat: z.record(textField, decimalString({ precision: 12, scale: 3, ge: 0, minusZero: 'refuse' })).default({}),
   cash_paid_at_creation: cash.default('0.00'),
-  gold_payments_at_creation: z.array(goldPayment).default([]),
+  gold_payments_at_creation: z.array(goldPayment).superRefine(atMost(500)).default([]),
   items: z
     .array(
       z.object({
@@ -97,8 +98,10 @@ export const purchaseBody = z.object({
         quantity: orNull(intField({ gt: 0, le: INT4_MAX })),
         weight_grams: orNull(grams),
         karat: orNull(textField),
+        lot_label: lotLabelField, // Node only: names a PURE_GOLD line's lot
       }),
     )
+    .superRefine(atMost(500)) // one insert per purchase: keep it under Postgres's 65,535 parameters, as orders do
     .default([]),
   notes: orNull(textField),
 });

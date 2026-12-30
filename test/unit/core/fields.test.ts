@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HttpError } from '../../../src/core/http-errors.js';
 import type { z } from 'zod';
-import { dateField, decimalString, decimalText, emailField, httpUrlField, instantField, INT4_MAX, intField, maxChars, minChars, parseChoice, parseInstant, passwordField, textField } from '../../../src/core/fields.js';
+import { dateField, decimalString, decimalTextWith, emailField, httpUrlField, instantField, INT4_MAX, intField, maxChars, minChars, parseChoice, parseInstant, passwordField, textField } from '../../../src/core/fields.js';
 
 const vat = { precision: 5, scale: 2, ge: 0, le: 100 };
 const money = { precision: 10, scale: 2 };
@@ -323,6 +323,8 @@ describe('parseChoice', () => {
     }
   });
 });
+
+const decimalText = decimalTextWith();
 
 describe('decimalText', () => {
   it.each([

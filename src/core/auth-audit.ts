@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { Db, Tx } from '../db/client.js';
+import { readSnapshot, type Db, type Tx } from '../db/client.js';
 import { authAuditChainHead, authAuditLog } from '../db/schema.js';
 import type { CanonicalValue } from './canonical.js';
 import { appendChainRow, type ChainStamp } from './chain-append.js';
@@ -84,13 +84,10 @@ const toChainRow = (r: typeof authAuditLog.$inferSelect): ChainRow => ({
 /** The whole chain checked by its links from one snapshot (D2); all rows in one query (G6). */
 export async function verifyAuthAuditChain(db: Db): Promise<ChainReport> {
   // shortcut: loads every row into memory; fine to ~1M rows, stream by prev_hash index beyond that
-  const { rows, heads } = await db.transaction(
-    async (tx) => ({
-      rows: await tx.select().from(authAuditLog).orderBy(authAuditLog.id),
-      heads: await tx.select().from(authAuditChainHead).where(eq(authAuditChainHead.id, 1)),
-    }),
-    { isolationLevel: 'repeatable read', accessMode: 'read only' },
-  );
+  const { rows, heads } = await readSnapshot(db, async (tx) => ({
+    rows: await tx.select().from(authAuditLog).orderBy(authAuditLog.id),
+    heads: await tx.select().from(authAuditChainHead).where(eq(authAuditChainHead.id, 1)),
+  }));
   const head = heads[0];
   if (!head) throw new Error('auth_audit_chain_head row missing; run the seed');
   return chainReport(rows.map(toChainRow), { latestEntryHash: head.latestEntryHash, rowCount: head.rowCount });

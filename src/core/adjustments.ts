@@ -14,7 +14,7 @@ import { Dec, fixedHalfEven, toScale } from './money.js';
 type AdjustmentRow = typeof manualAdjustments.$inferSelect;
 export type AdjustmentReason = (typeof adjustmentreasonEnum.enumValues)[number];
 /** `delta` is a non-zero string at scale 3. */
-type AdjustmentIn = { targetId: string; delta: string; reason: AdjustmentReason; notes: string; actorId: string };
+export type AdjustmentIn = { targetId: string; delta: string; reason: AdjustmentReason; notes: string; actorId: string };
 
 /** The delta as an integer, or 422. */
 export function wholeDelta(delta: string, label: string): number {
@@ -134,7 +134,7 @@ export const productStatusAfter = (qtyAfter: number): 'SOLD' | 'AVAILABLE' => (q
  * Changes a product's count and status under its row lock. SOLD, INACTIVE and RESERVED follow the new count
  * (as product creation does); MELTED is refused. `is_active` is untouched.
  */
-export async function adjustProductStock(tx: Tx, a: AdjustmentIn): Promise<AdjustmentRow> {
+export async function adjustProductStock(tx: Tx, a: AdjustmentIn, extra: Record<string, CanonicalValue> = {}): Promise<AdjustmentRow> {
   const delta = wholeDelta(a.delta, 'PRODUCT');
   // NO KEY UPDATE: order items, purchase items and buybacks reference the product by FK; their KEY SHARE must not wait on us
   const [p] = await tx.select().from(products).where(eq(products.id, a.targetId)).for('no key update');
@@ -151,7 +151,7 @@ export async function adjustProductStock(tx: Tx, a: AdjustmentIn): Promise<Adjus
     refId: p.id,
     payload: {
       adjustment_id: adj.id, product_code: p.code, delta_qty: delta, reason: a.reason, notes: a.notes,
-      qty_before: p.onHandQty, qty_after: after, status_before: p.status, status_after: status,
+      qty_before: p.onHandQty, qty_after: after, status_before: p.status, status_after: status, ...extra,
     },
   });
   return adj;

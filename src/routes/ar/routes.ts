@@ -7,14 +7,14 @@ import { customerName } from '../../core/pdf-data.js';
 import { statementHtml } from '../../core/pdf-documents.js';
 import { sendPdf } from '../download.js';
 import { signedIn, type AuthHooks } from '../../plugins/auth.js';
-import { agingQuery, customerCreateBody, customerOut, invoiceBody, invoiceListItem, invoiceListQuery, receiptBody, statementParams, statementQuery } from './schemas.js';
+import { agingQuery, customerCreateBody, customerListQuery, customerOut, invoiceBody, invoiceListItem, invoiceListQuery, receiptBody, statementParams, statementQuery } from './schemas.js';
 
 /** /api/accounting/ar: customers, invoices, receipts, aging, statements and verify. */
 export const arRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = async (app, { db, auth }) => {
   const accounting = { preValidation: auth.requireAccounting };
 
-  app.get('/customers', accounting, async () => ({
-    items: (await listCustomers(db)).map(({ openBalance, ...c }) => ({ ...customerOut(c), open_balance: openBalance })),
+  app.get('/customers', { ...accounting, schema: { querystring: customerListQuery } }, async (req) => ({
+    items: (await listCustomers(db, req.query)).map(({ openBalance, ...c }) => ({ ...customerOut(c), open_balance: openBalance })),
   }));
 
   app.post('/customers', { ...accounting, schema: { body: customerCreateBody } }, async (req) => {
@@ -24,7 +24,7 @@ export const arRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = asyn
   });
 
   app.get('/invoices', { ...accounting, schema: { querystring: invoiceListQuery } }, async (req) => ({
-    items: (await listInvoices(db, req.query.customer_id || null)).map(invoiceListItem),
+    items: (await listInvoices(db, req.query.customer_id || null, req.query.limit)).map(invoiceListItem),
   }));
 
   app.post('/invoices', { ...accounting, schema: { body: invoiceBody } }, async (req) => {

@@ -17,7 +17,7 @@ type ProductPrice = {
 export type UnitPrice = { effectiveRate: string; metalValue: string; marginAmount: string; finalPrice: string };
 export type KaratMarkups = Pick<SettingsRow, 'markupK18' | 'markupK21' | 'markupK24'>;
 export type PricedProduct = Pick<ProductRow, 'karat' | 'weightGrams' | 'marginPercent' | 'makingCharge' | 'stoneValueUsd'>;
-export type PricedUnit = Pick<CoinRow, 'weightGrams' | 'markupPerGram' | 'marginMode' | 'marginValue'>;
+export type PricedUnit = Pick<CoinRow, 'karat' | 'weightGrams' | 'markupPerGram' | 'marginMode' | 'marginValue'>;
 
 /** The owner's per-gram addition for a karat; K22 has none. */
 export function karatMarkup(m: KaratMarkups, karat: Karat): string {
@@ -52,9 +52,10 @@ function productPrice(i: {
   };
 }
 
-// Python's calculate_unit_price.
+// Python's calculate_unit_price, except the rate follows the type's karat as a product's does (Python priced every unit at 24K).
 function unitPrice(i: {
   rate24k: string;
+  karat: Karat;
   weightGrams: string;
   markupPerGram: string;
   marginMode: 'USD' | 'PERCENT';
@@ -63,7 +64,7 @@ function unitPrice(i: {
   if (i.marginMode !== 'USD' && i.marginMode !== 'PERCENT') {
     throw new Error(`margin_mode must be 'USD' or 'PERCENT', got '${String(i.marginMode)}'`);
   }
-  const effectiveRate = new Dec(i.rate24k).plus(i.markupPerGram);
+  const effectiveRate = new Dec(i.rate24k).times(KARAT_PURITY[i.karat]).plus(i.markupPerGram);
   const metalValue = effectiveRate.times(i.weightGrams);
   const marginAmount =
     i.marginMode === 'PERCENT' ? metalValue.times(new Dec(i.marginValue).div(100)) : new Dec(i.marginValue);

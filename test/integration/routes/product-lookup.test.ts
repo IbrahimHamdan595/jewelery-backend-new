@@ -25,7 +25,7 @@ afterAll(() => h.close());
 const lookup = (code: string, cookie: string | null = cashier) =>
   h.app.inject({ method: 'GET', url: `/api/products/lookup/${encodeURIComponent(code)}`, headers: cookie ? { cookie } : {} });
 const setOverride = (rate: string) =>
-  h.app.inject({ method: 'POST', url: '/api/gold-price/override', headers: { cookie: admin }, payload: { rate_24k: rate, reason: 'lookup test' } });
+  h.app.inject({ method: 'POST', url: '/api/gold-price/override', headers: { cookie: admin }, payload: { rate_24k: rate, reason: 'lookup test', confirm: true } }); // a doubled rate is a deliberate test move
 const clearOverride = () => h.app.inject({ method: 'DELETE', url: '/api/gold-price/override', headers: { cookie: admin } });
 const setMarkups = (k18: string, k21: string, k24: string) =>
   h.db.update(settings).set({ markupK18: k18, markupK21: k21, markupK24: k24 }).where(eq(settings.id, 'singleton'));

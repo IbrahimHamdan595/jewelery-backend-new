@@ -157,10 +157,20 @@ describe('create', () => {
     expect((await create({ email: 'edge72@example.test', name: 'S', password: 'a'.repeat(72) })).statusCode).toBe(201);
   });
 
-  it("role: 'ADMIN', token_version and is_active: false in the body are ignored", async () => {
-    const res = await create({ email: 'ign@example.test', name: 'S', password: 'Longenough1', role: 'ADMIN', token_version: 9, is_active: false });
+  it('token_version and is_active: false in the body are ignored; no role makes a CASHIER', async () => {
+    const res = await create({ email: 'ign@example.test', name: 'S', password: 'Longenough1', token_version: 9, is_active: false });
     expect(res.statusCode).toBe(201);
     expect(await row(res.json().id)).toMatchObject({ role: 'CASHIER', isActive: true, tokenVersion: 0 });
+  });
+
+  it("role SALES makes a showroom account (STAFF_CREATED says so); role 'ADMIN', 'ACCOUNTANT' or 'MANAGER' → 422 enum, nothing written", async () => {
+    const res = await create({ email: 'sales-new@example.test', name: 'Showroom', password: 'Longenough1', role: 'SALES' });
+    expect([res.statusCode, res.json().role]).toEqual([201, 'SALES']);
+    expect((await rowsOf(INVENTORY_EVENT.STAFF_CREATED)).at(-1)).toMatchObject({ refId: res.json().id, payload: { role: 'SALES' } });
+    for (const role of ['ADMIN', 'ACCOUNTANT', 'MANAGER']) {
+      const r = await create({ email: `no-${role.toLowerCase()}@example.test`, name: 'X', password: 'Longenough1', role });
+      expect([r.statusCode, r.json().detail[0].type, r.json().detail[0].loc]).toEqual([422, 'enum', ['body', 'role']]);
+    }
   });
 });
 
@@ -303,10 +313,23 @@ describe('update', () => {
     expect((await row(adminId)).name).not.toBe('X');
   });
 
-  it('email, role, token_version and password_hash in the body change nothing', async () => {
+  it("role CASHIER → SALES → STAFF_UPDATED {diff: {role}}, every session ends; role 'ADMIN' → 422, nothing changed", async () => {
+    const u = await fresh('upd-role@example.test');
+    const cookie = sessionOf(await login(h.app, u.email, PW));
+    const res = await call('PATCH', `/api/staff/${u.id}`, { role: 'SALES' });
+    expect([res.statusCode, res.json().role]).toEqual([200, 'SALES']);
+    expect(await diffOf()).toEqual({ role: { from: 'CASHIER', to: 'SALES' } });
+    expect((await me(cookie)).statusCode).toBe(401);
+    expect((await row(u.id)).tokenVersion).toBe(1);
+    const admin = await call('PATCH', `/api/staff/${u.id}`, { role: 'ADMIN' });
+    expect(admin.statusCode).toBe(422);
+    expect(await row(u.id)).toMatchObject({ role: 'SALES', tokenVersion: 1 });
+  });
+
+  it('email, token_version and password_hash in the body change nothing', async () => {
     const u = await fresh('upd-extra@example.test');
     const before = await count(INVENTORY_EVENT.STAFF_UPDATED);
-    const res = await call('PATCH', `/api/staff/${u.id}`, { email: 'other@example.test', role: 'ADMIN', token_version: 5, password_hash: 'x' });
+    const res = await call('PATCH', `/api/staff/${u.id}`, { email: 'other@example.test', token_version: 5, password_hash: 'x' });
     expect(res.statusCode).toBe(200);
     expect(await row(u.id)).toMatchObject({ email: u.email, role: 'CASHIER', tokenVersion: 0, passwordHash: u.passwordHash });
     expect(await count(INVENTORY_EVENT.STAFF_UPDATED)).toBe(before);

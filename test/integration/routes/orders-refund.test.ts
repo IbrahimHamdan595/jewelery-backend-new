@@ -11,6 +11,7 @@ import { addProduct, addUnitType } from '../../helpers/catalog.js';
 import { addCustomer } from '../../helpers/ar.js';
 import { accountingHarness, countQueries } from '../../helpers/gl.js';
 import { addOrder, addOrderLine } from '../../helpers/stock.js';
+import { sellAndPay } from '../../helpers/orders.js';
 
 let h: Harness;
 let admin: string;
@@ -34,12 +35,9 @@ const refund = (orderId: string, itemId: string, body: unknown = {}, cookie: str
   h.app.inject({ method: 'POST', url: `/api/orders/${orderId}/items/${itemId}/refund`, headers: cookie ? { cookie } : {}, payload: body as Record<string, unknown> });
 const voidReq = (id: string) => h.app.inject({ method: 'POST', url: `/api/orders/${id}/void`, headers: { cookie: admin }, payload: { reason: 'x' } });
 const sellCoin = (coinId: string, quantity = 2, over: Record<string, unknown> = {}) =>
-  h.app.inject({
-    method: 'POST', url: '/api/orders', headers: { cookie: admin },
-    payload: { items: [{ item_kind: 'COIN', coin_type_id: coinId, quantity }], payment_method: 'CASH', ...over },
-  });
-// at rate 100.00 this coin is 4.000 g × 100 + 100 = 500.00
-const coin = (onHandQty: number) => addUnitType(h.db, 'COIN', { weightGrams: '4.000', markupPerGram: '0.0000', marginMode: 'USD', marginValue: '100.00', onHandQty });
+  sellAndPay(h.app, admin, { items: [{ item_kind: 'COIN', coin_type_id: coinId, quantity }], payment_method: 'CASH', ...over });
+// at rate 100.00 this K22 coin is 4.000 g × (91.70 + 8.30 markup) + 100 = 500.00
+const coin = (onHandQty: number) => addUnitType(h.db, 'COIN', { weightGrams: '4.000', markupPerGram: '8.3000', marginMode: 'USD', marginValue: '100.00', onHandQty });
 const productRow = async (id: string) => (await h.db.select().from(products).where(eq(products.id, id)))[0]!;
 const coinRow = async (id: string) => (await h.db.select().from(coinTypes).where(eq(coinTypes.id, id)))[0]!;
 const orderRow = async (id: string) => (await h.db.select().from(orders).where(eq(orders.id, id)))[0]!;

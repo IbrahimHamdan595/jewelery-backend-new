@@ -10,6 +10,7 @@ import { addCustomer } from '../../helpers/ar.js';
 import { addProduct, addUnitType } from '../../helpers/catalog.js';
 import { accountingHarness, countQueries } from '../../helpers/gl.js';
 import { addOrder, addOrderLine } from '../../helpers/stock.js';
+import { sellAndPay } from '../../helpers/orders.js';
 
 let h: Harness;
 let admin: string;
@@ -29,7 +30,7 @@ beforeEach(async () => {
   await h.db.update(settings).set({ vatPercent: '0', lbpExchangeRate: '89500', maxDiscountPercent: '10', accountingAutoPostEnabled: false }).where(eq(settings.id, 'singleton'));
 });
 
-const sell = (items: unknown[]) => h.app.inject({ method: 'POST', url: '/api/orders', headers: { cookie: admin }, payload: { items, payment_method: 'CASH' } });
+const sell = (items: unknown[]) => sellAndPay(h.app, admin, { items, payment_method: 'CASH' });
 const voidReq = (id: string, body: unknown = { reason: 'wrong size' }, cookie: string | null = admin) =>
   h.app.inject({ method: 'POST', url: `/api/orders/${id}/void`, headers: cookie ? { cookie } : {}, payload: body as Record<string, unknown> });
 const prodLine = (id: string, quantity = 1) => ({ item_kind: 'PRODUCT', product_id: id, quantity });

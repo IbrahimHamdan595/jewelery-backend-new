@@ -3,12 +3,13 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { Config } from '../../config.js';
 import { parseCalendarFilter } from '../../core/daterange.js';
-import { FeedsDownError, type GoldFeed } from '../../core/gold-feed.js';
+import { FeedsDownError, MAX_PLAUSIBLE_DRIFT, type GoldFeed } from '../../core/gold-feed.js';
 import {
-  currentRate, goldRateOut, historyBetween, historyDailyCloses, historyPoint, historySince, insertRate, type RateCache,
+  currentRate, goldRateOut, historyBetween, historyDailyCloses, historyPoint, historySince, insertRate, lastLiveRate, type RateCache,
 } from '../../core/gold-rate.js';
 import { HttpError } from '../../core/http-errors.js';
 import { newId } from '../../core/ids.js';
+import { Dec } from '../../core/money.js';
 import { INVENTORY_EVENT, appendInventoryEvent } from '../../core/inventory-ledger.js';
 import type { Db, Tx } from '../../db/client.js';
 import { goldRateOverrides } from '../../db/schema.js';
@@ -106,7 +107,12 @@ export const goldPriceRoutes: FastifyPluginAsyncZod<{
   });
 
   app.post('/override', { preValidation: auth.requireAdmin, schema: { body: overrideBody } }, async (req) => {
-    const { rate_24k, reason } = req.body;
+    const { rate_24k, reason, confirm } = req.body;
+    // the feed's own ±20% rule: a typo (9.50 for 95.00) would price every sale at a tenth, with no stale prompt
+    const ref = confirm ? null : await lastLiveRate(db, { anyAge: true });
+    if (ref?.gt(0) && new Dec(rate_24k).minus(ref).abs().div(ref).gt(MAX_PLAUSIBLE_DRIFT)) {
+      throw new HttpError(422, `Rate ${rate_24k} is more than 20% away from the last live rate ${ref.toFixed(2)}. Check it, then confirm.`);
+    }
     await setOverride(db, rate_24k, reason, signedIn(req).id);
     rates.invalidate();
     return { message: 'Override set', rate_24k };

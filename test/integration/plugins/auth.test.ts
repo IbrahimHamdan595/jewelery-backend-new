@@ -16,6 +16,8 @@ beforeAll(async () => {
   h.app.get('/t/me', { preValidation: auth.requireUser }, async (req) => ({ id: signedIn(req).id }));
   h.app.get('/t/admin', { preValidation: auth.requireAdmin }, async () => ({ ok: true }));
   h.app.get('/t/accounting', { preValidation: auth.requireAccounting }, async () => ({ ok: true }));
+  h.app.get('/t/cashier', { preValidation: auth.requireCashier }, async () => ({ ok: true }));
+  h.app.get('/t/not-sales', { preValidation: auth.denySales }, async () => ({ ok: true }));
   await h.app.ready();
 });
 afterAll(() => h.close());
@@ -88,6 +90,20 @@ describe('session guard', () => {
     const none = await get('/t/accounting');
     expect(none.statusCode).toBe(401);
     expect(none.json()).toEqual({ detail: 'Not authenticated' });
+  });
+
+  // who may take money at the till, and who may not see the back-office lists (re-audit)
+  it.each([
+    ['/t/cashier', ['ADMIN', 'CASHIER'], ['ACCOUNTANT', 'MANAGER', 'SALES'], 'Cashier access required'],
+    ['/t/not-sales', ['ADMIN', 'CASHIER', 'ACCOUNTANT', 'MANAGER'], ['SALES'], 'Not available to showroom staff'],
+  ] as const)('%s: %j pass, %j → 403', async (url, pass, denied, detail) => {
+    for (const role of [...pass, ...denied]) {
+      const u = await addUser(h.db, { email: `${url.slice(3)}-${role.toLowerCase()}@example.test`, password: 'pw-role-1', role });
+      const res = await get(url, { authorization: `Bearer ${await tokenOf(u)}` });
+      if ((pass as readonly string[]).includes(role)) expect(res.json(), role).toEqual({ ok: true });
+      else expect([res.statusCode, res.json()], role).toEqual([403, { detail }]);
+    }
+    expect((await get(url)).statusCode).toBe(401);
   });
 
   it('sessionUser answers null instead of 401', async () => {

@@ -34,6 +34,10 @@ export type AuthHooks = {
   requireAdmin(req: FastifyRequest): Promise<void>;
   /** preValidation hook: requireUser, then 403 unless the user is an ADMIN or an ACCOUNTANT. */
   requireAccounting(req: FastifyRequest): Promise<void>;
+  /** preValidation hook: requireUser, then 403 unless the user is an ADMIN or a CASHIER: who may take a customer's money. */
+  requireCashier(req: FastifyRequest): Promise<void>;
+  /** preValidation hook: requireUser, then 403 for showroom (SALES) staff; every other role keeps the access requireUser gave it. */
+  denySales(req: FastifyRequest): Promise<void>;
   /** The session's user, or null when there is no live session. Never answers 401. */
   sessionUser(req: FastifyRequest): Promise<User | null>;
 };
@@ -65,6 +69,14 @@ export function authHooks(db: Db, jwt: Jwt): AuthHooks {
       req.user = await currentUser(req);
       if (req.user.role !== 'ADMIN' && req.user.role !== 'ACCOUNTANT') throw new HttpError(403, 'Accounting access required');
     },
+    async requireCashier(req) {
+      req.user = await currentUser(req);
+      if (req.user.role !== 'ADMIN' && req.user.role !== 'CASHIER') throw new HttpError(403, 'Cashier access required');
+    },
+    async denySales(req) {
+      req.user = await currentUser(req);
+      if (req.user.role === 'SALES') throw new HttpError(403, 'Not available to showroom staff');
+    },
     sessionUser: (req) =>
       currentUser(req).catch((e: unknown) => {
         if (e instanceof HttpError) return null;
@@ -74,6 +86,10 @@ export function authHooks(db: Db, jwt: Jwt): AuthHooks {
 }
 
 /** The user requireUser put on the request. */
+/** The back office sees what a piece cost; the counter (CASHIER, SALES) sees only what it sells for. */
+const SEES_COST = new Set(['ADMIN', 'ACCOUNTANT', 'MANAGER']);
+export const seesCost = (role: string): boolean => SEES_COST.has(role);
+
 export function signedIn(req: FastifyRequest): User {
   if (!req.user) throw new Error('requireUser must run before this handler');
   return req.user;

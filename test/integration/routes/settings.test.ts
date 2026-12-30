@@ -459,3 +459,15 @@ describe('every writable key reaches its own column', () => {
     });
   });
 });
+
+describe('gold_refresh_minutes is the poller interval (audit #17)', () => {
+  it('reads GOLD_REFRESH_MINUTES, not the unused column', async () => {
+    const h7 = await harness({ GOLD_REFRESH_MINUTES: '7' });
+    try {
+      const res = await h7.app.inject({ method: 'GET', url: '/api/settings', headers: { cookie: await adminCookie(h7.app) } });
+      expect(res.json().gold_refresh_minutes).toBe(7);
+    } finally {
+      await h7.close();
+    }
+  });
+});

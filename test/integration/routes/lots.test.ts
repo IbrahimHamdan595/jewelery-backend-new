@@ -9,7 +9,7 @@ let h: Harness;
 let admin: string;
 let cashier: string;
 const PW = 'Cashier-Pass-1';
-const KEYS = ['id', 'karat', 'weight_grams', 'weight_remaining_grams', 'source', 'source_ref_type', 'source_ref_id', 'cost_basis_usd', 'acquired_at', 'notes', 'is_depleted', 'created_at', 'updated_at'];
+const KEYS = ['id', 'karat', 'weight_grams', 'weight_remaining_grams', 'source', 'source_ref_type', 'source_ref_id', 'cost_basis_usd', 'acquired_at', 'notes', 'label', 'is_depleted', 'created_at', 'updated_at'];
 
 beforeAll(async () => {
   h = await harness();
@@ -185,6 +185,13 @@ describe('create', () => {
       expect(ev.payload).toEqual({ karat: 'K21', weight_grams: '50.500', source, cost_basis_usd: '4000.00' });
     }
     expect((await verifyInventoryChain(h.db)).ok).toBe(true);
+  });
+
+  it("a label is the owner's name for the lot: trimmed, blank is null, over 80 characters → 422", async () => {
+    expect((await create({ karat: 'K21', weight_grams: '20', source: 'SEED', label: '  Safe box 1  ' })).json().label).toBe('Safe box 1');
+    expect((await create({ karat: 'K21', weight_grams: '20', source: 'SEED', label: '   ' })).json().label).toBeNull();
+    expect((await create({ karat: 'K21', weight_grams: '20', source: 'SEED' })).json().label).toBeNull();
+    expect((await create({ karat: 'K21', weight_grams: '20', source: 'SEED', label: 'x'.repeat(81) })).statusCode).toBe(422);
   });
 
   it('the default cost is scaled: {cost_basis_usd: "0.00"} in the reply and the ledger payload', async () => {

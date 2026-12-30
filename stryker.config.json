@@ -2,7 +2,7 @@
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "vitest",
   "checkers": ["typescript"],
-  "mutate": ["src/**/*.ts", "!src/server.ts", "!src/db/schema.ts", "!src/db/relations.ts"],
+  "mutate": ["src/**/*.ts", "!src/server.ts", "!src/db/schema.ts"],
   "coverageAnalysis": "perTest",
   "dryRunTimeoutMinutes": 30,
   "incremental": true,

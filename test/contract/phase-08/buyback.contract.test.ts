@@ -40,6 +40,9 @@ const rate2 = (b: Obj) => ({ ...b, rate_24k: '100.00' });
 /** The bangle's lot as Node makes it for 2 of 4 pieces: 2 × 7.500 g and 2 × 600.00. */
 const bangleBatch = (lot: Obj) => ({ ...lot, weight_grams: '15.000', weight_remaining_grams: '15.000', cost_basis_usd: '1200.00' });
 const meltBangleTwo = (r: RecordedResponse) => withBody(r, (b) => ({ ...b, lot: bangleBatch(b.lot as Obj) }));
+// audit #8: a product with no cost melts at market, as a sale costs it (Python made a $0 lot): rate 100 × 1.200 g × 0.75
+const NO_COST = 'a product with no tracked cost melts at market value (rate × grams × purity), as a sale costs it; Python made a $0.00 lot';
+const spareLot = (lot: Obj) => ({ ...lot, cost_basis_usd: '90.00' });
 
 const planned: PlannedDifferences = {
   'quote-usd': { why: RATE_TEXT, expect: (r) => withBody(r, rate2) },
@@ -77,14 +80,15 @@ const planned: PlannedDifferences = {
     why: "strict integers: quantity takes only a JSON integer (Python's lax int took '2')",
     expect: node422('quantity', 'int_type', 'Input should be a valid integer', '2'),
   },
+  'melt-spare': { why: NO_COST, expect: (r) => withBody(r, (b) => ({ ...b, lot: spareLot(b.lot as Obj) })) },
   'product-spare': { why: `${I3}: the last piece leaves 0 on hand`, expect: (r) => withBody(r, (b) => ({ ...b, on_hand_qty: 0 })) },
   'lots-melt-after': {
-    why: `${I3}: two bangle lots of 15.000 g costing 1200.00; no lot for the refused chain and used-piece melts`,
+    why: `${I3}: two bangle lots of 15.000 g costing 1200.00; no lot for the refused chain and used-piece melts; ${NO_COST}`,
     expect: (r) =>
       withBody(r, (b) => {
         const items = (b.items as Obj[])
           .filter((l) => l.source_ref_id !== 'ref_prod_chain' && l.source_ref_id !== 'ref_bb_used_3')
-          .flatMap((l) => (l.source_ref_id === 'ref_prod_bangle' ? [bangleBatch(l), bangleBatch(l)] : [l]));
+          .flatMap((l) => (l.source_ref_id === 'ref_prod_bangle' ? [bangleBatch(l), bangleBatch(l)] : l.source_ref_id === 'ref_prod_spare' ? [spareLot(l)] : [l]));
         return { ...b, items, total: items.length };
       }),
   },
@@ -280,9 +284,9 @@ const NOT_IN_THE_RECORDING: { why: string; pinnedBy: string; tests: string[] }[]
     ],
   },
   {
-    why: "MeltOut.occurred_at is the stored MELT row's instant (Python printed datetime.now() after the commit); payload decimals at the column scale ('9.4' → '9.400'; a product with no cost → '0.00', Python '0')",
+    why: "MeltOut.occurred_at is the stored MELT row's instant (Python printed datetime.now() after the commit); payload decimals at the column scale ('9.4' → '9.400'; a product with no cost melts at market, Python '0')",
     pinnedBy: MELTS,
-    tests: ["id and occurred_at are the lot's and the MELT row's", "override 9.400 g on 2 → the lot is 9.400 g", "a product with no cost → cost '0.00' in the lot and both payloads"],
+    tests: ["id and occurred_at are the lot's and the MELT row's", "override 9.400 g on 2 → the lot is 9.400 g", "a product with no cost is valued as a sale would cost it"],
   },
   {
     why: 'melt races (owner 4a) end in the serial result, the product or buyback held FOR NO KEY UPDATE (Python: FOR UPDATE) before the chain head; a −1 adjustment queued either side of a melt of the last piece',

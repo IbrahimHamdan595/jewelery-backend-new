@@ -47,7 +47,7 @@ export const buybackRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; rat
   };
 
   // Python's order: settings, then the rate (no rate → 503), then the karat, then the price
-  app.get('/quote', { preValidation: auth.requireUser, schema: { querystring: quoteQuery } }, async (req) => {
+  app.get('/quote', { preValidation: auth.denySales, schema: { querystring: quoteQuery } }, async (req) => {
     const q = req.query;
     const cfg = await settingsOf();
     const rate = currentRate(await rates.get(), gold);
@@ -70,7 +70,7 @@ export const buybackRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; rat
   });
 
   // Python's order: kind, then the calendar filter
-  app.get('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.requireUser, schema: { querystring: listQuery } }, async (req) => {
+  app.get('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.denySales, schema: { querystring: listQuery } }, async (req) => {
     const { kind, status, cashier_id, granularity, date, page, page_size } = req.query;
     const q: Page = {
       kind: kind ? parseChoice(buybackkindEnum.enumValues, kind, `Invalid kind '${kind}'`) : null,
@@ -89,21 +89,21 @@ export const buybackRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; rat
 
   const notFound = () => new HttpError(404, 'Buyback not found');
 
-  app.get('/:id', { preValidation: auth.requireUser, schema: { params: buybackParams } }, async (req) => {
+  app.get('/:id', { preValidation: auth.denySales, schema: { params: buybackParams } }, async (req) => {
     const [row] = await db.select().from(t).where(eq(t.id, req.params.id));
     if (!row) throw notFound();
     return buybackOut(row);
   });
 
   // [SCALE] 3: two statements, the row with its names, then the settings
-  app.get('/:id/receipt', { preValidation: auth.requireUser, schema: { params: buybackParams } }, async (req) => {
+  app.get('/:id/receipt', { preValidation: auth.denySales, schema: { params: buybackParams } }, async (req) => {
     const row = await buybackReceiptRow(db, req.params.id);
     if (!row) throw notFound();
     return buybackReceipt(row, await settingsOf());
   });
 
   // Python's order: the kind, settings, the rate (none → 503), the stale-rate guard and the drift (409s before any write), then one transaction
-  app.post('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.requireUser, schema: { body: buybackBody } }, async (req, reply) => {
+  app.post('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.denySales, schema: { body: buybackBody } }, async (req, reply) => {
     const b = req.body;
     const kind = parseChoice(buybackkindEnum.enumValues, b.kind, `Invalid kind '${b.kind}'`);
     const settings = await settingsOf();

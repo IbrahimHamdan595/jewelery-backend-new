@@ -77,7 +77,7 @@ describe.each([
     code: uniq(), name_en: 'Lira', karat: 'K22', weight_grams: '8', markup_per_gram: '1.5', margin_mode: 'USD', margin_value: '10', ...over,
   });
   const made = async (over: Record<string, unknown> = {}) => (await create(valid(over))).json() as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-  const setOverride = (rate: string) => call('POST', '/api/gold-price/override', { rate_24k: rate, reason: 'unit test' });
+  const setOverride = (rate: string) => call('POST', '/api/gold-price/override', { rate_24k: rate, reason: 'unit test', confirm: true });
   const clearOverride = () => call('DELETE', '/api/gold-price/override');
 
   describe('access', () => {
@@ -465,37 +465,38 @@ describe.each([
   describe('price', () => {
     const price = async (id: string) => (await call('GET', `${base}/${id}/price`)).json();
 
-    it("the lira at 100 → effective '101.50', metal '812.00', margin '10.00', final '822.00', rate_source 'live', rate_is_stale false", async () => {
+    // the type's karat sets the rate, as a product's does (Python priced every unit at 24K: 822.00 and 3172.51)
+    it("the K22 lira at 100 → effective '93.20' (91.70 + 1.5), metal '745.60', margin '10.00', final '755.60', rate_source 'live', rate_is_stale false", async () => {
       const u = await made({ markup_per_gram: '1.5', weight_grams: '8' });
       const res = await call('GET', `${base}/${u.id}/price`);
       expect(res.statusCode).toBe(200);
       expect(Object.keys(res.json())).toEqual(PRICE_KEYS);
       expect(res.json()).toEqual({
-        type_id: u.id, code: u.code, gold_rate_24k: '100.00', effective_rate: '101.50', metal_value: '812.00', margin_amount: '10.00',
-        final_price: '822.00', on_hand_qty: 0, rate_source: 'live', rate_is_stale: false,
+        type_id: u.id, code: u.code, gold_rate_24k: '100.00', effective_rate: '93.20', metal_value: '745.60', margin_amount: '10.00',
+        final_price: '755.60', on_hand_qty: 0, rate_source: 'live', rate_is_stale: false,
       });
     });
 
-    it("the bar → '3172.51'", async () => {
+    it("the K24 bar → '3169.33' (0.999 pure)", async () => {
       const u = await made({ karat: 'K24', weight_grams: '31.103', markup_per_gram: '0', margin_mode: 'PERCENT', margin_value: '2' });
-      expect(await price(u.id)).toMatchObject({ effective_rate: '100.00', metal_value: '3110.30', margin_amount: '62.21', final_price: '3172.51' });
+      expect(await price(u.id)).toMatchObject({ effective_rate: '99.90', metal_value: '3107.19', margin_amount: '62.14', final_price: '3169.33' });
     });
 
-    it("half-up ties through the route: 0.001 g, PERCENT 25 at 100 → margin '0.03', final '0.13'", async () => {
-      const u = await made({ weight_grams: '0.001', markup_per_gram: '0', margin_mode: 'PERCENT', margin_value: '25' });
-      expect(await price(u.id)).toMatchObject({ metal_value: '0.10', margin_amount: '0.03', final_price: '0.13' });
+    it("half-up ties through the route: K18 0.001 g at 75 - 10 → 0.065 → '0.07' (half-even: '0.06')", async () => {
+      const u = await made({ karat: 'K18', weight_grams: '0.001', markup_per_gram: '-10', margin_value: '0' });
+      expect(await price(u.id)).toMatchObject({ effective_rate: '65.00', metal_value: '0.07', final_price: '0.07' });
     });
 
     it('a negative markup lowers the rate', async () => {
       const u = await made({ weight_grams: '2', markup_per_gram: '-3', margin_value: '0' });
-      expect(await price(u.id)).toMatchObject({ effective_rate: '97.00', final_price: '194.00' });
+      expect(await price(u.id)).toMatchObject({ effective_rate: '88.70', final_price: '177.40' }); // K22: 91.70 - 3
     });
 
     it("an override shows rate_source 'override'", async () => {
       const u = await made({ markup_per_gram: '0', weight_grams: '1', margin_value: '0' });
       expect((await setOverride('200')).statusCode).toBe(200);
       try {
-        expect(await price(u.id)).toMatchObject({ gold_rate_24k: '200.00', final_price: '200.00', rate_source: 'override', rate_is_stale: false });
+        expect(await price(u.id)).toMatchObject({ gold_rate_24k: '200.00', final_price: '183.40', rate_source: 'override', rate_is_stale: false });
       } finally {
         expect((await clearOverride()).statusCode).toBe(200);
       }

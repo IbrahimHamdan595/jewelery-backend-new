@@ -8,9 +8,10 @@ import { SOURCE, findLiveEntry, findReversal, lockGlChain, reverseEntry } from '
 import { postMelt } from './gl-postings.js';
 import { HttpError } from './http-errors.js';
 import { INVENTORY_EVENT, appendInventoryEvent } from './inventory-ledger.js';
-import { parseKarat, type Karat } from './karat.js';
+import { KARAT_PURITY, parseKarat, type Karat } from './karat.js';
+import { readRateRow } from './gold-rate.js';
 import { LOT_GRAMS_MAX, PRICE_MAX, createLot, type LotRow } from './lots.js';
-import { Dec, toScale } from './money.js';
+import { Dec, fixedHalfEven, toScale } from './money.js';
 
 /** The parsed body. `quantity` undefined means 1 (ruling 13: the route passes null as undefined). */
 export type MeltIn = {
@@ -20,6 +21,7 @@ export type MeltIn = {
   overrideWeightGrams: string | null;
   overrideKarat: string | null;
   notes: string | null;
+  label?: string | null;
   actorId: string;
 };
 /** `from` is the karat and grams that left the source (the whole batch for a product), as the posting takes them. */
@@ -48,8 +50,15 @@ async function recordMelt(tx: Tx, actorId: string, r: Melted): Promise<MeltResul
 }
 
 type ProductRow = typeof products.$inferSelect;
+
+/** A piece with no tracked cost is carried at market, as a sale costs it (orders.ts lineCost): rate × grams × purity. */
+async function marketCost(tx: Tx, p: ProductRow): Promise<string> {
+  const row = await readRateRow(tx);
+  if (!row) throw new HttpError(503, `No gold rate to value ${p.code}, which has no cost; set a rate first.`);
+  return new Dec(row.rate24k).times(p.weightGrams).times(KARAT_PURITY[p.karat]).toString();
+}
 /** I3's figures for the pieces melted: the batch's grams, the lot's grams (the scale reading when given) and cost; or the 409/422. */
-function batchOf(p: ProductRow, m: MeltIn) {
+function batchOf(p: ProductRow, m: MeltIn, unitCost: string) {
   const q = m.quantity ?? 1;
   if (q > p.onHandQty) throw new HttpError(409, `Cannot melt ${q} of ${p.code}: only ${p.onHandQty} on hand.`);
   const karat = meltKarat(m, p.karat);
@@ -57,7 +66,8 @@ function batchOf(p: ProductRow, m: MeltIn) {
   const batch = toScale(new Dec(p.weightGrams).times(q), 3);
   const grams = m.overrideWeightGrams ?? batch;
   if (new Dec(grams).gt(LOT_GRAMS_MAX)) throw new HttpError(422, `Melted weight ${grams} is above ${LOT_GRAMS_MAX}.`);
-  const cost = toScale(new Dec(p.costBasisUsd ?? 0).times(q), 2);
+  // half-even on the batch, as lineCost rounds a sale's cost; a tracked cost has 2 places already, so only market cost rounds
+  const cost = fixedHalfEven(new Dec(unitCost).times(q), 2);
   if (new Dec(cost).gt(PRICE_MAX)) throw new HttpError(422, `Melted cost ${cost} is above ${PRICE_MAX}.`);
   return { q, karat, batch, grams, cost };
 }
@@ -75,9 +85,9 @@ export async function meltProduct(tx: Tx, m: MeltIn): Promise<MeltResult> {
   if (p.status !== 'AVAILABLE' && p.status !== 'INACTIVE') {
     throw new HttpError(409, `Cannot melt product ${p.code} (status=${p.status}). Only AVAILABLE or INACTIVE products can be melted.`);
   }
-  const { q, karat, batch, grams, cost } = batchOf(p, m);
+  const { q, karat, batch, grams, cost } = batchOf(p, m, p.costBasisUsd ?? (await marketCost(tx, p)));
   const lot = await createLot(
-    tx, { karat, grams, cost, source: 'MELT', refType: 'product', refId: p.id, notes: m.notes || `Melted from product ${p.code}` },
+    tx, { karat, grams, cost, source: 'MELT', refType: 'product', refId: p.id, notes: m.notes || `Melted from product ${p.code}`, label: m.label },
     { from_product_id: p.id, from_product_code: p.code }, m.actorId,
   );
   const qtyAfter = p.onHandQty - q;
@@ -107,7 +117,7 @@ export async function meltBuyback(tx: Tx, m: MeltIn): Promise<MeltResult> {
   // both numeric(10,3): the lot's column holds either
   const grams = m.overrideWeightGrams ?? b.weightGrams;
   const lot = await createLot(
-    tx, { karat, grams, cost: b.buyPriceUsd, source: 'MELT', refType: 'walkin_buyback', refId: b.id, notes: m.notes || `Melted from used-product buyback ${b.id}` },
+    tx, { karat, grams, cost: b.buyPriceUsd, source: 'MELT', refType: 'walkin_buyback', refId: b.id, notes: m.notes || `Melted from used-product buyback ${b.id}`, label: m.label },
     { from_buyback_id: b.id }, m.actorId,
   );
   await tx.update(walkinBuybacks).set({ resultLotId: lot.id }).where(eq(walkinBuybacks.id, b.id));

@@ -734,3 +734,16 @@ describe('ledger', () => {
     expect((await verifyInventoryChain(h.db)).ok).toBe(true);
   });
 });
+
+describe('cost is for the office, not the counter', () => {
+  it('a cashier reads every key but sees no cost_basis_usd / stone_cost_usd; the admin sees both', async () => {
+    const p = await addProduct(h.db, { costBasisUsd: '700.00', stoneCostUsd: '150.00' });
+    const asCashier = (await call('GET', `/api/products/${p.id}`, undefined, cashier)).json();
+    expect(Object.keys(asCashier)).toEqual(KEYS);
+    expect([asCashier.cost_basis_usd, asCashier.stone_cost_usd]).toEqual([null, null]);
+    const listed = (await call('GET', '/api/products?page_size=100', undefined, cashier)).json().items.find((i: { id: string }) => i.id === p.id);
+    expect([listed.cost_basis_usd, listed.stone_cost_usd]).toEqual([null, null]);
+    const asAdmin = (await call('GET', `/api/products/${p.id}`)).json();
+    expect([asAdmin.cost_basis_usd, asAdmin.stone_cost_usd]).toEqual(['700.00', '150.00']);
+  });
+});

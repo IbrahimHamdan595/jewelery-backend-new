@@ -30,18 +30,19 @@ describe('GET /api/orders/:id', () => {
     const l2 = await addOrderLine(h.db, o.id, { lineNo: 2, productCode: 'B' });
     const old1 = await addOrderLine(h.db, o.id, { productCode: 'OLD1', createdAt: '2026-01-01T00:00:00Z' });
     const old2 = await addOrderLine(h.db, o.id, { productCode: 'OLD2', createdAt: '2026-01-02T00:00:00Z' });
-    const res = await get(`/${o.id}`);
+    const res = await get(`/${o.id}`, admin);
     expect(res.statusCode).toBe(200);
     const body = res.json() as Record<string, unknown> & { items: Record<string, unknown>[] };
     expect(Object.keys(body)).toEqual([
       'id', 'order_number', 'status', 'payment_method', 'customer_name', 'cashier_id', 'cashier', 'subtotal', 'vat_percent', 'vat_amount',
-      'discount_percent', 'discount_amount', 'total_usd', 'total_lbp', 'lbp_exchange_rate', 'voided_at', 'voided_by', 'void_reason', 'created_at', 'items',
+      'discount_percent', 'discount_amount', 'total_usd', 'total_lbp', 'lbp_exchange_rate', 'voided_at', 'voided_by', 'void_reason',
+      'paid_at', 'paid_by', 'paid_by_user', 'customer_id', 'customer', 'created_at', 'items',
     ]);
     expect({ ...body, items: undefined }).toEqual({
       id: o.id, order_number: o.orderNumber, status: 'COMPLETED', payment_method: 'CASH', customer_name: 'Sam', cashier_id: cashierRow.id,
       cashier: cashierRow, subtotal: '10.00', vat_percent: '0.00', vat_amount: '0.00', discount_percent: '0.00', discount_amount: '0.00',
       total_usd: '10.00', total_lbp: '900000.00', lbp_exchange_rate: '90000.00', voided_at: null, voided_by: null, void_reason: null,
-      created_at: '2026-12-08T10:00:00Z', items: undefined,
+      paid_at: null, paid_by: null, paid_by_user: null, customer_id: null, customer: null, created_at: '2026-12-08T10:00:00Z', items: undefined,
     });
     expect(body.items.map((i) => i.id)).toEqual([l1.id, l2.id, l3.id, old1.id, old2.id]);
     expect(Object.keys(body.items[0] ?? {})).toEqual([
@@ -54,6 +55,13 @@ describe('GET /api/orders/:id', () => {
       karat: 'K18', weight_grams: '1.000', gold_rate_at_sale: '100.00', margin_percent: '0.00', making_charge: '0.00', final_price: '10.00',
       stone_value_at_sale: '5.00', stone_cost_at_sale: '2.50', refunded_qty: 0, refunded_amount: '0.00', refunded_at: null,
     });
+  });
+
+  it('stone cost is the back office\'s: a cashier reads null where an admin reads the figure (re-audit)', async () => {
+    const o = await addOrder(h.db, { cashierId: cashierRow.id });
+    await addOrderLine(h.db, o.id, { lineNo: 1, productCode: 'S', stoneValueAtSale: '5.00', stoneCostAtSale: '2.50' });
+    expect((await get(`/${o.id}`)).json().items[0].stone_cost_at_sale).toBeNull();
+    expect((await get(`/${o.id}`, admin)).json().items[0].stone_cost_at_sale).toBe('2.50');
   });
 
   it('401 without a session; a cashier and an admin get in; unknown → 404 Order not found', async () => {
@@ -82,14 +90,14 @@ async function freshCashier(name = 'Cash Ier') {
 const list = async (qs: string) => (await get(qs)).json() as Listed;
 
 describe('GET /api/orders', () => {
-  it('revenue counts COMPLETED only and ignores the other statuses', async () => {
+  it('revenue counts COMPLETED and PARTIALLY_REFUNDED (net), not the other statuses', async () => {
     const c = await freshCashier();
     await addOrder(h.db, { cashierId: c, totalUsd: '10.00' });
     await addOrder(h.db, { cashierId: c, totalUsd: '20.50' });
     await addOrder(h.db, { cashierId: c, totalUsd: '99.00', status: 'VOIDED' });
     await addOrder(h.db, { cashierId: c, totalUsd: '77.00', status: 'PARTIALLY_REFUNDED' });
     const r = await list(`?cashier=${c}`);
-    expect([r.total, r.total_revenue, r.avg_order_value]).toEqual([4, '30.50', '15.25']);
+    expect([r.total, r.total_revenue, r.avg_order_value]).toEqual([4, '107.50', '35.83']);
     expect(Object.keys(r)).toEqual(['items', 'total', 'total_revenue', 'avg_order_value']);
     const done = await list(`?cashier=${c}&status=COMPLETED`);
     expect([done.total, done.total_revenue]).toEqual([2, '30.50']);
@@ -120,6 +128,19 @@ describe('GET /api/orders', () => {
     await addOrder(h.db, { cashierId: c, createdAt: '2026-07-15T21:00:00Z' });
     const r = await list(`?cashier=${c}&granularity=day&date=2026-07-15`);
     expect(r.items.map((i) => i.id)).toEqual([edge.id]);
+  });
+
+  it('from_date/to_date as bare days are whole Beirut days, the last day included (audit #13)', async () => {
+    const c = await freshCashier();
+    const first = await addOrder(h.db, { cashierId: c, createdAt: '2026-07-14T21:00:00Z' }); // 00:00 on the 15th in Beirut
+    const late = await addOrder(h.db, { cashierId: c, createdAt: '2026-07-16T20:59:59.999999Z' }); // 23:59:59.999999 on the 16th
+    await addOrder(h.db, { cashierId: c, createdAt: '2026-07-14T20:59:59Z' });
+    await addOrder(h.db, { cashierId: c, createdAt: '2026-07-16T21:00:00Z' });
+    const r = await list(`?cashier=${c}&from_date=2026-07-15&to_date=2026-07-16`);
+    expect(r.items.map((i) => i.id).sort()).toEqual([first.id, late.id].sort());
+    // a time keeps its meaning: no zone is UTC, as before
+    expect((await list(`?cashier=${c}&from_date=2026-07-14T21:00:00&to_date=2026-07-14T21:00:00`)).items.map((i) => i.id)).toEqual([first.id]);
+    expect((await get('?from_date=2026-02-30')).statusCode).toBe(422);
   });
 
   it('a granularity alone, or a date alone, is no calendar filter (Python filters only when both are given)', async () => {
@@ -158,7 +179,7 @@ describe('GET /api/orders', () => {
     expect(r.items.map((i) => i.id)).toEqual([hi!.id, lo!.id]);
     expect(r.items.find((i) => i.id === a.id)?.item_count).toBe(2);
     expect(r.items.find((i) => i.id === b.id)?.item_count).toBe(0);
-    expect(Object.keys(r.items[0] ?? {})).toEqual(['id', 'order_number', 'status', 'payment_method', 'customer_name', 'cashier', 'total_usd', 'total_lbp', 'item_count', 'created_at']);
+    expect(Object.keys(r.items[0] ?? {})).toEqual(['id', 'order_number', 'status', 'payment_method', 'customer_name', 'cashier', 'total_usd', 'total_lbp', 'item_count', 'created_at', 'paid_at']);
   });
 
   it('pages; page bounds, bad status, bad payment, bad from_date → 422', async () => {

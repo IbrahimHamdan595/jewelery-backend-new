@@ -45,6 +45,7 @@ type PurchaseItemIn = {
   quantity: number | null;
   weight_grams: string | null;
   karat: string | null;
+  lot_label?: string | null;
 };
 /** The parsed body: cash at 2 places, grams at 3. */
 export type PurchaseIn = {
@@ -168,6 +169,16 @@ function assertStonesFit(lines: readonly Line[], cashDue: string): void {
   if (stones.gt(cashDue)) throw new HttpError(422, `Stone cost ${toScale(stones, 2)} is above the purchase's cash due ${cashDue}.`);
 }
 
+/**
+ * CASH buys the goods for the cash due: the ledger books the due, the stock carries the item costs, so they must agree
+ * (a gap would sit in metal inventory with no gold behind it). A purchase with no items stays a plain cash bill.
+ */
+function assertCostsMatchDue(lines: readonly Line[], due: string): void {
+  if (lines.length === 0) return;
+  const items = lines.reduce((sum, l) => sum.plus(new Dec(l.it.unit_cost_usd).times(l.quantity ?? 1)), new Dec(0));
+  if (!items.eq(due)) throw new HttpError(422, `The item costs add up to ${toScale(items, 2)}, but total_cash_due is ${due}. They must match.`);
+}
+
 /** Every lock (R4: lots, coin types, ounce types, then the supplier), then every check in Python's refusal order. Writes nothing. */
 async function checkPurchase(tx: Tx, supplierId: string, b: PurchaseIn): Promise<Plan> {
   const lots = await lockLots(tx, b.gold_payments_at_creation.map((g) => g.lot_id));
@@ -182,6 +193,7 @@ async function checkPurchase(tx: Tx, supplierId: string, b: PurchaseIn): Promise
   const onHand = new Map<string, number>();
   const lines = b.items.map((it) => checkLine(it, units, onHand));
   assertStonesFit(lines, b.total_cash_due);
+  if (mode === 'CASH') assertCostsMatchDue(lines, b.total_cash_due);
   return { supplier, mode, gramsDue, gramsPaid, lines };
 }
 
@@ -244,7 +256,7 @@ async function stockIn(tx: Tx, l: Line, pieceId: string | null, purchaseId: stri
   if (l.kind === 'PURE_GOLD') {
     const lot = await createLot(
       tx,
-      { karat: l.karat, grams: l.grams, cost: l.it.unit_cost_usd, source: 'SUPPLIER', refType: 'supplier_purchase', refId: purchaseId, notes: `From supplier purchase ${purchaseId}` },
+      { karat: l.karat, grams: l.grams, cost: l.it.unit_cost_usd, source: 'SUPPLIER', refType: 'supplier_purchase', refId: purchaseId, notes: `From supplier purchase ${purchaseId}`, label: l.it.lot_label },
       { from_purchase_id: purchaseId },
       actorId,
     );

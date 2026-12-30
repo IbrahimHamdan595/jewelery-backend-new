@@ -20,6 +20,7 @@ import { goldPoller } from './jobs/gold-poller.js';
 import { authHooks } from './plugins/auth.js';
 import { accountingRoutes } from './routes/accounting/routes.js';
 import { arRoutes } from './routes/ar/routes.js';
+import { customerRoutes } from './routes/customers/routes.js';
 import { bankImportRoutes } from './routes/bank/import.js';
 import { bankRoutes } from './routes/bank/routes.js';
 import { expenseRoutes } from './routes/expenses/routes.js';
@@ -181,7 +182,7 @@ export async function buildApp(opts: { config: Config; logStream?: Writable; pdf
   await app.register(stockTakeRoutes, { prefix: '/api/stock-takes', db, auth });
   await app.register(zakatRoutes, { prefix: '/api/zakat', db, auth, gold: config.gold });
   await app.register(goldPriceRoutes, { prefix: '/api/gold-price', db, auth, gold: config.gold, feed, rates });
-  await app.register(settingsRoutes, { prefix: '/api/settings', db, auth });
+  await app.register(settingsRoutes, { prefix: '/api/settings', db, auth, gold: config.gold });
   await app.register(staffRoutes, { prefix: '/api/staff', db, auth });
   await app.register(categoryRoutes, { prefix: '/api/categories', db, auth });
   await app.register(lotRoutes, { prefix: '/api/lots', db, auth });
@@ -201,6 +202,7 @@ export async function buildApp(opts: { config: Config; logStream?: Writable; pdf
   await app.register(unitTypeRoutes, { prefix: '/api/ounces', db, auth, kind: OUNCE_KIND, rates, gold: config.gold });
   await app.register(buybackRoutes, { prefix: '/api/buybacks', db, auth, rates, gold: config.gold });
   await app.register(orderRoutes, { prefix: '/api/orders', db, auth, gold: config.gold });
+  await app.register(customerRoutes, { prefix: '/api/customers', db, auth });
   await app.register(meltRoutes, { prefix: '/api/melts', db, auth });
   await app.register(polishRoutes, { prefix: '/api/polish', db, auth });
   await app.register(supplierRoutes, { prefix: '/api/suppliers', db, auth });

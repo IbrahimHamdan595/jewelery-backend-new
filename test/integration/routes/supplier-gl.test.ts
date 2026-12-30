@@ -130,11 +130,11 @@ describe('the entry', () => {
 });
 
 describe('a stone equal to the cash due (R1)', () => {
-  it('stone 200.00, due 200.00 on a 1000.00 K21 piece → 201; STONE_INVENTORY 200.00, METAL_INVENTORY 0.00 and 10.000 g K21; the piece costs 800.00 with stone 200.00', async () => {
-    const res = await buy((await addSupplier(h.db)).id, { payment_mode: 'CASH', total_cash_due: '200.00', items: [ringItem('1000.00', { karat: 'K21', stone_cost_usd: '200.00' })] });
+  it('stone 200.00 on a 1000.00 K21 piece, due 1000.00 → 201; STONE_INVENTORY 200.00, METAL_INVENTORY 800.00 and 10.000 g K21: the books and the piece agree', async () => {
+    const res = await buy((await addSupplier(h.db)).id, { payment_mode: 'CASH', total_cash_due: '1000.00', items: [ringItem('1000.00', { karat: 'K21', stone_cost_usd: '200.00' })] });
     expect(res.statusCode).toBe(201);
     const [e] = await entriesOf(res.json().id);
-    expect(await linesOf(e!.id)).toEqual(['DR METAL_INVENTORY 0.00 10.000 g K21', 'DR STONE_INVENTORY 200.00', 'CR AP 200.00', 'CR METAL_CLEARING 0.00 10.000 g K21']);
+    expect(await linesOf(e!.id)).toEqual(['DR METAL_INVENTORY 800.00 10.000 g K21', 'DR STONE_INVENTORY 200.00', 'CR AP 1000.00', 'CR METAL_CLEARING 0.00 10.000 g K21']);
     const [p] = await h.db.select().from(products).where(eq(products.id, await pieceOf(res.json().id)));
     expect([p!.costBasisUsd, p!.stoneCostUsd]).toEqual(['800.00', '200.00']);
   });

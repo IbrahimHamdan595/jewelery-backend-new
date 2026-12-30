@@ -1,7 +1,9 @@
-import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, like, ne, or, sql } from 'drizzle-orm';
 import { readSnapshot, type Db, type DbOrTx, type Tx } from '../db/client.js';
 import { arInvoiceLines, arInvoices, arReceiptAllocations, arReceipts, customers, glAccounts } from '../db/schema.js';
 import { applyPayment, checkAllocations, fifoAllocate, type OpenDoc, type Pick as Alloc } from './allocations.js';
+import { phoneKey } from './customers.js';
+import { escapeLike } from './fields.js';
 import { beirutDate } from './daterange.js';
 import { nextDocNo } from './gl.js';
 import { assertTender, type TenderKey } from './gl-fx.js';
@@ -18,7 +20,7 @@ export type CustomerIn = { name: string; phone: string | null; email: string | n
 export async function createCustomer(q: DbOrTx, b: CustomerIn): Promise<CustomerRow> {
   const [row] = await q
     .insert(customers)
-    .values({ id: newId(), name: b.name, phone: b.phone, email: b.email, notes: b.notes, currency: b.currency, creditLimit: b.credit_limit, isActive: true })
+    .values({ id: newId(), name: b.name, phone: b.phone, phoneKey: phoneKey(b.phone), email: b.email, notes: b.notes, currency: b.currency, creditLimit: b.credit_limit, isActive: true })
     .returning();
   if (!row) throw new Error('customer not inserted');
   return row;
@@ -47,9 +49,18 @@ export async function openBalances(q: DbOrTx, customerId?: string): Promise<Map<
   return new Map([...sums].map(([id, v]) => [id, fixedHalfEven(v, 2)]));
 }
 
-export async function listCustomers(db: Db): Promise<Array<CustomerRow & { openBalance: string }>> {
+/** By name, at most `limit`; `search` matches the name anywhere, or the start of the phone's digits. */
+export async function listCustomers(db: Db, q: { search?: string; limit?: number } = {}): Promise<Array<CustomerRow & { openBalance: string }>> {
+  const term = q.search?.trim() ?? '';
+  const digits = phoneKey(term);
+  const where = term
+    ? or(ilike(customers.name, `%${escapeLike(term)}%`), digits ? like(customers.phoneKey, `${digits}%`) : undefined)
+    : undefined;
   return readSnapshot(db, async (tx) => {
-    const rows = await tx.select().from(customers).orderBy(customers.name, customers.id);
+    // whoever owes (or is owed) comes first, so the capped list never hides a balance behind 200 names
+    const owes = sql`(EXISTS (SELECT 1 FROM ar_invoices i WHERE i.customer_id = ${customers.id} AND i.status IN ('OPEN', 'PARTIAL'))
+      OR EXISTS (SELECT 1 FROM ar_receipts r WHERE r.customer_id = ${customers.id} AND r.unapplied_amount <> 0))`;
+    const rows = await tx.select().from(customers).where(where).orderBy(desc(owes), customers.name, customers.id).limit(q.limit ?? 200);
     const balances = await openBalances(tx);
     return rows.map((c) => ({ ...c, openBalance: balances.get(c.id) ?? '0.00' }));
   });
@@ -192,13 +203,14 @@ export async function voidSaleInvoice(tx: Tx, invoiceId: string): Promise<void> 
   if (rows.length === 0) throw new Error(`invoice ${invoiceId} cannot be voided: missing, paid or already void`);
 }
 
-// [SCALE] unpaginated, as Python; page it when a customer can hold thousands of invoices
-export function listInvoices(db: Db, customerId: string | null): Promise<ArInvoiceRow[]> {
+// shortcut: the newest `limit` (default 200) with no page links; add paging if one customer ever holds more
+export function listInvoices(db: Db, customerId: string | null, limit = 200): Promise<ArInvoiceRow[]> {
   return db
     .select()
     .from(arInvoices)
     .where(customerId === null ? undefined : eq(arInvoices.customerId, customerId))
-    .orderBy(desc(arInvoices.invoiceDate), desc(arInvoices.invoiceNo));
+    .orderBy(desc(arInvoices.invoiceDate), desc(arInvoices.invoiceNo))
+    .limit(limit);
 }
 
 export type ReceiptIn = {

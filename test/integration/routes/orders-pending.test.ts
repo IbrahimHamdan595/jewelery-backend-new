@@ -1,0 +1,191 @@
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { newId } from '../../../src/core/ids.js';
+import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
+import { customers, goldRateHistory, goldRateOverrides, orders, products, settings } from '../../../src/db/schema.js';
+import { adminCookie, cashierCookie, harness, ledgerRows, roleCookie, type Harness } from '../../helpers/app.js';
+import { addProduct } from '../../helpers/catalog.js';
+
+let h: Harness;
+let admin: string;
+let cashier: string;
+let sales: string;
+let sales2: string;
+beforeAll(async () => {
+  h = await harness();
+  admin = await adminCookie(h.app);
+  cashier = await cashierCookie(h.app, h.db);
+  sales = await roleCookie(h.app, h.db, 'SALES');
+  sales2 = await roleCookie(h.app, h.db, 'SALES');
+}, 30_000);
+afterAll(() => h.close());
+
+beforeEach(async () => {
+  await h.db.delete(goldRateOverrides);
+  await h.db.delete(goldRateHistory);
+  await h.db.insert(goldRateOverrides).values({ id: newId(), rate24K: '100.00', setBy: 'admin', isActive: true });
+  h.app.goldRates.invalidate();
+  await h.db.update(settings).set({ vatPercent: '0', maxDiscountPercent: '10', accountingAutoPostEnabled: false }).where(eq(settings.id, 'singleton'));
+});
+
+type Body = Record<string, unknown>;
+const call = (method: 'GET' | 'POST' | 'PATCH', url: string, cookie: string, payload?: Body) =>
+  h.app.inject({ method, url, headers: { cookie }, ...(payload ? { payload } : {}) });
+const piece = () => addProduct(h.db, { weightGrams: '10.000', onHandQty: 5 });
+const line = (id: string, quantity = 1) => ({ item_kind: 'PRODUCT', product_id: id, quantity });
+const stock = async (id: string) => (await h.db.select().from(products).where(eq(products.id, id)))[0]!.onHandQty;
+const phone = () => `+961 ${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
+async function create(cookie: string, body: Body = {}): Promise<{ id: string; productId: string }> {
+  const p = await piece();
+  const res = await call('POST', '/api/orders', cookie, { items: [line(p.id)], ...body });
+  expect(res.statusCode, res.body).toBe(201);
+  return { id: res.json<{ id: string }>().id, productId: p.id };
+}
+
+describe('pending orders', () => {
+  it('a new order is PENDING, takes the stock and has no payment yet', async () => {
+    const p = await piece();
+    const res = await call('POST', '/api/orders', cashier, { items: [line(p.id, 2)] });
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toMatchObject({ status: 'PENDING', payment_method: null, paid_at: null, paid_by: null, paid_by_user: null });
+    expect(await stock(p.id)).toBe(3);
+  });
+
+  it('the cashier pays: COMPLETED, payer stamped, ORDER_PAID written; a second pay is 409', async () => {
+    const { id } = await create(cashier);
+    const res = await call('POST', `/api/orders/${id}/pay`, cashier, { payment_method: 'CARD' });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ status: 'COMPLETED', payment_method: 'CARD' });
+    expect(res.json<{ paid_at: string | null }>().paid_at).not.toBeNull();
+    expect((await ledgerRows(h.db, INVENTORY_EVENT.ORDER_PAID)).some((r) => r.refId === id)).toBe(true);
+    const again = await call('POST', `/api/orders/${id}/pay`, cashier, { payment_method: 'CASH' });
+    expect(again.statusCode).toBe(409);
+  });
+
+  it('the receipt is 409 until the order is paid', async () => {
+    const { id } = await create(cashier);
+    expect((await call('GET', `/api/orders/${id}/receipt`, cashier)).statusCode).toBe(409);
+    await call('POST', `/api/orders/${id}/pay`, cashier, { payment_method: 'CASH' });
+    expect((await call('GET', `/api/orders/${id}/receipt`, cashier)).statusCode).toBe(200);
+  });
+
+  it('cancel needs a reason, restores the stock, and only works on a pending order', async () => {
+    const { id, productId } = await create(cashier);
+    expect(await stock(productId)).toBe(4);
+    expect((await call('POST', `/api/orders/${id}/cancel`, cashier, { reason: '   ' })).statusCode).toBe(422);
+    const res = await call('POST', `/api/orders/${id}/cancel`, cashier, { reason: 'customer left' });
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toMatchObject({ status: 'CANCELLED' });
+    expect(await stock(productId)).toBe(5);
+    expect((await ledgerRows(h.db, INVENTORY_EVENT.ORDER_CANCEL)).some((r) => r.refId === id)).toBe(true);
+    expect((await call('POST', `/api/orders/${id}/cancel`, cashier, { reason: 'again' })).statusCode).toBe(409);
+    expect((await call('POST', `/api/orders/${id}/pay`, cashier, { payment_method: 'CASH' })).statusCode).toBe(409);
+    expect((await verifyInventoryChain(h.db)).ok).toBe(true);
+  });
+
+  it("yesterday's pending order is not paid at yesterday's price: 409, still PENDING, and it can be cancelled", async () => {
+    const { id, productId } = await create(cashier);
+    await h.db.update(orders).set({ createdAt: new Date(Date.now() - 26 * 3600_000).toISOString() }).where(eq(orders.id, id));
+    const res = await call('POST', `/api/orders/${id}/pay`, cashier, { payment_method: 'CASH' });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().detail).toContain('ring it again');
+    expect((await h.db.select().from(orders).where(eq(orders.id, id)))[0]!.status).toBe('PENDING');
+    expect((await call('POST', `/api/orders/${id}/cancel`, cashier, { reason: 'priced yesterday' })).statusCode).toBe(200);
+    expect(await stock(productId)).toBe(5);
+  });
+
+  it('a pending order cannot be voided', async () => {
+    const { id } = await create(cashier);
+    const res = await call('POST', `/api/orders/${id}/void`, admin, { reason: 'x' });
+    expect(res.statusCode).toBe(400);
+    expect(res.body).toContain('cancel a pending order instead');
+  });
+
+  it('pay and cancel are refused to showroom staff', async () => {
+    const { id } = await create(cashier);
+    expect((await call('POST', `/api/orders/${id}/pay`, sales, { payment_method: 'CASH' })).statusCode).toBe(403);
+    expect((await call('POST', `/api/orders/${id}/cancel`, sales, { reason: 'x' })).statusCode).toBe(403);
+  });
+});
+
+describe('showroom staff (SALES)', () => {
+  it('must give the customer, and a phone of at least 6 digits', async () => {
+    const p = await piece();
+    expect((await call('POST', '/api/orders', sales, { items: [line(p.id)] })).statusCode).toBe(422);
+    const short = await call('POST', '/api/orders', sales, { items: [line(p.id)], customer: { name: 'Rana', phone: '12-34' } });
+    expect(short.statusCode).toBe(422);
+    expect(await stock(p.id)).toBe(5);
+  });
+
+  it('a new phone makes a customer; the same phone again reuses it', async () => {
+    const tel = phone();
+    const a = await create(sales, { customer: { name: 'Rana', phone: tel } });
+    const b = await create(sales, { customer: { name: 'Rana H', phone: tel.replace(/ /g, '-'), email: 'rana@example.test' } });
+    const [oa] = await h.db.select().from(orders).where(eq(orders.id, a.id));
+    const [ob] = await h.db.select().from(orders).where(eq(orders.id, b.id));
+    expect(oa!.customerId).not.toBeNull();
+    expect(ob!.customerId).toBe(oa!.customerId);
+    const [c] = await h.db.select().from(customers).where(eq(customers.id, oa!.customerId!));
+    expect(c).toMatchObject({ name: 'Rana', email: 'rana@example.test', phoneKey: tel.replace(/\D/g, '') });
+  });
+
+  it('an unknown customer_id is 404', async () => {
+    const p = await piece();
+    expect((await call('POST', '/api/orders', sales, { items: [line(p.id)], customer_id: newId() })).statusCode).toBe(404);
+  });
+
+  it('sees only their own orders, and not the list, receipts or buybacks', async () => {
+    const { id } = await create(sales, { customer: { name: 'Own', phone: phone() } });
+    expect((await call('GET', `/api/orders/${id}`, sales)).statusCode).toBe(200);
+    expect((await call('GET', `/api/orders/${id}`, sales2)).statusCode).toBe(404);
+    expect((await call('GET', `/api/orders/${id}`, cashier)).statusCode).toBe(200);
+    expect((await call('GET', '/api/orders', sales)).statusCode).toBe(403);
+    expect((await call('GET', `/api/orders/${id}/receipt`, sales)).statusCode).toBe(403);
+    expect((await call('GET', '/api/buybacks', sales)).statusCode).toBe(403);
+    // nor pay out cash for a buyback, nor collect payment: the guard answers before the body is read
+    expect((await call('POST', '/api/buybacks', sales, {})).statusCode).toBe(403);
+    expect((await call('POST', `/api/orders/${id}/pay`, sales, { payment_method: 'CASH' })).statusCode).toBe(403);
+  });
+});
+
+describe('customers', () => {
+  it('lookup needs 4 digits and finds by phone prefix', async () => {
+    const tel = phone();
+    await create(sales, { customer: { name: 'Lookup Person', phone: tel } });
+    const digits = tel.replace(/\D/g, '');
+    const few = await call('GET', `/api/customers/lookup?phone=${digits.slice(0, 3)}`, sales);
+    expect(few.json()).toEqual([]);
+    const hit = await call('GET', `/api/customers/lookup?phone=${digits.slice(0, 9)}`, sales);
+    expect(hit.statusCode).toBe(200);
+    expect(hit.json<{ name: string }[]>().map((c) => c.name)).toContain('Lookup Person');
+  });
+
+  it('list and detail are admin only and count paid orders', async () => {
+    const tel = phone();
+    const { id } = await create(cashier, { customer: { name: 'Stats Person', phone: tel } });
+    await call('POST', `/api/orders/${id}/pay`, cashier, { payment_method: 'CASH' });
+    expect((await call('GET', '/api/customers', cashier)).statusCode).toBe(403);
+    const list = await call('GET', '/api/customers?search=Stats%20Person', admin);
+    expect(list.statusCode, list.body).toBe(200);
+    const { items, total } = list.json<{ items: { id: string; name: string }[]; total: number }>();
+    expect(total).toBeGreaterThanOrEqual(1);
+    const row = items.find((c) => c.name === 'Stats Person')!;
+    const detail = await call('GET', `/api/customers/${row.id}`, admin);
+    expect(detail.statusCode, detail.body).toBe(200);
+    expect(JSON.stringify(detail.json())).toContain(id);
+    expect((await call('GET', `/api/customers/${newId()}`, admin)).statusCode).toBe(404);
+  });
+
+  it('PATCH edits the customer, keeps phone_key in step and writes CUSTOMER_UPDATED; a blank name is 422', async () => {
+    const { id } = await create(sales, { customer: { name: 'Edit Me', phone: phone() } });
+    const [o] = await h.db.select().from(orders).where(eq(orders.id, id));
+    const cid = o!.customerId!;
+    expect((await call('PATCH', `/api/customers/${cid}`, admin, { name: '  ' })).statusCode).toBe(422);
+    const res = await call('PATCH', `/api/customers/${cid}`, admin, { name: 'Edited', phone: '03 123 456' });
+    expect(res.statusCode, res.body).toBe(200);
+    const [c] = await h.db.select().from(customers).where(eq(customers.id, cid));
+    expect(c).toMatchObject({ name: 'Edited', phoneKey: '03123456' });
+    expect((await ledgerRows(h.db, INVENTORY_EVENT.CUSTOMER_UPDATED)).some((r) => r.refId === cid)).toBe(true);
+    expect((await call('PATCH', `/api/customers/${cid}`, cashier, { name: 'x' })).statusCode).toBe(403);
+  });
+});

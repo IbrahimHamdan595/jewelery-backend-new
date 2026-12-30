@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { who } from '../../core/auth-audit.js';
 import { fieldDiff, type FieldChange } from '../../core/field-diff.js';
@@ -10,36 +10,41 @@ import { hashPassword } from '../../core/password.js';
 import type { Db, Tx } from '../../db/client.js';
 import { users } from '../../db/schema.js';
 import { signedIn, type AuthHooks } from '../../plugins/auth.js';
-import { staffCreateBody, staffOut, staffParams, staffUpdateBody, type StaffUpdate } from './schemas.js';
+import { STAFF_ROLES, staffCreateBody, staffOut, staffParams, staffUpdateBody, type StaffUpdate } from './schemas.js';
 
 const NOT_FOUND = 'Staff not found';
 // the hash never leaves the database layer
 const SAFE = { id: users.id, email: users.email, name: users.name, role: users.role, isActive: users.isActive, createdAt: users.createdAt };
-const cashier = (id: string) => and(eq(users.id, id), eq(users.role, 'CASHIER'));
+const staffRow = (id: string) => and(eq(users.id, id), inArray(users.role, [...STAFF_ROLES]));
 
 type StaffRow = typeof users.$inferSelect;
 type Change = { diff: Record<string, FieldChange>; set: Partial<StaffRow>; revoke: boolean };
 
 /** What a PATCH does to a row: the diff for the ledger, the columns to write, and whether every session ends. Pure. */
-function staffChange(row: Pick<StaffRow, 'name' | 'isActive'>, body: StaffUpdate, hash: string | null): Change {
+function staffChange(row: Pick<StaffRow, 'name' | 'isActive' | 'role'>, body: StaffUpdate, hash: string | null): Change {
   const diff = fieldDiff(
-    { name: row.name, is_active: row.isActive },
-    { name: body.name ?? row.name, is_active: body.is_active ?? row.isActive },
+    { name: row.name, is_active: row.isActive, role: row.role },
+    { name: body.name ?? row.name, is_active: body.is_active ?? row.isActive, role: body.role ?? row.role },
   );
   const set: Partial<StaffRow> = {};
   if (diff.name) set.name = body.name as string;
   if (diff.is_active) set.isActive = body.is_active as boolean;
+  if (diff.role) set.role = body.role!;
   if (hash !== null) {
     set.passwordHash = hash;
     diff.password_hash = { from: '***', to: '***' };
   }
-  return { diff, set, revoke: hash !== null || (row.isActive && body.is_active === false) };
+  return { diff, set, revoke: endsSessions(row, body, hash, diff) };
 }
+
+/** A new password, switching the account off, or a new role (it rides in the session; the frontend routes on it) signs the person out. */
+const endsSessions = (row: Pick<StaffRow, 'isActive'>, body: StaffUpdate, hash: string | null, diff: Record<string, FieldChange>): boolean =>
+  hash !== null || (row.isActive && body.is_active === false) || 'role' in diff;
 
 async function applyUpdate(db: Db, id: string, body: StaffUpdate, hash: string | null, actorId: string) {
   return db.transaction(async (tx: Tx) => {
     // [SCALE] NO KEY UPDATE: two edits queue here, so every `from` is what the other wrote; FOR UPDATE would deadlock with a ledger append's KEY SHARE
-    const [row] = await tx.select().from(users).where(cashier(id)).for('no key update');
+    const [row] = await tx.select().from(users).where(staffRow(id)).for('no key update');
     if (!row) throw new HttpError(404, NOT_FOUND);
     const { diff, set, revoke } = staffChange(row, body, hash);
     if (Object.keys(diff).length === 0) return row;
@@ -58,18 +63,18 @@ export const staffRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = a
   const admin = { preValidation: auth.requireAdmin };
 
   app.get('/', { prefixTrailingSlash: 'no-slash', ...admin }, async () => {
-    const rows = await db.select(SAFE).from(users).where(eq(users.role, 'CASHIER')).orderBy(desc(users.createdAt), desc(users.id));
+    const rows = await db.select(SAFE).from(users).where(inArray(users.role, [...STAFF_ROLES])).orderBy(desc(users.createdAt), desc(users.id));
     return rows.map(staffOut);
   });
 
   app.post('/', { prefixTrailingSlash: 'no-slash', ...admin, schema: { body: staffCreateBody } }, async (req, reply) => {
-    const { email, name, password } = req.body;
+    const { email, name, password, role } = req.body;
     const passwordHash = await hashPassword(password); // before the transaction: no connection waits on bcrypt
     const created = await db.transaction(async (tx) => {
       // [SCALE] one race-safe statement: the unique email decides, whatever the case it was typed in
       const [row] = await tx
         .insert(users)
-        .values({ id: newId(), email, name, passwordHash, role: 'CASHIER', isActive: true, tokenVersion: 0 })
+        .values({ id: newId(), email, name, passwordHash, role, isActive: true, tokenVersion: 0 })
         .onConflictDoNothing({ target: users.email })
         .returning(SAFE);
       if (!row) throw new HttpError(400, 'Email already in use');
@@ -98,7 +103,7 @@ export const staffRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = a
       const [done] = await tx
         .update(users)
         .set({ isActive: false, tokenVersion: sql`${users.tokenVersion} + 1`, updatedAt: sql`now()` })
-        .where(and(cashier(id), eq(users.isActive, true)))
+        .where(and(staffRow(id), eq(users.isActive, true)))
         .returning({ id: users.id });
       if (done) {
         await appendInventoryEvent(tx, {
@@ -110,7 +115,7 @@ export const staffRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = a
         });
         return;
       }
-      const [exists] = await tx.select({ id: users.id }).from(users).where(cashier(id));
+      const [exists] = await tx.select({ id: users.id }).from(users).where(staffRow(id));
       if (!exists) throw new HttpError(404, NOT_FOUND);
     });
     return reply.code(204).send();

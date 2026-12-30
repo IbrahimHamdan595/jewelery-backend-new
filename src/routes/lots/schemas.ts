@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { pydanticJsonOrNull } from '../../core/datetime-out.js';
-import { decimalString, instantField, parseChoice, textField } from '../../core/fields.js';
+import { decimalString, instantField, maxChars, orNull, parseChoice, textField } from '../../core/fields.js';
 import { lotsourceEnum } from '../../db/schema.js';
 
 type LotSource = (typeof lotsourceEnum.enumValues)[number];
@@ -12,6 +12,9 @@ export function parseLotSource(raw: string): LotSource {
   return parseChoice(lotsourceEnum.enumValues, raw, `Invalid source '${raw}'`);
 }
 
+/** A lot's name as typed where it is made (Node only): trimmed, blank is none. */
+export const lotLabelField = orNull(textField.pipe(maxChars(80)).transform((s) => s.trim() || null));
+
 // Python's field order; prefault so the default is scaled like a sent value
 export const lotCreateBody = z.object({
   karat: textField,
@@ -20,6 +23,7 @@ export const lotCreateBody = z.object({
   cost_basis_usd: decimalString({ precision: 12, scale: 2, ge: 0 }).prefault('0'),
   acquired_at: instantField.nullable().optional(),
   notes: textField.nullable().optional(),
+  label: lotLabelField,
 });
 
 // unknown keys are stripped, so weight cannot change here
@@ -38,6 +42,7 @@ type LotRow = {
   costBasisUsd: string;
   acquiredAt: string | null;
   notes: string | null;
+  label: string | null;
   isDepleted: boolean;
   createdAt: string | null;
   updatedAt: string | null;
@@ -55,6 +60,7 @@ export const lotOut = (l: LotRow) => ({
   cost_basis_usd: l.costBasisUsd,
   acquired_at: pydanticJsonOrNull(l.acquiredAt),
   notes: l.notes,
+  label: l.label,
   is_depleted: l.isDepleted,
   created_at: pydanticJsonOrNull(l.createdAt),
   updated_at: pydanticJsonOrNull(l.updatedAt),

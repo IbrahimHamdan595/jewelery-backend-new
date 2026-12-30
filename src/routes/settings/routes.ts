@@ -1,5 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import type { Config } from '../../config.js';
 import { assertReadyForAutoPost } from '../../core/auto-post.js';
 import { fieldDiff, type DiffValue } from '../../core/field-diff.js';
 import { HttpError } from '../../core/http-errors.js';
@@ -96,17 +97,19 @@ async function applyPatch(db: Db, patch: Patch, actorId: string) {
   });
 }
 
-export const settingsRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = async (app, { db, auth }) => {
+export const settingsRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; gold: Config['gold'] }> = async (app, { db, auth, gold }) => {
+  // The poller runs on GOLD_REFRESH_MINUTES; the column is never read, so it would show a number nothing obeys.
+  const out = (row: SettingsRow) => ({ ...settingsOut(row), gold_refresh_minutes: gold.refreshMinutes });
   const read = async () => {
     const row = await getSettings(db);
     if (!row) throw new HttpError(404, NOT_FOUND);
-    return settingsOut(row);
+    return out(row);
   };
   app.get('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.requireUser }, read);
   app.patch('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.requireAdmin, schema: { body: settingsPatchBody } }, async (req) => {
     const patch = patchOf(req.body);
     // [SCALE] an empty patch is a plain read: no transaction, lock or write
     if (Object.keys(patch).length === 0) return read();
-    return settingsOut(await applyPatch(db, patch, signedIn(req).id));
+    return out(await applyPatch(db, patch, signedIn(req).id));
   });
 };

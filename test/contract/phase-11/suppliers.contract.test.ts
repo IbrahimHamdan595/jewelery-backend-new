@@ -191,7 +191,7 @@ const NOT_IN_THE_RECORDING: { why: string; pinnedBy: string; tests: string[] }[]
     pinnedBy: PURCHASES,
     tests: [
       "it.each(REFUSALS)('$name'",
-      "stone 200.00, due 200.00 → 201; the piece costs 800.00 with stone 200.00",
+      "stone 200.00 on a 1000.00 piece, due 1000.00 → 201; the piece costs 800.00 with stone 200.00",
     ],
   },
   {

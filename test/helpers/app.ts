@@ -55,7 +55,7 @@ export async function harness(env: NodeJS.ProcessEnv = {}, opts: { pdf?: PdfRend
   }
 }
 
-type Role = 'ADMIN' | 'CASHIER' | 'ACCOUNTANT' | 'MANAGER';
+type Role = 'ADMIN' | 'CASHIER' | 'ACCOUNTANT' | 'MANAGER' | 'SALES';
 
 export async function addUser(
   db: Db,

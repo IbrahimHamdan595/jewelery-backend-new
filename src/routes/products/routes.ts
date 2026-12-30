@@ -12,8 +12,9 @@ import { parseKarat } from '../../core/karat.js';
 import { pgError } from '../../core/pg-error.js';
 import { readSnapshot, type Db, type Tx } from '../../db/client.js';
 import { products } from '../../db/schema.js';
-import { signedIn, type AuthHooks } from '../../plugins/auth.js';
-import { escapeLike, pageOffset, queryBool, queryInt } from '../query.js';
+import { seesCost, signedIn, type AuthHooks } from '../../plugins/auth.js';
+import { pageOffset, queryBool, queryInt } from '../query.js';
+import { escapeLike } from '../../core/fields.js';
 import { PRODUCT_DECIMALS, productCreateBody, productOut, productParams, productUpdateBody, type ProductCreate, type ProductUpdate } from './schemas.js';
 
 const NOT_FOUND = 'Product not found';
@@ -169,7 +170,8 @@ async function isReferenced(tx: Tx, id: string): Promise<boolean> {
         OR EXISTS (SELECT 1 FROM walkin_buybacks WHERE product_id = ${id})
         OR EXISTS (SELECT 1 FROM supplier_purchase_items WHERE product_id = ${id})
         OR EXISTS (SELECT 1 FROM gold_lots WHERE source_ref_type = 'product' AND source_ref_id = ${id})
-        OR EXISTS (SELECT 1 FROM manual_adjustments WHERE target_type = 'PRODUCT' AND target_id = ${id}) AS referenced`);
+        OR EXISTS (SELECT 1 FROM manual_adjustments WHERE target_type = 'PRODUCT' AND target_id = ${id})
+        OR EXISTS (SELECT 1 FROM stock_take_lines WHERE ref_type = 'PRODUCT' AND ref_id = ${id}) AS referenced`);
   return rows[0]?.referenced === true;
 }
 
@@ -200,6 +202,10 @@ function listWhere(q: z.output<typeof listQuery>) {
   );
 }
 
+// What a piece cost is the shop's margin: the counter (CASHIER, SALES) reads the product without it.
+const outFor = (role: string) => (p: Parameters<typeof productOut>[0]) =>
+  seesCost(role) ? productOut(p) : { ...productOut(p), cost_basis_usd: null, stone_cost_usd: null };
+
 export const productRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = async (app, { db, auth }) => {
   const admin = { preValidation: auth.requireAdmin };
   const find = async (id: string): Promise<Row> => {
@@ -215,10 +221,11 @@ export const productRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> =
       (await tx.select({ n: count() }).from(products).where(where))[0]?.n ?? 0,
       await tx.select().from(products).where(where).orderBy(desc(products.createdAt), desc(products.id)).limit(page_size).offset(pageOffset(page, page_size)),
     ] as const);
-    return { items: rows.map(productOut), total, page, page_size };
+    const out = outFor(signedIn(req).role);
+    return { items: rows.map(out), total, page, page_size };
   });
 
-  app.get('/:id', { preValidation: auth.requireUser, schema: { params: productParams } }, async (req) => productOut(await find(req.params.id)));
+  app.get('/:id', { preValidation: auth.requireUser, schema: { params: productParams } }, async (req) => outFor(signedIn(req).role)(await find(req.params.id)));
 
   app.post('/', { prefixTrailingSlash: 'no-slash', ...admin, schema: { body: productCreateBody } }, async (req, reply) => {
     try {
