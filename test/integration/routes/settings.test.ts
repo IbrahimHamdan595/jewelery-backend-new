@@ -64,10 +64,16 @@ describe('access', () => {
     ]);
   });
 
-  it('the karat markups are null for CASHIER and SALES, the figures for ADMIN and ACCOUNTANT', async () => {
-    const none = { markup_k18: null, markup_k21: null, markup_k24: null };
-    const zero = { markup_k18: '0.00', markup_k21: '0.00', markup_k24: '0.00' };
-    for (const [role, want] of [['CASHIER', none], ['SALES', none], ['ADMIN', zero], ['ACCOUNTANT', zero]] as const) {
+  it('the margins and karat markups are null for CASHIER and SALES, the making charge is not; the figures for ADMIN and ACCOUNTANT', async () => {
+    const none = {
+      default_margin_pct: null, default_buyback_margin_mode: null, default_buyback_margin_value: null, markup_k18: null, markup_k21: null, markup_k24: null,
+      default_making_charge: '25.00',
+    };
+    const all = {
+      default_margin_pct: '15.00', default_buyback_margin_mode: 'USD_PER_GRAM', default_buyback_margin_value: '2.0000',
+      markup_k18: '0.00', markup_k21: '0.00', markup_k24: '0.00', default_making_charge: '25.00',
+    };
+    for (const [role, want] of [['CASHIER', none], ['SALES', none], ['ADMIN', all], ['ACCOUNTANT', all]] as const) {
       expect((await get(await roleCookie(h.app, h.db, role))).json(), role).toMatchObject(want);
     }
   });

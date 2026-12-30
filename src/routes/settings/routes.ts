@@ -107,8 +107,10 @@ export const settingsRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; go
   };
   app.get('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.requireUser }, async (req) => {
     const all = await read();
-    // the markups are part of the margin: confidential from the counter (CASHIER, SALES)
-    return seesCost(signedIn(req).role) ? all : { ...all, markup_k18: null, markup_k21: null, markup_k24: null };
+    if (seesCost(signedIn(req).role)) return all;
+    // the margins, and the markups that are part of them, are confidential from the counter (CASHIER, SALES)
+    const hidden = { default_margin_pct: null, markup_k18: null, markup_k21: null, markup_k24: null, default_buyback_margin_mode: null, default_buyback_margin_value: null };
+    return { ...all, ...hidden };
   });
   app.patch('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.requireAdmin, schema: { body: settingsPatchBody } }, async (req) => {
     const patch = patchOf(req.body);

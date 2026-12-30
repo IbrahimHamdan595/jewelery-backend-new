@@ -80,6 +80,20 @@ describe('quote', () => {
     expect(res.json()).toMatchObject({ margin_mode: 'PERCENT', margin_value: '5.0000', purity_rate: '99.90', effective_rate_per_gram: '94.91', buy_price: '474.53' });
   });
 
+  it('the margin is confidential: a cashier reads it null on the quote, the new buyback, the list and the buyback; the office reads it; the price is the same', async () => {
+    await override('100.00');
+    const made = await post(pure());
+    expect(made.json()).toMatchObject({ buyback_margin_mode: null, buyback_margin_value: null, buy_price_usd: '855.00' });
+    const { id } = made.json<{ id: string }>();
+    for (const [cookie, mode, value] of [[cashier, null, null], [admin, 'USD_PER_GRAM', '2.0000'], [accountant, 'USD_PER_GRAM', '2.0000']] as const) {
+      const read = async (url: string) => (await h.app.inject({ method: 'GET', url: `/api/buybacks${url}`, headers: { cookie } })).json();
+      expect(await read('/quote?karat=K21&weight_grams=10')).toMatchObject({ margin_mode: mode, margin_value: value, buy_price: '855.00' });
+      const kept = { buyback_margin_mode: mode, buyback_margin_value: value, buy_price_usd: '855.00' };
+      expect(await read(`/${id}`)).toMatchObject(kept);
+      expect((await read('?page_size=100')).items.find((i: { id: string }) => i.id === id)).toMatchObject(kept);
+    }
+  });
+
   it("weight_grams and margin_value echo at column scale: '5' → '5.000' and '5.0000' (Python echoed '5' as sent)", async () => {
     await override('100.00');
     const res = await quote('?karat=K24&weight_grams=5&margin_mode=PERCENT&margin_value=5');
@@ -168,6 +182,11 @@ const unitRow = async (kind: Kind, id: string) => {
   return (await h.db.select().from(t).where(eq(t.id, id)))[0]!;
 };
 const qtyOf = async (kind: Kind, id: string) => (await unitRow(kind, id)).onHandQty;
+/** The margin as stored: the cashier who buys does not read it back. */
+const marginOf = async (id: string) => {
+  const r = await buybackRow(id);
+  return [r.buybackMarginMode, r.buybackMarginValue];
+};
 const buybackRow = async (id: string) => (await h.db.select().from(walkinBuybacks).where(eq(walkinBuybacks.id, id)))[0]!;
 const rowsFor = async (refId: string) => (await ledgerRows(h.db)).filter((r) => r.refId === refId);
 const ackRows = () => ledgerRows(h.db, INVENTORY_EVENT.SALE_ON_STALE_RATE_ACK);
@@ -229,9 +248,10 @@ describe('create: pure gold', () => {
     expect(out).toEqual({
       id: expect.any(String), occurred_at: expect.stringMatching(STAMP), seller_name: 'Walk-in Seller', seller_phone: '+96170000000', cashier_id: cashierId,
       kind: 'PURE_GOLD', karat: 'K21', weight_grams: '10.000', quantity: null, coin_type_id: null, ounce_type_id: null, result_lot_id: expect.any(String),
-      product_id: null, buy_price_usd: '855.00', gold_rate_at_buy: '100.00', buyback_margin_mode: 'USD_PER_GRAM', buyback_margin_value: '2.0000',
+      product_id: null, buy_price_usd: '855.00', gold_rate_at_buy: '100.00', buyback_margin_mode: null, buyback_margin_value: null,
       price_mode: 'FORMULA', notes: 'ring',
     });
+    expect(await marginOf(out.id)).toEqual(['USD_PER_GRAM', '2.0000']);
     expect(out.id).not.toBe('mine');
     const stored = await buybackRow(out.id);
     expect(out.occurred_at).toBe(`${isoformat(stored.occurredAt!).slice(0, -6)}Z`);
@@ -265,14 +285,16 @@ describe('create: pure gold', () => {
 
   it("a manual price 500.00 → MANUAL, null margins (a bad margin_mode is ignored, as Python); the lot costs 500.00", async () => {
     const out = (await post(pure({ manual_price: '500', margin_mode: 'BOGUS', margin_value: '7' }))).json();
-    expect(out).toMatchObject({ buy_price_usd: '500.00', price_mode: 'MANUAL', buyback_margin_mode: null, buyback_margin_value: null, gold_rate_at_buy: '100.00' });
+    expect(out).toMatchObject({ buy_price_usd: '500.00', price_mode: 'MANUAL', gold_rate_at_buy: '100.00' });
+    expect(await marginOf(out.id)).toEqual([null, null]);
     expect((await h.db.select().from(goldLots).where(eq(goldLots.id, out.result_lot_id)))[0]!.costBasisUsd).toBe('500.00');
     expect(((await rowsFor(out.id))[0]!.payload as { price_mode: string }).price_mode).toBe('MANUAL');
   });
 
   it("the body's margin beats the settings': PERCENT 5 on K24 5.000 g → '474.53'", async () => {
     const out = (await post(pure({ karat: 'K24', weight_grams: '5', margin_mode: 'PERCENT', margin_value: '5' }))).json();
-    expect(out).toMatchObject({ buy_price_usd: '474.53', buyback_margin_mode: 'PERCENT', buyback_margin_value: '5.0000', price_mode: 'FORMULA' });
+    expect(out).toMatchObject({ buy_price_usd: '474.53', price_mode: 'FORMULA' });
+    expect(await marginOf(out.id)).toEqual(['PERCENT', '5.0000']);
   });
 });
 
@@ -289,9 +311,9 @@ describe.each(['COIN', 'OUNCE'] as const)('create: %s', (kind) => {
     const out = res.json();
     expect(out).toMatchObject({
       kind, karat: 'K22', weight_grams: '16.000', quantity: 2, coin_type_id: kind === 'COIN' ? t.id : null, ounce_type_id: kind === 'OUNCE' ? t.id : null,
-      result_lot_id: null, product_id: null, buy_price_usd: '1435.20', gold_rate_at_buy: '100.00', buyback_margin_mode: 'USD_PER_GRAM',
-      buyback_margin_value: '2.0000', price_mode: 'FORMULA',
+      result_lot_id: null, product_id: null, buy_price_usd: '1435.20', gold_rate_at_buy: '100.00', price_mode: 'FORMULA',
     });
+    expect(await marginOf(out.id)).toEqual(['USD_PER_GRAM', '2.0000']);
     expect(await qtyOf(kind, t.id)).toBe(5);
     const rows = await rowsFor(out.id);
     expect(rows.map((r) => [r.eventType, r.refType, r.actorUserId])).toEqual([[event, 'walkin_buyback', cashierId]]);
@@ -306,7 +328,8 @@ describe.each(['COIN', 'OUNCE'] as const)('create: %s', (kind) => {
   it("1 piece, manual 3000.00 → '3000.00', MANUAL, null margins (the manual price is the total)", async () => {
     const t = await addUnitType(h.db, kind);
     const out = (await post(unitBuy(kind, t.id, 1, { manual_price: '3000' }))).json();
-    expect(out).toMatchObject({ buy_price_usd: '3000.00', price_mode: 'MANUAL', buyback_margin_mode: null, buyback_margin_value: null, quantity: 1, weight_grams: '8.000' });
+    expect(out).toMatchObject({ buy_price_usd: '3000.00', price_mode: 'MANUAL', quantity: 1, weight_grams: '8.000' });
+    expect(await marginOf(out.id)).toEqual([null, null]);
     const t3 = await addUnitType(h.db, kind);
     expect((await post(unitBuy(kind, t3.id, 3, { manual_price: '3000' }))).json()).toMatchObject({ buy_price_usd: '3000.00', weight_grams: '24.000' });
   });
@@ -348,8 +371,9 @@ describe('create: used piece', () => {
     const out = res.json();
     expect(out).toMatchObject({
       kind: 'USED_PRODUCT', karat: 'K22', weight_grams: '4.500', quantity: null, result_lot_id: null, product_id: null, buy_price_usd: '320.00',
-      gold_rate_at_buy: '100.00', buyback_margin_mode: null, buyback_margin_value: null, price_mode: 'MANUAL',
+      gold_rate_at_buy: '100.00', price_mode: 'MANUAL',
     });
+    expect(await marginOf(out.id)).toEqual([null, null]);
     expect((await counts()).lots).toBe(lots);
     const rows = await rowsFor(out.id);
     expect(rows.map((r) => [r.eventType, r.refType])).toEqual([['BUYBACK_USED_PRODUCT', 'walkin_buyback']]);

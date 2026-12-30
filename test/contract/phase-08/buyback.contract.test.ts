@@ -44,9 +44,22 @@ const meltBangleTwo = (r: RecordedResponse) => withBody(r, (b) => ({ ...b, lot: 
 const NO_COST = 'a product with no tracked cost melts at market value (rate × grams × purity), as a sale costs it; Python made a $0.00 lot';
 const spareLot = (lot: Obj) => ({ ...lot, cost_basis_usd: '90.00' });
 
+const NO_MARGIN = 'the margin is confidential: a cashier reads a quote or a buyback without it';
+const quoteNoMargin = (r: RecordedResponse) => withBody(r, (b) => ({ ...rate2(b), margin_mode: null, margin_value: null }));
+const hidden = (b: Obj): Obj => ({ ...b, buyback_margin_mode: null, buyback_margin_value: null });
+const buybackNoMargin = { why: NO_MARGIN, expect: (r: RecordedResponse) => withBody(r, hidden) };
+const listNoMargin = { why: NO_MARGIN, expect: (r: RecordedResponse) => withBody(r, (b) => ({ ...b, items: (b.items as Obj[]).map(hidden) })) };
+
 const planned: PlannedDifferences = {
-  'quote-usd': { why: RATE_TEXT, expect: (r) => withBody(r, rate2) },
-  'quote-percent': { why: RATE_TEXT, expect: (r) => withBody(r, rate2) },
+  'quote-usd': { why: `${RATE_TEXT}; ${NO_MARGIN}`, expect: quoteNoMargin },
+  'quote-percent': { why: `${RATE_TEXT}; ${NO_MARGIN}`, expect: quoteNoMargin },
+  'buyback-pure': buybackNoMargin,
+  'buyback-get': buybackNoMargin,
+  'buyback-coin-formula': buybackNoMargin,
+  'buyback-percent': buybackNoMargin,
+  'buyback-drift-ok': buybackNoMargin,
+  'buybacks-list': listNoMargin,
+  'buybacks-list-coin': listNoMargin,
   'quote-margin-too-big': {
     why: 'the non-positive text prints purity and effective through money() (Python printed the unrounded 4-place digits)',
     expect: detail(422, 'Buyback margin produces a non-positive rate (purity_rate=75.00, effective=-5.00). Refusing to compute.'),
