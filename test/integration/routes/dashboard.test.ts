@@ -10,6 +10,7 @@ import { adminCookie, roleCookie, seedRate, type Harness } from '../../helpers/a
 import { addArInvoice } from '../../helpers/ar.js';
 import { addLot, addProduct, addUnitType, firstUserId } from '../../helpers/catalog.js';
 import { accountingHarness, adminId, openPeriodRow, postManual } from '../../helpers/gl.js';
+import { postOrder } from '../../helpers/orders.js';
 import { addOrder, addOrderLine, addPurchase, addSupplier, addSupplierBalance } from '../../helpers/stock.js';
 
 const URL = '/api/reports/dashboard';
@@ -172,4 +173,39 @@ describe('GET /api/reports/dashboard: R-4', () => {
     const res = await h.app.inject({ method: 'GET', url: URL, headers: { cookie: await adminCookie(h.app) } });
     expect([res.statusCode, res.json()]).toEqual([422, { detail: 'GL system account VAT_RECEIVABLE not seeded' }]);
   });
+});
+
+describe('GET /api/reports/dashboard: pieces a PENDING order holds', () => {
+  it('keep their stock value until the order is paid; cancelling keeps it too', async () => {
+    const h = await accountingHarness();
+    try {
+      await seedRate(h.db, { rate24k: '100.00', fetchedAt: ago(HOUR / 60) });
+      const admin = await adminCookie(h.app);
+      const send = (url: string, payload: object) => h.app.inject({ method: 'POST', url, headers: { cookie: admin }, payload });
+      const value = async () => {
+        const v = (await h.app.inject({ method: 'GET', url: URL, headers: { cookie: admin } })).json().inventory_value;
+        return [v.products_usd, v.coins_usd, v.ounces_usd];
+      };
+      const p = await addProduct(h.db, { karat: 'K21', weightGrams: '4.000', onHandQty: 1, costBasisUsd: '250.00' });
+      const c = await addUnitType(h.db, 'COIN', { karat: 'K22', weightGrams: '8.000', onHandQty: 1 });
+      const o = await addUnitType(h.db, 'OUNCE', { karat: 'K24', weightGrams: '10.000', onHandQty: 1 });
+      const order = async () => {
+        const res = await postOrder(h.app, admin, {
+          items: [{ product_id: p.id }, { item_kind: 'COIN', coin_type_id: c.id }, { item_kind: 'OUNCE', ounce_type_id: o.id }],
+        });
+        expect(res.statusCode, res.body).toBe(201);
+        return res.json<{ id: string }>().id;
+      };
+      const all = ['250.00', '733.60', '999.00'];
+      expect(await value()).toEqual(all);
+      const cancelled = await order();
+      expect(await value()).toEqual(all);
+      expect((await send(`/api/orders/${cancelled}/cancel`, { reason: 'left' })).statusCode).toBe(200);
+      expect(await value()).toEqual(all);
+      expect((await send(`/api/orders/${await order()}/pay`, { payment_method: 'CASH' })).statusCode).toBe(200);
+      expect(await value()).toEqual(['0.00', '0.00', '0.00']);
+    } finally {
+      await h.close();
+    }
+  }, 30_000);
 });

@@ -3,6 +3,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { Db } from '../../db/client.js';
 import { z } from 'zod';
 import type { Notify } from '../../core/notify.js';
+import { ownedStock } from '../../core/pending-stock.js';
 import { supplierDriftAlert, supplierDrifts, unitDriftAlert, unitDrifts } from '../../core/reconcile.js';
 import type { AuthHooks } from '../../plugins/auth.js';
 import { queryBool } from '../query.js';
@@ -19,21 +20,22 @@ const ALERTS_SQL = sql`
    WHERE is_active AND min_stock_qty IS NOT NULL AND on_hand_qty <= min_stock_qty AND status NOT IN ('MELTED', 'INACTIVE')
   ORDER BY k, code`;
 
-// Every piece on hand, by karat: the item-level rows behind zakat's HOLDINGS_SQL (same filters, so the sums agree).
+// Every piece the shop owns (on hand or held by a PENDING order), by karat: the item-level rows behind zakat's HOLDINGS_SQL
+// (same filters, so the sums agree).
 // k orders the sources as the screen shows them; a product's group is its category, or the saved category its free text
 // names exactly (older products carry only the text; name_en is unique, so no row doubles), or the bare text.
 const HOLDINGS_SQL = sql`
   SELECT 'products' AS source, p.karat, coalesce(c.name_en, nullif(p.category, '')) AS group_en, c.name_ar AS group_ar,
-         p.id, p.code, p.name_en, p.name_ar, p.on_hand_qty AS qty, (p.weight_grams * p.on_hand_qty)::numeric(14, 3) AS grams, 1 AS k
-    FROM products p
+         p.id, p.code, p.name_en, p.name_ar, p.owned_qty AS qty, (p.weight_grams * p.owned_qty)::numeric(14, 3) AS grams, 1 AS k
+    FROM ${ownedStock('products')} p
     LEFT JOIN categories c ON c.id = p.category_id OR (p.category_id IS NULL AND c.name_en = p.category)
-   WHERE p.status IN ('AVAILABLE', 'RESERVED') AND p.on_hand_qty > 0
+   WHERE p.owned_qty > 0
   UNION ALL
-  SELECT 'coins', karat, NULL, NULL, id, code, name_en, name_ar, on_hand_qty, (weight_grams * on_hand_qty)::numeric(14, 3), 2
-    FROM coin_types WHERE on_hand_qty > 0
+  SELECT 'coins', karat, NULL, NULL, id, code, name_en, name_ar, owned_qty, (weight_grams * owned_qty)::numeric(14, 3), 2
+    FROM ${ownedStock('coin_types')} t WHERE owned_qty > 0
   UNION ALL
-  SELECT 'ounces', karat, NULL, NULL, id, code, name_en, name_ar, on_hand_qty, (weight_grams * on_hand_qty)::numeric(14, 3), 3
-    FROM ounce_types WHERE on_hand_qty > 0
+  SELECT 'ounces', karat, NULL, NULL, id, code, name_en, name_ar, owned_qty, (weight_grams * owned_qty)::numeric(14, 3), 3
+    FROM ${ownedStock('ounce_types')} t WHERE owned_qty > 0
   UNION ALL
   SELECT 'lots', karat, NULL, NULL, id, NULL, label, NULL, NULL, weight_remaining_grams::numeric(14, 3), 4
     FROM gold_lots WHERE NOT is_depleted

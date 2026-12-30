@@ -8,6 +8,7 @@ import { currentRate, readRateRow, type StalenessConfig } from './gold-rate.js';
 import { INVENTORY_EVENT } from './inventory-ledger.js';
 import { KARAT_PURITY } from './karat.js';
 import { Dec, fixedHalfEven, money } from './money.js';
+import { ownedStock } from './pending-stock.js';
 import { vatReturn, type VatReturnOut } from './vat.js';
 
 /** Python's dash.Windows: Beirut days held as UTC [start, end), all from one clock read. */
@@ -158,7 +159,8 @@ type StockRow = {
 
 /**
  * [SCALE] 6: the stock counts, low stock, aging, dead stock, the valuation sums and the newest history rate (R15) in one statement of scalar
- * subqueries. [SCALE] 9: the aging instants come from TypeScript; each bucket is counted on its own, so a lot with no date counts nowhere (R17).
+ * subqueries. The valuation counts what the shop owns, PENDING orders' pieces included; the other figures count what is on hand.
+ * [SCALE] 9: the aging instants come from TypeScript; each bucket is counted on its own, so a lot with no date counts nowhere (R17).
  */
 async function stockSums(tx: Tx, nowMs: number, rate24k: string): Promise<StockRow> {
   const [d91, d181, d366, dead] = [91, 181, 366, 365].map((d) => new Date(nowMs - d * DAY_MS).toISOString());
@@ -172,10 +174,10 @@ async function stockSums(tx: Tx, nowMs: number, rate24k: string): Promise<StockR
            a.d0_90, a.d90_180, a.d180_365, a.d365_plus,
            (SELECT count(*) FROM products WHERE ${LIVE_PRODUCT} AND on_hand_qty > 0 AND created_at < ${dead}) AS dead,
            (SELECT COALESCE(sum(weight_remaining_grams * ${purity('karat')}), 0) FROM gold_lots WHERE NOT is_depleted) AS pure_grams,
-           (SELECT COALESCE(sum(on_hand_qty * weight_grams * ${purity('karat')}), 0) FROM coin_types WHERE is_active) AS coin_grams,
-           (SELECT COALESCE(sum(on_hand_qty * weight_grams * ${purity('karat')}), 0) FROM ounce_types WHERE is_active) AS ounce_grams,
-           (SELECT COALESCE(sum(on_hand_qty * COALESCE(cost_basis_usd, weight_grams * ${purity('karat')} * ${rate24k}::numeric)), 0)
-              FROM products WHERE ${LIVE_PRODUCT}) AS products_usd
+           (SELECT COALESCE(sum(owned_qty * weight_grams * ${purity('karat')}), 0) FROM ${ownedStock('coin_types')} t WHERE is_active) AS coin_grams,
+           (SELECT COALESCE(sum(owned_qty * weight_grams * ${purity('karat')}), 0) FROM ${ownedStock('ounce_types')} t WHERE is_active) AS ounce_grams,
+           (SELECT COALESCE(sum(owned_qty * COALESCE(cost_basis_usd, weight_grams * ${purity('karat')} * ${rate24k}::numeric)), 0)
+              FROM ${ownedStock('products')} p WHERE is_active AND status <> 'INACTIVE') AS products_usd
       FROM (SELECT count(*) FILTER (WHERE at > ${d91}) AS d0_90, count(*) FILTER (WHERE at <= ${d91} AND at > ${d181}) AS d90_180,
                    count(*) FILTER (WHERE at <= ${d181} AND at > ${d366}) AS d180_365, count(*) FILTER (WHERE at <= ${d366}) AS d365_plus
               FROM (SELECT acquired_at AS at FROM gold_lots WHERE NOT is_depleted
