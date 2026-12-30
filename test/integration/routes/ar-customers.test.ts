@@ -172,6 +172,40 @@ describe('GET /customers search and cap (audit #12: every POS phone becomes a cu
   });
 });
 
+describe('GET /customers paging (the opening-balances screen)', () => {
+  type Page = { items: { id: string; name: string }[]; total: number };
+  const read = async (q: string) => (await call('GET', `/customers${q}`)).json() as Page;
+
+  it('page and page_size give { items, total }: two pages, nobody twice, the search counted', async () => {
+    const tag = `Page${Date.now()}`;
+    for (const n of ['A', 'B', 'C']) await addCustomer(h.db, { name: `${tag} ${n}` });
+    const one = await read(`?search=${tag}&page=1&page_size=2`);
+    const two = await read(`?search=${tag}&page=2&page_size=2`);
+    expect(Object.keys(one)).toEqual(['items', 'total']);
+    expect([one.items.map((i) => i.name), one.total]).toEqual([[`${tag} A`, `${tag} B`], 3]);
+    expect([two.items.map((i) => i.name), two.total]).toEqual([[`${tag} C`], 3]);
+    expect(await read(`?search=${tag}&page=9`)).toEqual({ items: [], total: 3 });
+  });
+
+  it('either parameter alone pages: page 1 and page_size 25 are the defaults; the bounds are 422', async () => {
+    const tag = `Many${Date.now()}`;
+    for (let n = 0; n < 26; n++) await addCustomer(h.db, { name: `${tag} ${String(n).padStart(2, '0')}` });
+    const one = await read(`?search=${tag}&page=1`);
+    expect([one.items.length, one.total]).toEqual([25, 26]);
+    const three = await read(`?search=${tag}&page_size=3`);
+    expect([three.items.map((i) => i.name), three.total]).toEqual([[`${tag} 00`, `${tag} 01`, `${tag} 02`], 26]);
+    for (const q of ['?page=0', '?page_size=0', '?page_size=101']) expect((await call('GET', `/customers${q}`)).statusCode, q).toBe(422);
+  });
+
+  it('with neither parameter the answer is as before: { items } only, all of them up to the limit', async () => {
+    const tag = `Plain${Date.now()}`;
+    for (let n = 0; n < 26; n++) await addCustomer(h.db, { name: `${tag} ${n}` });
+    const all = await read(`?search=${tag}`);
+    expect(Object.keys(all)).toEqual(['items']);
+    expect(all.items).toHaveLength(26);
+  });
+});
+
 describe('POST /customers', () => {
   it("echoes credit_limit '500.00' for '500'; currency defaults to USD; name '' accepted", async () => {
     const res = await create({ name: '', credit_limit: '500' });

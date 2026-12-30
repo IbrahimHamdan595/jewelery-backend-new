@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, inArray, like, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, like, ne, or, sql, type SQL } from 'drizzle-orm';
 import { readSnapshot, type Db, type DbOrTx, type Tx } from '../db/client.js';
 import { arInvoiceLines, arInvoices, arReceiptAllocations, arReceipts, customers, glAccounts } from '../db/schema.js';
 import { applyPayment, checkAllocations, fifoAllocate, type OpenDoc, type Pick as Alloc } from './allocations.js';
@@ -49,21 +49,33 @@ export async function openBalances(q: DbOrTx, customerId?: string): Promise<Map<
   return new Map([...sums].map(([id, v]) => [id, fixedHalfEven(v, 2)]));
 }
 
-/** By name, at most `limit`; `search` matches the name anywhere, or the start of the phone's digits. */
-export async function listCustomers(db: Db, q: { search?: string; limit?: number } = {}): Promise<Array<CustomerRow & { openBalance: string }>> {
-  const term = q.search?.trim() ?? '';
+type ListedCustomer = CustomerRow & { openBalance: string };
+
+/** `search` matches the name anywhere, or the start of the phone's digits. */
+function customerWhere(search = '') {
+  const term = search.trim();
   const digits = phoneKey(term);
-  const where = term
-    ? or(ilike(customers.name, `%${escapeLike(term)}%`), digits ? like(customers.phoneKey, `${digits}%`) : undefined)
-    : undefined;
-  return readSnapshot(db, async (tx) => {
-    // whoever owes (or is owed) comes first, so the capped list never hides a balance behind 200 names
-    const owes = sql`(EXISTS (SELECT 1 FROM ar_invoices i WHERE i.customer_id = ${customers.id} AND i.status IN ('OPEN', 'PARTIAL'))
-      OR EXISTS (SELECT 1 FROM ar_receipts r WHERE r.customer_id = ${customers.id} AND r.unapplied_amount <> 0))`;
-    const rows = await tx.select().from(customers).where(where).orderBy(desc(owes), customers.name, customers.id).limit(q.limit ?? 200);
-    const balances = await openBalances(tx);
-    return rows.map((c) => ({ ...c, openBalance: balances.get(c.id) ?? '0.00' }));
-  });
+  return term ? or(ilike(customers.name, `%${escapeLike(term)}%`), digits ? like(customers.phoneKey, `${digits}%`) : undefined) : undefined;
+}
+
+async function customerRows(tx: Tx, where: SQL | undefined, limit: number, offset = 0): Promise<ListedCustomer[]> {
+  // whoever owes (or is owed) comes first, so the capped list never hides a balance behind 200 names
+  const owes = sql`(EXISTS (SELECT 1 FROM ar_invoices i WHERE i.customer_id = ${customers.id} AND i.status IN ('OPEN', 'PARTIAL'))
+    OR EXISTS (SELECT 1 FROM ar_receipts r WHERE r.customer_id = ${customers.id} AND r.unapplied_amount <> 0))`;
+  const rows = await tx.select().from(customers).where(where).orderBy(desc(owes), customers.name, customers.id).limit(limit).offset(offset);
+  const balances = await openBalances(tx);
+  return rows.map((c) => ({ ...c, openBalance: balances.get(c.id) ?? '0.00' }));
+}
+
+/** By name, at most `limit`. */
+export async function listCustomers(db: Db, q: { search?: string; limit?: number } = {}): Promise<ListedCustomer[]> {
+  return readSnapshot(db, (tx) => customerRows(tx, customerWhere(q.search), q.limit ?? 200));
+}
+
+/** One page of the same list, and how many customers match in all. */
+export async function customerPage(db: Db, q: { search: string; limit: number; offset: number }): Promise<{ rows: ListedCustomer[]; total: number }> {
+  const where = customerWhere(q.search);
+  return readSnapshot(db, async (tx) => ({ total: await tx.$count(customers, where), rows: await customerRows(tx, where, q.limit, q.offset) }));
 }
 
 /** NO KEY UPDATE: invoices, receipts and orders reference the customer by FK, and their KEY SHARE must not wait on us. */

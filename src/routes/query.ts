@@ -23,11 +23,11 @@ function readQueryInt(raw: string, ge: number, le: number, ctx: z.RefinementCtx)
 }
 
 /** FastAPI's Query(fallback, ge=…, le=…) for an int. */
-export function queryInt(fallback: number, ge: number, le = Number.POSITIVE_INFINITY) {
+export function queryInt<D extends number | undefined>(fallback: D, ge: number, le = Number.POSITIVE_INFINITY) {
   return z
     .string()
     .optional()
-    .transform((raw, ctx) => (raw === undefined ? fallback : readQueryInt(raw, ge, le, ctx)));
+    .transform((raw, ctx): number | D => (raw === undefined ? fallback : readQueryInt(raw, ge, le, ctx)));
 }
 
 /** FastAPI's Query(..., ge=…, le=…) for an int: absent is "Field required". */
