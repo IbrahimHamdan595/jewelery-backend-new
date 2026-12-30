@@ -130,7 +130,7 @@ describe('list', () => {
     const body = res.json();
     expect(Object.keys(body)).toEqual(['items', 'total', 'page', 'page_size']);
     expect(body.items.map((i: { id: string }) => i.id)).toEqual([c.id, b.id, a.id]);
-    expect(Object.keys(body.items[0])).toEqual(KEYS);
+    expect(Object.keys(body.items[0])).toEqual([...KEYS, 'held_qty']);
     expect([body.total, body.page, body.page_size]).toEqual([3, 1, 20]);
     const p2 = (await call('GET', `/api/products?category=${t}&page=2&page_size=2`)).json();
     expect(p2.items.map((i: { id: string }) => i.id)).toEqual([a.id]);
@@ -426,7 +426,7 @@ describe('detail', () => {
     const p = await addProduct(h.db);
     const res = await call('GET', `/api/products/${p.id}`);
     expect(res.statusCode).toBe(200);
-    expect(Object.keys(res.json())).toEqual(KEYS);
+    expect(Object.keys(res.json())).toEqual([...KEYS, 'held_qty']);
     const miss = await call('GET', '/api/products/no-such');
     expect([miss.statusCode, miss.json()]).toEqual([404, { detail: 'Product not found' }]);
   });
@@ -740,7 +740,7 @@ describe('cost is for the office, not the counter', () => {
     const cookie = await roleCookie(h.app, h.db, role);
     const p = await addProduct(h.db, { costBasisUsd: '700.00', stoneCostUsd: '150.00', marginPercent: '18.00' });
     const read = (await call('GET', `/api/products/${p.id}`, undefined, cookie)).json();
-    expect(Object.keys(read)).toEqual(KEYS);
+    expect(Object.keys(read)).toEqual([...KEYS, 'held_qty']);
     const listed = (await call('GET', '/api/products?page_size=100', undefined, cookie)).json().items.find((i: { id: string }) => i.id === p.id);
     for (const got of [read, listed]) expect(got).toMatchObject({ cost_basis_usd: null, stone_cost_usd: null, margin_percent: null });
   });

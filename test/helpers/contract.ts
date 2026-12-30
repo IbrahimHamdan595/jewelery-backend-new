@@ -46,9 +46,9 @@ export function maskVolatile(v: unknown): unknown {
   return v;
 }
 
-/** Keys Node adds that Python's models lack: a lot's `label`, a ledger entry's `actor_name` and `ref_label`. */
+/** Keys Node adds that Python's models lack: a lot's `label`, a ledger entry's `actor_name` and `ref_label`, a stock item's `held_qty`. */
 const nodeOnly = (o: object, k: string) =>
-  ('weight_remaining_grams' in o && k === 'label') || ('event_type' in o && 'payload' in o && (k === 'actor_name' || k === 'ref_label'));
+  ('weight_remaining_grams' in o && k === 'label') || ('event_type' in o && 'payload' in o && (k === 'actor_name' || k === 'ref_label')) || ('on_hand_qty' in o && k === 'held_qty');
 
 /** Drops the Node-only keys at any depth; every replay applies it, so recordings stay Python's. */
 export function dropNodeOnly(v: unknown): unknown {

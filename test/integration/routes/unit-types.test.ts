@@ -170,7 +170,7 @@ describe.each([
       const all = (await call('GET', `${base}?search=${t}`)).json();
       expect(all.items.map((i: { id: string }) => i.id)).toEqual([c.id, b.id, a.id]);
       expect(all).toMatchObject({ total: 3, page: 1, page_size: 50 });
-      expect(Object.keys(all.items[0])).toEqual(KEYS);
+      expect(Object.keys(all.items[0])).toEqual([...KEYS, 'held_qty']);
       const p2 = (await call('GET', `${base}?search=${t}&page=2&page_size=2`)).json();
       expect([p2.items.map((i: { id: string }) => i.id), p2.total, p2.page, p2.page_size]).toEqual([[a.id], 3, 2, 2]);
     });
@@ -214,7 +214,7 @@ describe.each([
     it('GET one returns the UnitTypeOut keys', async () => {
       const u = await addUnitType(h.db, which, { minStockQty: 2, photoUrl: 'https://x.test/a.jpg' });
       const res = (await call('GET', `${base}/${u.id}`)).json();
-      expect(Object.keys(res)).toEqual(KEYS);
+      expect(Object.keys(res)).toEqual([...KEYS, 'held_qty']);
       expect(res).toMatchObject({ id: u.id, weight_grams: '8.000', markup_per_gram: '1.5000', margin_value: '10.00', min_stock_qty: 2, on_hand_qty: 0, is_active: true });
       expect(res.created_at).toMatch(/Z$/);
     });

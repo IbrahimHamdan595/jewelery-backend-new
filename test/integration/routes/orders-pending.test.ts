@@ -4,7 +4,7 @@ import { newId } from '../../../src/core/ids.js';
 import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import { customers, goldRateHistory, goldRateOverrides, orders, products, settings } from '../../../src/db/schema.js';
 import { adminCookie, cashierCookie, harness, ledgerRows, roleCookie, type Harness } from '../../helpers/app.js';
-import { addProduct } from '../../helpers/catalog.js';
+import { addProduct, addUnitType } from '../../helpers/catalog.js';
 import { postOrder } from '../../helpers/orders.js';
 
 let h: Harness;
@@ -61,6 +61,28 @@ describe('pending orders', () => {
     expect((await ledgerRows(h.db, INVENTORY_EVENT.ORDER_PAID)).some((r) => r.refId === id)).toBe(true);
     const again = await call('POST', `/api/orders/${id}/pay`, cashier, { payment_method: 'CASH' });
     expect(again.statusCode).toBe(409);
+  });
+
+  it('held_qty: products, coins and bars say how many pieces unpaid orders hold; 0 once the order is paid', async () => {
+    const p = await addProduct(h.db, { weightGrams: '10.000', onHandQty: 1 });
+    const idle = await piece();
+    const c = await addUnitType(h.db, 'COIN', { onHandQty: 3 });
+    const b = await addUnitType(h.db, 'OUNCE', { onHandQty: 1 });
+    const stockOf = async (base: string, id: string) => {
+      const one = (await call('GET', `${base}/${id}`, admin)).json();
+      const listed = (await call('GET', `${base}?page_size=100`, admin)).json<{ items: { id: string; on_hand_qty: number; held_qty: number }[] }>().items.find((i) => i.id === id)!;
+      expect([listed.on_hand_qty, listed.held_qty]).toEqual([one.on_hand_qty, one.held_qty]);
+      return [one.on_hand_qty, one.held_qty];
+    };
+    const all = async () => [await stockOf('/api/products', p.id), await stockOf('/api/products', idle.id), await stockOf('/api/coins', c.id), await stockOf('/api/ounces', b.id)];
+    expect(await all()).toEqual([[1, 0], [5, 0], [3, 0], [1, 0]]);
+    const res = await postOrder(h.app, cashier, {
+      items: [line(p.id), { item_kind: 'COIN', coin_type_id: c.id, quantity: 2 }, { item_kind: 'OUNCE', ounce_type_id: b.id }],
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    expect(await all()).toEqual([[0, 1], [5, 0], [1, 2], [0, 1]]);
+    await call('POST', `/api/orders/${res.json<{ id: string }>().id}/pay`, cashier, { payment_method: 'CASH' });
+    expect(await all()).toEqual([[0, 0], [5, 0], [1, 0], [0, 0]]);
   });
 
   it('the receipt is 409 until the order is paid', async () => {
