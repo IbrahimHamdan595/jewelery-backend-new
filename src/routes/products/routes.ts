@@ -9,7 +9,7 @@ import { newId } from '../../core/ids.js';
 import { INVENTORY_EVENT, appendInventoryEvent } from '../../core/inventory-ledger.js';
 import { nextItemCode } from '../../core/item-code.js';
 import { parseKarat } from '../../core/karat.js';
-import { heldQty } from '../../core/pending-stock.js';
+import { heldJoin } from '../../core/pending-stock.js';
 import { pgError } from '../../core/pg-error.js';
 import { readSnapshot, type Db, type Tx } from '../../db/client.js';
 import { products } from '../../db/schema.js';
@@ -208,13 +208,14 @@ const outFor = (role: string) => (p: Row & { heldQty: number }) => {
   const out = { ...productOut(p), held_qty: p.heldQty };
   return seesCost(role) ? out : { ...out, cost_basis_usd: null, stone_cost_usd: null, margin_percent: null };
 };
-// held_qty: the pieces PENDING orders took off on_hand_qty. sql.raw: a column here would lose its table name and match the subquery's own id.
-const WITH_HELD = { ...getTableColumns(products), heldQty: heldQty('products', sql.raw('products.id')) };
+// held_qty: the pieces PENDING orders took off on_hand_qty
+const HELD = heldJoin('products');
+const WITH_HELD = { ...getTableColumns(products), heldQty: HELD.qty };
 
 export const productRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = async (app, { db, auth }) => {
   const admin = { preValidation: auth.requireAdmin };
   const find = async (id: string) => {
-    const [row] = await db.select(WITH_HELD).from(products).where(eq(products.id, id));
+    const [row] = await db.select(WITH_HELD).from(products).leftJoin(HELD.from, HELD.on).where(eq(products.id, id));
     if (!row) throw new HttpError(404, NOT_FOUND);
     return row;
   };
@@ -224,7 +225,7 @@ export const productRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> =
     const where = listWhere(req.query);
     const [total, rows] = await readSnapshot(db, async (tx) => [
       (await tx.select({ n: count() }).from(products).where(where))[0]?.n ?? 0,
-      await tx.select(WITH_HELD).from(products).where(where).orderBy(desc(products.createdAt), desc(products.id)).limit(page_size).offset(pageOffset(page, page_size)),
+      await tx.select(WITH_HELD).from(products).leftJoin(HELD.from, HELD.on).where(where).orderBy(desc(products.createdAt), desc(products.id)).limit(page_size).offset(pageOffset(page, page_size)),
     ] as const);
     const out = outFor(signedIn(req).role);
     return { items: rows.map(out), total, page, page_size };

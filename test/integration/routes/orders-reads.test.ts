@@ -90,6 +90,15 @@ describe('GET /api/orders/:id', () => {
     expect((await get(`/${o.id}/receipt`)).json<{ lines: { description_ar: string | null }[] }>().lines.map((l) => l.description_ar)).toEqual(names);
   });
 
+  it("a COIN line takes the coin's Arabic name by its kind, even when a product id is set on it too", async () => {
+    const o = await addOrder(h.db, { cashierId: cashierRow.id });
+    const p = await addProduct(h.db, { nameAr: 'خاتم' });
+    const c = await addUnitType(h.db, 'COIN', { nameAr: 'ليرة' });
+    await addOrderLine(h.db, o.id, { lineNo: 1, itemKind: 'COIN', coinTypeId: c.id, productId: p.id });
+    await addOrderLine(h.db, o.id, { lineNo: 2, itemKind: 'COIN', productId: p.id });
+    expect((await get(`/${o.id}`)).json<{ items: { product_name_ar: string | null }[] }>().items.map((i) => i.product_name_ar)).toEqual(['ليرة', null]);
+  });
+
   it('401 without a session; a cashier and an admin get in; unknown → 404 Order not found', async () => {
     const o = await addOrder(h.db);
     expect((await get(`/${o.id}`, null)).statusCode).toBe(401);

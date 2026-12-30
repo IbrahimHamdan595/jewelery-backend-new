@@ -47,7 +47,8 @@ export async function loadOrder(q: DbOrTx, id: string): Promise<LoadedOrder | un
     .select({
       ...getTableColumns(orderItems),
       // the item's name today: the line itself keeps only the English name it was sold under
-      productNameAr: sql<string | null>`nullif(coalesce(${products.nameAr}, ${coinTypes.nameAr}, ${ounceTypes.nameAr}), '')`,
+      productNameAr: sql<string | null>`nullif(CASE ${orderItems.itemKind}
+        WHEN 'PRODUCT' THEN ${products.nameAr} WHEN 'COIN' THEN ${coinTypes.nameAr} WHEN 'OUNCE' THEN ${ounceTypes.nameAr} END, '')`,
     })
     .from(orderItems)
     .leftJoin(products, eq(products.id, orderItems.productId))

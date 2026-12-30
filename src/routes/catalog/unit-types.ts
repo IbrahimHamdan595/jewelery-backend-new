@@ -10,7 +10,7 @@ import { newId } from '../../core/ids.js';
 import { INVENTORY_EVENT, appendInventoryEvent } from '../../core/inventory-ledger.js';
 import { nextItemCode } from '../../core/item-code.js';
 import { parseKarat } from '../../core/karat.js';
-import { heldQty } from '../../core/pending-stock.js';
+import { heldJoin } from '../../core/pending-stock.js';
 import { priceUnit } from '../../core/pricing.js';
 import { readSnapshot, type Db, type Tx } from '../../db/client.js';
 import { coinTypes, ounceTypes } from '../../db/schema.js';
@@ -167,13 +167,13 @@ export const unitTypeRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; ki
   { db, auth, kind, rates, gold },
 ) => {
   const t = kind.table;
-  // held_qty: the pieces PENDING orders took off on_hand_qty. sql.raw: a column here would lose its table name and match the subquery's own id.
-  const held = kind.codeKind === 'COIN' ? 'coin_types' : 'ounce_types';
-  const withHeld = { ...getTableColumns(t), heldQty: heldQty(held, sql.raw(`${held}.id`)) };
+  // held_qty: the pieces PENDING orders took off on_hand_qty
+  const held = heldJoin(kind.codeKind === 'COIN' ? 'coin_types' : 'ounce_types');
+  const withHeld = { ...getTableColumns(t), heldQty: held.qty };
   const admin = { preValidation: auth.requireAdmin };
   const notFound = () => new HttpError(404, `${kind.noun} not found`);
   const find = async (id: string) => {
-    const [row] = await db.select(withHeld).from(t).where(eq(t.id, id));
+    const [row] = await db.select(withHeld).from(t).leftJoin(held.from, held.on).where(eq(t.id, id));
     if (!row) throw notFound();
     return row;
   };
@@ -184,7 +184,7 @@ export const unitTypeRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; ki
     const where = and(search ? or(ilike(t.code, like), ilike(t.nameEn, like)) : undefined, is_active === undefined ? undefined : eq(t.isActive, is_active));
     const [total, rows] = await readSnapshot(db, async (tx) => [
       (await tx.select({ n: count() }).from(t).where(where))[0]?.n ?? 0,
-      await tx.select(withHeld).from(t).where(where).orderBy(desc(t.createdAt), desc(t.id)).limit(page_size).offset(pageOffset(page, page_size)),
+      await tx.select(withHeld).from(t).leftJoin(held.from, held.on).where(where).orderBy(desc(t.createdAt), desc(t.id)).limit(page_size).offset(pageOffset(page, page_size)),
     ] as const);
     return { items: rows.map(outFor(signedIn(req).role)), total, page, page_size };
   });

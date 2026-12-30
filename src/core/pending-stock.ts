@@ -11,6 +11,13 @@ const heldPieces = (table: StockTable) => {
     WHERE o.status = 'PENDING' AND oi.${col} IS NOT NULL GROUP BY oi.${col})`);
 };
 
+/** For a list: LEFT JOIN `from` ON `on` and select `qty` (0 when none), so the PENDING orders are read once, not once per row. */
+export const heldJoin = (table: StockTable) => ({
+  from: sql`${heldPieces(table)} held_pieces`,
+  on: sql.raw(`held_pieces.id = ${table}.id`),
+  qty: sql<number>`COALESCE(held_pieces.held, 0)`,
+});
+
 /** The quantity of the item `id` that PENDING orders hold (0 when none), as a scalar. */
 export const heldQty = (table: StockTable, id: SQLWrapper | string): SQL<number> =>
   sql<number>`COALESCE((SELECT h.held FROM ${heldPieces(table)} h WHERE h.id = ${id}), 0)`;
