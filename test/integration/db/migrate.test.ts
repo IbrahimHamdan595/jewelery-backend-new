@@ -38,7 +38,7 @@ it('migrateDatabase closes its pool on success and on failure', async () => {
 });
 
 it('0018 rewrites the saved phone keys by the same rule as phoneKey', async () => {
-  const phones = ['+961 3 123 999', '00961 3 123 999', '03 123 999', '+33 6 12 34 56 78', '961 123'];
+  const phones = ['+961 3 123 999', '00961 3 123 999', '03 123 999', '+961 71 555 001', '00961 71 555 001', '71 555 001', '+961 03 222 002', '961 123 456 789', '+33 6 12 34 56 78', '961 123'];
   const t = await createTestDatabase();
   try {
     for (const p of phones) {

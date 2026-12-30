@@ -9,8 +9,8 @@ export type ShopCustomerIn = { name: string; phone: string; email: string | null
 /** The digits of a phone number ("03 123-456" → "03123456"), or null when it has none: how a returning customer is recognised. */
 export function phoneKey(phone: string | null | undefined): string | null {
   const digits = (phone ?? '').replace(/\D/g, '');
-  // only Lebanon's own code is folded into the local form (+961 3 123 999 is 03 123 999); other countries' numbers stay as typed
-  return digits.replace(/^(?:00)?961(?=\d{7,}$)/, '0') || null;
+  // Lebanon's code only: 7 digits after it take the local 0 (+961 3 123 999 is 03 123 999), 8 stay as they are (+961 71 555 001 is 71 555 001)
+  return digits.replace(/^(?:00)?961(?=\d{7}$)/, '0').replace(/^(?:00)?961(?=\d{8}$)/, '') || null;
 }
 
 export const MIN_PHONE_DIGITS = 6;
