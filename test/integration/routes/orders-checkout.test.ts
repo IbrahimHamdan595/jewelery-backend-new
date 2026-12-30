@@ -90,7 +90,7 @@ describe('POST /api/orders: totals', () => {
     expect(o.items).toEqual([
       {
         id: expect.any(String), item_kind: 'COIN', product_id: null, coin_type_id: c.id, ounce_type_id: null, quantity: 2, product_code: c.code, product_name: c.nameEn,
-        karat: 'K22', weight_grams: '4.000', gold_rate_at_sale: '100.00', margin_percent: '0.00', making_charge: '0.00', final_price: '1000.00',
+        karat: 'K22', weight_grams: '4.000', gold_rate_at_sale: '100.00', margin_percent: null, making_charge: '0.00', final_price: '1000.00',
         stone_value_at_sale: null, stone_cost_at_sale: null, refunded_qty: 0, refunded_amount: '0.00', refunded_at: null,
       },
     ]);
@@ -98,11 +98,13 @@ describe('POST /api/orders: totals', () => {
     expect(line).toMatchObject({ lineNo: 1, costBasisUsd: '733.60' }); // 100.00 × 4.000 × 0.917 × 2
   });
 
-  it('a bar in PERCENT mode keeps its margin on the line', async () => {
+  it('a bar in PERCENT mode keeps its margin on the line (the cashier is not shown it)', async () => {
     const b = await bar();
     const res = await post(cart([unitLine('OUNCE', b.id)]));
     expect(res.statusCode).toBe(201);
-    expect(res.json().items[0]).toMatchObject({ item_kind: 'OUNCE', ounce_type_id: b.id, margin_percent: '25.00', final_price: '500.00' });
+    expect(res.json().items[0]).toMatchObject({ item_kind: 'OUNCE', ounce_type_id: b.id, margin_percent: null, final_price: '500.00' });
+    const [line] = await h.db.select().from(orderItems).where(eq(orderItems.orderId, res.json().id));
+    expect(line!.marginPercent).toBe('25.00');
   });
 
   it('zero discount is unaffected: 1000.00 + 110.00 VAT = 1110.00', async () => {
@@ -120,7 +122,7 @@ describe('POST /api/orders: totals', () => {
   it('a diamond product includes its stone value, and the line keeps the stone value and cost (the cashier is not shown the cost)', async () => {
     const p = await piece({ stoneValueUsd: '200.00', stoneCostUsd: '120.00', costBasisUsd: '400.00' });
     const o = (await post(cart([prodLine(p.id)]))).json();
-    expect(o.items[0]).toMatchObject({ final_price: '950.00', stone_value_at_sale: '200.00', stone_cost_at_sale: null, margin_percent: '0.00', making_charge: '0.00' });
+    expect(o.items[0]).toMatchObject({ final_price: '950.00', stone_value_at_sale: '200.00', stone_cost_at_sale: null, margin_percent: null, making_charge: '0.00' });
     const [line] = await h.db.select().from(orderItems).where(eq(orderItems.orderId, o.id));
     expect([line!.costBasisUsd, line!.stoneCostAtSale]).toEqual(['400.00', '120.00']); // the product's cost, not the formula
   });

@@ -86,7 +86,7 @@ export function authHooks(db: Db, jwt: Jwt): AuthHooks {
 }
 
 /** The user requireUser put on the request. */
-/** The back office sees what a piece cost; the counter (CASHIER, SALES) sees only what it sells for. */
+/** The back office sees what a piece cost and its margin; the counter (CASHIER, SALES) sees only what it sells for. */
 const SEES_COST = new Set(['ADMIN', 'ACCOUNTANT', 'MANAGER']);
 export const seesCost = (role: string): boolean => SEES_COST.has(role);
 

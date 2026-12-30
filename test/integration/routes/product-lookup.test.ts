@@ -5,7 +5,7 @@ import { getSettings } from '../../../src/core/settings.js';
 import { priceProduct } from '../../../src/core/pricing.js';
 import { products, settings } from '../../../src/db/schema.js';
 import { heroPhotoUrl, LOOKUP_SQL } from '../../../src/routes/products/lookup.js';
-import { adminCookie, cashierCookie, harness, seedRate, testConfig, type Harness } from '../../helpers/app.js';
+import { adminCookie, cashierCookie, harness, roleCookie, seedRate, testConfig, type Harness } from '../../helpers/app.js';
 import { addProduct } from '../../helpers/catalog.js';
 
 let h: Harness;
@@ -55,11 +55,20 @@ describe('P1: priced like checkout', () => {
       'id', 'code', 'name_en', 'name_ar', 'karat', 'weight_grams', 'margin_percent', 'making_charge',
       'gold_rate_24k', 'purity_rate', 'final_price', 'on_hand_qty', 'photo_url',
     ]);
-    expect(res.json()).toMatchObject({ id: ring.id, karat: 'K24', weight_grams: '5.000', margin_percent: '10.00', making_charge: '5.55', gold_rate_24k: '100.00', purity_rate: '99.90', final_price: '855.00', on_hand_qty: 3, photo_url: null });
+    expect(res.json()).toMatchObject({ id: ring.id, karat: 'K24', weight_grams: '5.000', margin_percent: null, making_charge: '5.55', gold_rate_24k: '100.00', purity_rate: '99.90', final_price: '855.00', on_hand_qty: 3, photo_url: null });
 
     const checkout = await checkoutPrice(ring.id);
     expect(checkout.finalPrice).toBe(res.json().final_price);
     expect(checkout.purityRate).toBe(res.json().purity_rate);
+  });
+
+  it('the margin is priced in but shown only to the back office', async () => {
+    await setMarkups('0', '0', '0');
+    await addProduct(h.db, { ...RING, code: 'RING-M' });
+    for (const [role, margin] of [['CASHIER', null], ['SALES', null], ['ADMIN', '10.00'], ['ACCOUNTANT', '10.00']] as const) {
+      const res = await lookup('RING-M', await roleCookie(h.app, h.db, role));
+      expect(res.json(), role).toMatchObject({ margin_percent: margin, final_price: '855.00' });
+    }
   });
 
   it('lookup and checkout agree for every karat with distinct markups 1/2/3 (each markup column pinned)', async () => {

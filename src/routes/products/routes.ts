@@ -202,9 +202,9 @@ function listWhere(q: z.output<typeof listQuery>) {
   );
 }
 
-// What a piece cost is the shop's margin: the counter (CASHIER, SALES) reads the product without it.
+// Cost and margin are confidential: the counter (CASHIER, SALES) reads the product without them.
 const outFor = (role: string) => (p: Parameters<typeof productOut>[0]) =>
-  seesCost(role) ? productOut(p) : { ...productOut(p), cost_basis_usd: null, stone_cost_usd: null };
+  seesCost(role) ? productOut(p) : { ...productOut(p), cost_basis_usd: null, stone_cost_usd: null, margin_percent: null };
 
 export const productRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = async (app, { db, auth }) => {
   const admin = { preValidation: auth.requireAdmin };

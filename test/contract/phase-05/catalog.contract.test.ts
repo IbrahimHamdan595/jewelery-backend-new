@@ -43,11 +43,15 @@ const sortedByKarat = (r: RecordedResponse): RecordedResponse => {
 // audit #4: what a piece cost is the shop's margin, so the counter reads products without it (Python showed it to a cashier)
 const hideCost = (r: RecordedResponse): RecordedResponse => ({
   ...r,
-  body: { ...(r.body as { items: object[] }), items: (r.body as { items: object[] }).items.map((i) => ({ ...i, cost_basis_usd: null, stone_cost_usd: null })) },
+  body: { ...(r.body as { items: object[] }), items: (r.body as { items: object[] }).items.map((i) => ({ ...i, cost_basis_usd: null, stone_cost_usd: null, margin_percent: null })) },
 });
 
+const hideOne = (keys: string[]) => (r: RecordedResponse): RecordedResponse => ({ ...r, body: { ...(r.body as object), ...Object.fromEntries(keys.map((k) => [k, null])) } });
+
 const planned: PlannedDifferences = {
-  'products-as-cashier': { why: 'a cashier reads products without cost_basis_usd and stone_cost_usd (audit #4)', expect: hideCost },
+  'product-as-cashier': { why: 'a cashier reads a product without its margin or cost (audit #4)', expect: hideOne(['cost_basis_usd', 'stone_cost_usd', 'margin_percent']) },
+  'lookup-chain': { why: 'a cashier scans a piece without seeing its margin', expect: hideOne(['margin_percent']) },
+  'products-as-cashier': { why: 'a cashier reads products without cost_basis_usd, stone_cost_usd and margin_percent (audit #4)', expect: hideCost },
   'category-delete-soft': { why: NO_204_CT, expect: noContentType },
   'category-hard-delete': { why: NO_204_CT, expect: noContentType },
   'product-delete-soft': { why: NO_204_CT, expect: noContentType },

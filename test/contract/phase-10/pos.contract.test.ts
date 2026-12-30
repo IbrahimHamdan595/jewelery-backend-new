@@ -116,7 +116,16 @@ const keptRevenue = (r: RecordedResponse) =>
     return { ...b, total_revenue: money(sum), avg_order_value: n ? money(sum.div(n)) : '0.00' };
   });
 
+const P9 = 'P9: the margin is confidential, so a cashier reads margin_percent null (Python showed it)';
+const noMargin = (r: RecordedResponse): RecordedResponse =>
+  withBody(r, (b) => ({ ...b, items: (b.items as Obj[]).map((i) => ({ ...i, margin_percent: null })) }));
+
 const planned: PlannedDifferences = {
+  'checkout-cash': { why: P9, expect: noMargin },
+  'checkout-card': { why: P9, expect: noMargin },
+  'checkout-bar-string-discount': { why: P9, expect: noMargin },
+  'checkout-credit': { why: P9, expect: noMargin },
+  'order-get': { why: P9, expect: noMargin },
   list: { why: KEPT_REVENUE, expect: keptRevenue },
   'list-cashier': { why: KEPT_REVENUE, expect: keptRevenue },
   'list-partial': { why: KEPT_REVENUE, expect: keptRevenue },

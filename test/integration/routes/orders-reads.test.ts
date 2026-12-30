@@ -64,6 +64,13 @@ describe('GET /api/orders/:id', () => {
     expect((await get(`/${o.id}`, admin)).json().items[0].stone_cost_at_sale).toBe('2.50');
   });
 
+  it('the margin is the back office\'s too: a cashier reads null where an admin reads the figure', async () => {
+    const o = await addOrder(h.db, { cashierId: cashierRow.id });
+    await addOrderLine(h.db, o.id, { lineNo: 1, productCode: 'S', marginPercent: '15.00' });
+    expect((await get(`/${o.id}`)).json().items[0].margin_percent).toBeNull();
+    expect((await get(`/${o.id}`, admin)).json().items[0].margin_percent).toBe('15.00');
+  });
+
   it('401 without a session; a cashier and an admin get in; unknown → 404 Order not found', async () => {
     const o = await addOrder(h.db);
     expect((await get(`/${o.id}`, null)).statusCode).toBe(401);

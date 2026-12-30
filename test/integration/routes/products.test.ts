@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import { manualAdjustments, products } from '../../../src/db/schema.js';
-import { adminCookie, cashierCookie, harness, ledgerRows, type Harness } from '../../helpers/app.js';
+import { adminCookie, cashierCookie, harness, ledgerRows, roleCookie, type Harness } from '../../helpers/app.js';
 import { addCategory, addProduct, addReference, type ReferenceKind } from '../../helpers/catalog.js';
 
 let h: Harness;
@@ -736,14 +736,20 @@ describe('ledger', () => {
 });
 
 describe('cost is for the office, not the counter', () => {
-  it('a cashier reads every key but sees no cost_basis_usd / stone_cost_usd; the admin sees both', async () => {
-    const p = await addProduct(h.db, { costBasisUsd: '700.00', stoneCostUsd: '150.00' });
-    const asCashier = (await call('GET', `/api/products/${p.id}`, undefined, cashier)).json();
-    expect(Object.keys(asCashier)).toEqual(KEYS);
-    expect([asCashier.cost_basis_usd, asCashier.stone_cost_usd]).toEqual([null, null]);
-    const listed = (await call('GET', '/api/products?page_size=100', undefined, cashier)).json().items.find((i: { id: string }) => i.id === p.id);
-    expect([listed.cost_basis_usd, listed.stone_cost_usd]).toEqual([null, null]);
-    const asAdmin = (await call('GET', `/api/products/${p.id}`)).json();
-    expect([asAdmin.cost_basis_usd, asAdmin.stone_cost_usd]).toEqual(['700.00', '150.00']);
+  it.each(['CASHIER', 'SALES'] as const)('%s reads every key but sees no cost_basis_usd, stone_cost_usd or margin_percent', async (role) => {
+    const cookie = await roleCookie(h.app, h.db, role);
+    const p = await addProduct(h.db, { costBasisUsd: '700.00', stoneCostUsd: '150.00', marginPercent: '18.00' });
+    const read = (await call('GET', `/api/products/${p.id}`, undefined, cookie)).json();
+    expect(Object.keys(read)).toEqual(KEYS);
+    const listed = (await call('GET', '/api/products?page_size=100', undefined, cookie)).json().items.find((i: { id: string }) => i.id === p.id);
+    for (const got of [read, listed]) expect(got).toMatchObject({ cost_basis_usd: null, stone_cost_usd: null, margin_percent: null });
+  });
+
+  it.each(['ADMIN', 'ACCOUNTANT'] as const)('%s sees all three', async (role) => {
+    const cookie = await roleCookie(h.app, h.db, role);
+    const p = await addProduct(h.db, { costBasisUsd: '700.00', stoneCostUsd: '150.00', marginPercent: '18.00' });
+    const read = (await call('GET', `/api/products/${p.id}`, undefined, cookie)).json();
+    const listed = (await call('GET', '/api/products?page_size=100', undefined, cookie)).json().items.find((i: { id: string }) => i.id === p.id);
+    for (const got of [read, listed]) expect(got).toMatchObject({ cost_basis_usd: '700.00', stone_cost_usd: '150.00', margin_percent: '18.00' });
   });
 });

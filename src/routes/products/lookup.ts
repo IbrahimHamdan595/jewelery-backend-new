@@ -8,7 +8,7 @@ import { HttpError } from '../../core/http-errors.js';
 import { money } from '../../core/money.js';
 import { priceProduct, type KaratMarkups, type PricedProduct } from '../../core/pricing.js';
 import type { Db } from '../../db/client.js';
-import type { AuthHooks } from '../../plugins/auth.js';
+import { seesCost, signedIn, type AuthHooks } from '../../plugins/auth.js';
 
 /** The hero photo's url, else the first photo's, else null (Python: `next(isHero) or photos[0]`). */
 export function heroPhotoUrl(photos: unknown): string | null {
@@ -52,7 +52,7 @@ export const productLookupRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHook
         name_ar: row.nameAr,
         karat: row.karat,
         weight_grams: row.weightGrams,
-        margin_percent: row.marginPercent,
+        margin_percent: seesCost(signedIn(req).role) ? row.marginPercent : null,
         making_charge: row.makingCharge,
         gold_rate_24k: money(rate.rate24k),
         purity_rate: price.purityRate,

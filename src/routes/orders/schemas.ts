@@ -60,7 +60,7 @@ const lineOut = (l: LineRow, showCost: boolean) => ({
   karat: l.karat,
   weight_grams: l.weightGrams,
   gold_rate_at_sale: l.goldRateAtSale,
-  margin_percent: l.marginPercent,
+  margin_percent: showCost ? l.marginPercent : null,
   making_charge: l.makingCharge,
   final_price: l.finalPrice,
   stone_value_at_sale: l.stoneValueAtSale,
@@ -70,7 +70,7 @@ const lineOut = (l: LineRow, showCost: boolean) => ({
   refunded_at: pydanticJsonOrNull(l.refundedAt),
 });
 
-/** OrderOut, in Python's key order; stone cost only for a role that sees cost (seesCost). */
+/** OrderOut, in Python's key order; stone cost and margin only for a role that sees cost (seesCost). */
 export const orderOut = (o: LoadedOrder, showCost: boolean) => ({
   id: o.id,
   order_number: o.orderNumber,
