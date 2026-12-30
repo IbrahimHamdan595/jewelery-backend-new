@@ -166,7 +166,17 @@ describe('showroom staff (SALES)', () => {
     expect(oa!.customerId).not.toBeNull();
     expect(ob!.customerId).toBe(oa!.customerId);
     const [c] = await h.db.select().from(customers).where(eq(customers.id, oa!.customerId!));
-    expect(c).toMatchObject({ name: 'Rana', email: 'rana@example.test', phoneKey: tel.replace(/\D/g, '') });
+    expect(c).toMatchObject({ name: 'Rana', email: 'rana@example.test', phoneKey: `0${tel.replace(/\D/g, '').slice(3)}` });
+  });
+
+  it('+961 3 123 999 is the customer saved as 03 123 999: the lookup finds them and a second order attaches', async () => {
+    const a = await create(sales, { customer: { name: 'Karim', phone: '03 123 999' } });
+    const [oa] = await h.db.select().from(orders).where(eq(orders.id, a.id));
+    const hit = await call('GET', `/api/customers/lookup?phone=${encodeURIComponent('+961 3 123 999')}`, sales);
+    expect(hit.json<{ id: string }[]>().map((c) => c.id)).toEqual([oa!.customerId]);
+    const b = await create(sales, { customer: { name: 'Karim', phone: '+961 3 123 999' } });
+    const [ob] = await h.db.select().from(orders).where(eq(orders.id, b.id));
+    expect(ob!.customerId).toBe(oa!.customerId);
   });
 
   it('an unknown customer_id is 404', async () => {
@@ -192,10 +202,10 @@ describe('customers', () => {
   it('lookup needs 4 digits and finds by phone prefix', async () => {
     const tel = phone();
     await create(sales, { customer: { name: 'Lookup Person', phone: tel } });
-    const digits = tel.replace(/\D/g, '');
+    const digits = `0${tel.replace(/\D/g, '').slice(3)}`; // the local form, as saved
     const few = await call('GET', `/api/customers/lookup?phone=${digits.slice(0, 3)}`, sales);
     expect(few.json()).toEqual([]);
-    const hit = await call('GET', `/api/customers/lookup?phone=${digits.slice(0, 9)}`, sales);
+    const hit = await call('GET', `/api/customers/lookup?phone=${digits.slice(0, 8)}`, sales);
     expect(hit.statusCode).toBe(200);
     expect(hit.json<{ name: string }[]>().map((c) => c.name)).toContain('Lookup Person');
   });

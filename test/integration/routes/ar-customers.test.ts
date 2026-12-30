@@ -160,12 +160,13 @@ describe('GET /customers', () => {
 describe('GET /customers search and cap (audit #12: every POS phone becomes a customer)', () => {
   it('?search= finds by name or by phone digits; ?limit caps the rows (default 200, at most 500)', async () => {
     const tag = `Zed${Date.now()}`;
-    await addCustomer(h.db, { name: `${tag} Haddad`, phone: '+961 71 555 001', phoneKey: '96171555001' });
-    await addCustomer(h.db, { name: `${tag} Khoury`, phone: '+961 03 222 002', phoneKey: '96103222002' });
+    await addCustomer(h.db, { name: `${tag} Haddad`, phone: '+961 3 555 001', phoneKey: '03555001' });
+    await addCustomer(h.db, { name: `${tag} Khoury`, phone: '03 222 002', phoneKey: '03222002' });
     const names = async (q: string) => ((await call('GET', `/customers?${q}`)).json() as { items: { name: string }[] }).items.map((i) => i.name);
     expect(await names(`search=${tag}`)).toEqual([`${tag} Haddad`, `${tag} Khoury`]);
     expect(await names(`search=${tag.toLowerCase()} kho`)).toEqual([`${tag} Khoury`]);
-    expect(await names('search=96171555')).toContain(`${tag} Haddad`);
+    expect(await names('search=035550')).toContain(`${tag} Haddad`);
+    expect(await names(`search=${encodeURIComponent('+961 3 555 001')}`)).toContain(`${tag} Haddad`);
     expect(await names(`search=${tag}&limit=1`)).toHaveLength(1);
     expect((await call('GET', '/customers?limit=501')).statusCode).toBe(422);
   });
