@@ -95,6 +95,8 @@ export type CheckoutIn = {
   customer: ShopCustomerIn | null;
   /** `value` the exact decimal, `text` as sent (it prints in the 422). */
   discount_percent: { value: string; text: string };
+  /** The total the customer was shown. */
+  expected_total_usd: { value: string; text: string };
   stale_rate_ack?: StaleRateAck | null;
 };
 type CheckoutCtx = { actorId: string; role: string; gold: Config['gold'] };
@@ -205,6 +207,12 @@ function assertDiscount(d: CheckoutIn['discount_percent'], max: string): void {
   if (new Dec(d.value).gt(max)) throw bad(422, `Discount ${d.text}% exceeds the maximum allowed ${max}%`);
 }
 
+/** The rate can move between the screen's last poll and the confirm: never sell at a total nobody was told. */
+function assertShownTotal(shown: string, total: string): void {
+  if (new Dec(total).eq(shown)) return;
+  throw bad(409, `The price changed while you were checking out: the screen showed ${new Dec(shown).toFixed(2)}, today's price is ${total}. Refresh and confirm again.`);
+}
+
 /** The gold rate is read here, uncached, so a sale never prices off a rate older than its own transaction. */
 async function readRate(tx: Tx, gold: Config['gold'], ack: StaleRateAck | null | undefined): Promise<CurrentRate> {
   const rate = currentRate(await readRateRow(tx), gold);
@@ -240,6 +248,7 @@ export async function checkout(tx: Tx, b: CheckoutIn, ctx: CheckoutCtx): Promise
   const t = orderTotals(subtotal, settings, b.discount_percent.value);
   if (subtotal.gt(PRICE_MAX)) throw bad(422, `Order total ${subtotal.toFixed(2)} is above ${PRICE_MAX}.`);
   if (new Dec(t.total).gt(PRICE_MAX)) throw bad(422, `Order total ${t.total} is above ${PRICE_MAX}.`); // total_usd is numeric(12,2) too; VAT can push a legal subtotal over
+  assertShownTotal(b.expected_total_usd.value, t.total);
   const customer = await resolveCustomer(tx, b, ctx.actorId);
   const { rows } = await tx.execute<{ now: string }>(sql`SELECT now() AS now`);
   const orderNumber = await nextDocNo(tx, 'ORD', beirutDate(rows[0]!.now));

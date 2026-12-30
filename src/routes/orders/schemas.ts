@@ -27,6 +27,8 @@ export const checkoutBody = z.object({
   customer_id: orNull(textField),
   customer: customerIn.nullable().default(null),
   discount_percent: decimalTextWith(2).default({ value: '0', text: '0' }),
+  /** the total the screen showed: the sale is refused (409) when today's price gives another one */
+  expected_total_usd: decimalTextWith(2),
   stale_rate_ack: staleRateAckField,
 });
 

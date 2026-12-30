@@ -10,6 +10,7 @@ import { addUser, adminCookie, childInsert, harness, orderLineSql, ledgerRows, l
 import { addCustomer } from '../../helpers/ar.js';
 import { addProduct, addUnitType } from '../../helpers/catalog.js';
 import { countQueries, glState, issues } from '../../helpers/gl.js';
+import { postOrder } from '../../helpers/orders.js';
 import { addOrder } from '../../helpers/stock.js';
 import { lockStockRows } from '../../../src/core/orders.js';
 
@@ -38,8 +39,7 @@ beforeEach(async () => {
   await setSettings({ vatPercent: '11', lbpExchangeRate: '89500', maxDiscountPercent: '10', markupK18: '0', accountingAutoPostEnabled: false });
 });
 
-const post = (body: unknown, cookie: string | null = cashier) =>
-  h.app.inject({ method: 'POST', url: '/api/orders', headers: cookie ? { cookie } : {}, payload: body as object });
+const post = (body: unknown, cookie: string | null = cashier) => postOrder(h.app, cookie, body as Record<string, unknown>);
 const detail = (res: { json(): unknown }) => (res.json() as { detail: unknown }).detail;
 const cart = (lines: unknown[], over: Record<string, unknown> = {}) => ({ items: lines, ...over });
 const payReq = (id: string, body: unknown) => h.app.inject({ method: 'POST', url: `/api/orders/${id}/pay`, headers: { cookie: cashier }, payload: body as object });

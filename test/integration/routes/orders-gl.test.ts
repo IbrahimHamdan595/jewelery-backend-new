@@ -10,7 +10,7 @@ import { adminCookie, ledgerRows, type Harness } from '../../helpers/app.js';
 import { addUnitType } from '../../helpers/catalog.js';
 import { addOrder, addOrderLine } from '../../helpers/stock.js';
 import { accountingHarness, glState } from '../../helpers/gl.js';
-import { sellAndPay } from '../../helpers/orders.js';
+import { postOrder, sellAndPay } from '../../helpers/orders.js';
 
 let h: Harness;
 let cookie: string;
@@ -90,7 +90,7 @@ describe('checkout posting', () => {
     await flag(true);
     const c = await coin();
     const [acct] = await h.db.select().from(glAccounts).where(eq(glAccounts.systemKey, 'SALES_REVENUE'));
-    const created = await h.app.inject({ method: 'POST', url: '/api/orders', headers: { cookie }, payload: { items: [{ item_kind: 'COIN', coin_type_id: c.id, quantity: 2 }] } });
+    const created = await postOrder(h.app, cookie, { items: [{ item_kind: 'COIN', coin_type_id: c.id, quantity: 2 }] });
     expect(created.statusCode).toBe(201);
     const before = await glState(h.db); // holds the ledger count and the counters
 

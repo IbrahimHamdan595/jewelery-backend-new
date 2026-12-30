@@ -5,6 +5,7 @@ import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/invento
 import { customers, goldRateHistory, goldRateOverrides, orders, products, settings } from '../../../src/db/schema.js';
 import { adminCookie, cashierCookie, harness, ledgerRows, roleCookie, type Harness } from '../../helpers/app.js';
 import { addProduct } from '../../helpers/catalog.js';
+import { postOrder } from '../../helpers/orders.js';
 
 let h: Harness;
 let admin: string;
@@ -37,7 +38,7 @@ const stock = async (id: string) => (await h.db.select().from(products).where(eq
 const phone = () => `+961 ${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
 async function create(cookie: string, body: Body = {}): Promise<{ id: string; productId: string }> {
   const p = await piece();
-  const res = await call('POST', '/api/orders', cookie, { items: [line(p.id)], ...body });
+  const res = await postOrder(h.app, cookie, { items: [line(p.id)], ...body });
   expect(res.statusCode, res.body).toBe(201);
   return { id: res.json<{ id: string }>().id, productId: p.id };
 }
@@ -45,7 +46,7 @@ async function create(cookie: string, body: Body = {}): Promise<{ id: string; pr
 describe('pending orders', () => {
   it('a new order is PENDING, takes the stock and has no payment yet', async () => {
     const p = await piece();
-    const res = await call('POST', '/api/orders', cashier, { items: [line(p.id, 2)] });
+    const res = await postOrder(h.app, cashier, { items: [line(p.id, 2)] });
     expect(res.statusCode).toBe(201);
     expect(res.json()).toMatchObject({ status: 'PENDING', payment_method: null, paid_at: null, paid_by: null, paid_by_user: null });
     expect(await stock(p.id)).toBe(3);
@@ -108,11 +109,50 @@ describe('pending orders', () => {
   });
 });
 
+describe('the total the customer saw', () => {
+  // at rate 100.00, no VAT: 10.000 g of K18 = 750.00
+  it('the matching total creates the order, as text or as a number', async () => {
+    const p = await piece();
+    for (const expected_total_usd of ['750.00', 750]) {
+      const res = await call('POST', '/api/orders', cashier, { items: [line(p.id)], expected_total_usd });
+      expect([res.statusCode, res.json().total_usd]).toEqual([201, '750.00']);
+    }
+    expect(await stock(p.id)).toBe(3);
+  });
+
+  it('the rate moved, or one cent off → 409 naming both totals; no order, no new customer, the stock untouched', async () => {
+    const p = await piece();
+    const rows = async () => [(await h.db.select().from(orders)).length, (await h.db.select().from(customers)).length, (await ledgerRows(h.db)).length];
+    const before = await rows();
+    const refused = async (shown: string, today: string) => {
+      const res = await call('POST', '/api/orders', cashier, { items: [line(p.id)], customer: { name: 'Late', phone: phone() }, expected_total_usd: shown });
+      expect([res.statusCode, res.json()]).toEqual([
+        409, { detail: `The price changed while you were checking out: the screen showed ${shown}, today's price is ${today}. Refresh and confirm again.` },
+      ]);
+    };
+    await refused('749.99', '750.00');
+    await refused('750.01', '750.00');
+    await h.db.update(goldRateOverrides).set({ rate24K: '105.00' });
+    await refused('750.00', '787.50');
+    expect(await rows()).toEqual(before);
+    expect(await stock(p.id)).toBe(5);
+  });
+
+  it('a missing total → 422 naming the field; a third decimal → 422', async () => {
+    const p = await piece();
+    const none = await call('POST', '/api/orders', cashier, { items: [line(p.id)] });
+    expect([none.statusCode, none.json().detail[0]]).toMatchObject([422, { type: 'missing', loc: ['body', 'expected_total_usd'] }]);
+    const fine = await call('POST', '/api/orders', cashier, { items: [line(p.id)], expected_total_usd: '750.001' });
+    expect([fine.statusCode, fine.json().detail[0]]).toMatchObject([422, { type: 'decimal_max_places' }]);
+    expect(await stock(p.id)).toBe(5);
+  });
+});
+
 describe('showroom staff (SALES)', () => {
   it('must give the customer, and a phone of at least 6 digits', async () => {
     const p = await piece();
-    expect((await call('POST', '/api/orders', sales, { items: [line(p.id)] })).statusCode).toBe(422);
-    const short = await call('POST', '/api/orders', sales, { items: [line(p.id)], customer: { name: 'Rana', phone: '12-34' } });
+    expect((await postOrder(h.app, sales, { items: [line(p.id)] })).statusCode).toBe(422);
+    const short = await postOrder(h.app, sales, { items: [line(p.id)], customer: { name: 'Rana', phone: '12-34' } });
     expect(short.statusCode).toBe(422);
     expect(await stock(p.id)).toBe(5);
   });
@@ -131,7 +171,7 @@ describe('showroom staff (SALES)', () => {
 
   it('an unknown customer_id is 404', async () => {
     const p = await piece();
-    expect((await call('POST', '/api/orders', sales, { items: [line(p.id)], customer_id: newId() })).statusCode).toBe(404);
+    expect((await postOrder(h.app, sales, { items: [line(p.id)], customer_id: newId() })).statusCode).toBe(404);
   });
 
   it('sees only their own orders, and not the list, receipts or buybacks', async () => {

@@ -13,7 +13,7 @@ import { addArReceipt, addCustomer } from '../../helpers/ar.js';
 import { addProduct, addUnitType } from '../../helpers/catalog.js';
 import { accountingHarness, glState } from '../../helpers/gl.js';
 import { addOrder, addOrderLine } from '../../helpers/stock.js';
-import { sellAndPay } from '../../helpers/orders.js';
+import { postOrder, sellAndPay } from '../../helpers/orders.js';
 
 let h: Harness;
 let admin: string;
@@ -39,7 +39,7 @@ const sellTo = (customerId: string, items: unknown[], over: Record<string, unkno
 const voidReq = (id: string) => send(`/api/orders/${id}/void`, { reason: 'returned' });
 /** A PENDING order (stock taken, nothing posted), for the credit checks that now run when it is paid. */
 const pending = async (items: unknown[]): Promise<string> => {
-  const r = await send('/api/orders', { items });
+  const r = await postOrder(h.app, admin, { items });
   expect(r.statusCode).toBe(201);
   return r.json().id as string;
 };

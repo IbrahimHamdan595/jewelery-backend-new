@@ -51,7 +51,15 @@ const maskOrderDay = (v: unknown): unknown =>
 // payment in the new flow and would leave a PENDING order holding stock and an ORD number; they are left out here and covered by
 // orders-pending.test.ts.
 const P7_LEFT_OUT = new Set(['checkout-missing-payment', 'checkout-credit-no-customer', 'checkout-credit-over-limit']);
-const replayed: Recording = { ...rec, steps: rec.steps.filter((s) => !P7_LEFT_OUT.has(s.name)) };
+// P8: a checkout sends the total the screen showed (expected_total_usd), which Python never knew: each recorded checkout gets the
+// total Python answered, or 0.00 where Python refused the sale (Node refuses those before it looks at the total). Two that Python
+// refused are priced by Node first: their totals are written out.
+const SHOWN: Record<string, string> = { 'checkout-credit-unknown-customer': '128.28', 'checkout-bad-payment': '580.67' };
+const withShownTotal = (s: Recording['steps'][number]): Recording['steps'][number] =>
+  s.request.method === 'POST' && /^\/api\/orders\/?$/.test(s.request.path)
+    ? { ...s, request: { ...s.request, body: { ...(s.request.body as Obj), expected_total_usd: SHOWN[s.name] ?? (s.response.body as Obj).total_usd ?? '0.00' } } }
+    : s;
+const replayed: Recording = { ...rec, steps: rec.steps.filter((s) => !P7_LEFT_OUT.has(s.name)).map(withShownTotal) };
 const P7_KEYS = new Set(['paid_at', 'paid_by', 'paid_by_user', 'customer_id', 'customer']);
 const maskPending = (v: unknown): unknown =>
   Array.isArray(v)
