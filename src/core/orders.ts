@@ -282,6 +282,24 @@ const onlyPending = (o: OrderRow, verb: string) => {
 };
 
 /**
+ * Who the paid sale belongs to. A credit sale needs a customer and locks them for the limit; a customer named at payment who is not the
+ * order's takes it over, name included: the receipt, the order list and its search read the order's own name.
+ */
+async function payingCustomer(tx: Tx, order: OrderRow, d: { paymentMethod: PaymentMethod; customerId: string | null }): Promise<Pick<OrderRow, 'customerId' | 'customerName'>> {
+  const id = d.customerId || order.customerId; // '' is missing too, Python's `or`
+  let chosen: { id: string; name: string } | undefined;
+  if (d.paymentMethod === 'CREDIT') {
+    if (!id) throw bad(422, 'Credit sale requires a customer_id');
+    chosen = await lockCreditCustomer(tx, id, order.totalUsd);
+  } else if (d.customerId) {
+    [chosen] = await tx.select({ id: customers.id, name: customers.name }).from(customers).where(eq(customers.id, d.customerId));
+    if (!chosen) throw bad(404, 'Customer not found');
+  }
+  if (!chosen || chosen.id === order.customerId) return { customerId: order.customerId, customerName: order.customerName };
+  return { customerId: chosen.id, customerName: chosen.name };
+}
+
+/**
  * The cashier collects payment: PENDING → COMPLETED ("Paid"). The amount is the one locked on the order when it was created.
  * This is where the money side happens: the method is recorded, the GL sale entry is posted (dated the payment day) and, for a
  * sale on account, the customer's credit limit is checked under its lock and the AR invoice raised.
@@ -295,24 +313,18 @@ export async function payOrder(tx: Tx, d: { orderId: string; paymentMethod: Paym
     throw bad(409, `This order was priced on ${pricedOn} and gold has moved since. Cancel it and ring it again at today's price.`);
   }
   if (!(await getSettings(tx))) throw bad(500, 'Settings not configured');
-  let customerId = order.customerId;
-  if (d.paymentMethod === 'CREDIT') {
-    customerId = d.customerId || order.customerId; // '' is missing too, Python's `or`
-    if (!customerId) throw bad(422, 'Credit sale requires a customer_id');
-    await lockCreditCustomer(tx, customerId, order.totalUsd);
-  } else if (d.customerId) {
-    const [c] = await tx.select({ id: customers.id }).from(customers).where(eq(customers.id, d.customerId));
-    if (!c) throw bad(404, 'Customer not found');
-    customerId = d.customerId;
-  }
+  const customer = await payingCustomer(tx, order, d);
   const [paid] = await tx
     .update(orders)
-    .set({ status: 'COMPLETED', paymentMethod: d.paymentMethod, paidAt: sql`now()`, paidBy: d.actorId, customerId })
+    .set({ status: 'COMPLETED', paymentMethod: d.paymentMethod, paidAt: sql`now()`, paidBy: d.actorId, ...customer })
     .where(eq(orders.id, order.id))
     .returning();
   await appendInventoryEvent(tx, {
     actorUserId: d.actorId, eventType: INVENTORY_EVENT.ORDER_PAID, refType: 'order', refId: order.id,
-    payload: { order_number: order.orderNumber, payment_method: d.paymentMethod, total_usd: order.totalUsd, created_by: order.cashierId },
+    payload: {
+      order_number: order.orderNumber, payment_method: d.paymentMethod, total_usd: order.totalUsd, created_by: order.cashierId,
+      ...(customer.customerName === order.customerName ? {} : { customer_was: order.customerName }), // who it was created for
+    },
   });
   const { items } = (await loadOrder(tx, order.id))!;
   const posted = await postSale(tx, saleDoc(paid!, items), d.actorId);

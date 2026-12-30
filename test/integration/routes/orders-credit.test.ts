@@ -5,10 +5,10 @@ import { verifyArControl } from '../../../src/core/ar.js';
 import { beirutDate } from '../../../src/core/daterange.js';
 import { verifyGlChain } from '../../../src/core/gl-chain.js';
 import { newId } from '../../../src/core/ids.js';
-import { verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
+import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import { Dec } from '../../../src/core/money.js';
 import { arInvoiceLines, arInvoices, arReceipts, coinTypes, glAccounts, glEntrySequence, glJournalEntries, glJournalLines, goldRateHistory, goldRateOverrides, orderItems, orders, products, settings } from '../../../src/db/schema.js';
-import { adminCookie, childInsert, heldNoKeyUpdate, holdRowLock, queued, race, waitForLockWaiters, type Harness } from '../../helpers/app.js';
+import { adminCookie, childInsert, heldNoKeyUpdate, holdRowLock, ledgerRows, queued, race, waitForLockWaiters, type Harness } from '../../helpers/app.js';
 import { addArReceipt, addCustomer } from '../../helpers/ar.js';
 import { addProduct, addUnitType } from '../../helpers/catalog.js';
 import { accountingHarness, glState } from '../../helpers/gl.js';
@@ -137,6 +137,48 @@ describe('credit checkout', () => {
     // back to a tied AR: the unposted invoice is voided, with nothing to reverse
     expect((await voidReq(res.json().id)).statusCode).toBe(200);
     expect(await invoiceFor(res.json().id)).toMatchObject({ status: 'VOID' });
+  });
+});
+
+describe('the name on the order follows whoever pays', () => {
+  const paidEvent = async (id: string) => (await ledgerRows(h.db, INVENTORY_EVENT.ORDER_PAID)).find((r) => r.refId === id)!.payload as Record<string, unknown>;
+  const receiptName = async (id: string) =>
+    (await h.app.inject({ method: 'GET', url: `/api/orders/${id}/receipt`, headers: { cookie: admin } })).json().party.name as string | null;
+  const create = async (over: Record<string, unknown>): Promise<string> => {
+    const res = await postOrder(h.app, admin, { items: [coinLine((await coin()).id)], ...over });
+    expect(res.statusCode, res.body).toBe(201);
+    return res.json<{ id: string }>().id;
+  };
+
+  it("Rana's order paid on Boutros's credit: the order, the receipt and the invoice are Boutros's; the history keeps Rana", async () => {
+    const [rana, boutros] = [await addCustomer(h.db, { name: 'Rana' }), await addCustomer(h.db, { name: 'Boutros' })];
+    const id = await create({ customer_id: rana.id });
+    expect((await orderRow(id)).customerName).toBe('Rana');
+    const res = await payCredit(id, boutros.id);
+    expect([res.statusCode, res.json().customer_name, res.json().customer.name]).toEqual([200, 'Boutros', 'Boutros']);
+    expect(await receiptName(id)).toBe('Boutros');
+    expect((await invoiceFor(id))!.customerId).toBe(boutros.id);
+    expect(await paidEvent(id)).toMatchObject({ payment_method: 'CREDIT', total_usd: '555.00', customer_was: 'Rana' });
+    await chainsIntact();
+  });
+
+  it('a cash payment naming a customer on an order that had none sets the name; customer_was is null', async () => {
+    const c = await addCustomer(h.db, { name: 'Boutros' });
+    const id = await create({});
+    const res = await send(`/api/orders/${id}/pay`, { payment_method: 'CASH', customer_id: c.id });
+    expect([res.statusCode, res.json().customer_name, res.json().customer.id]).toEqual([200, 'Boutros', c.id]);
+    expect(await receiptName(id)).toBe('Boutros');
+    expect(await paidEvent(id)).toMatchObject({ customer_was: null });
+  });
+
+  it('the same customer, or none named at payment: the name typed at the till stays and the event has no customer_was', async () => {
+    const c = await addCustomer(h.db, { name: 'Boutros' });
+    for (const pay of [{ payment_method: 'CREDIT', customer_id: c.id }, { payment_method: 'CASH', customer_id: c.id }, { payment_method: 'CASH' }]) {
+      const id = await create({ customer_id: c.id, customer_name: 'Abu Tony' });
+      expect((await send(`/api/orders/${id}/pay`, pay)).statusCode).toBe(200);
+      expect((await orderRow(id)).customerName).toBe('Abu Tony');
+      expect(await paidEvent(id)).not.toHaveProperty('customer_was');
+    }
   });
 });
 
