@@ -13,7 +13,7 @@ import { parseKarat } from '../../core/karat.js';
 import { priceUnit } from '../../core/pricing.js';
 import { readSnapshot, type Db, type Tx } from '../../db/client.js';
 import { coinTypes, ounceTypes } from '../../db/schema.js';
-import { signedIn, type AuthHooks } from '../../plugins/auth.js';
+import { seesCost, signedIn, type AuthHooks } from '../../plugins/auth.js';
 import { pageOffset, queryBool, queryInt } from '../query.js';
 import { escapeLike } from '../../core/fields.js';
 import {
@@ -155,6 +155,10 @@ async function softDelete(tx: Tx, kind: UnitKind, id: string, actorId: string): 
   if (!there) throw new HttpError(404, `${kind.noun} not found`);
 }
 
+// Margin and markup are confidential: the counter (CASHIER, SALES) reads a coin or bar, and its price, without them.
+const outFor = (role: string) => (r: Row) =>
+  seesCost(role) ? unitOut(r) : { ...unitOut(r), markup_per_gram: null, margin_mode: null, margin_value: null };
+
 export const unitTypeRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; kind: UnitKind; rates: RateCache; gold: Config['gold'] }> = async (
   app,
   { db, auth, kind, rates, gold },
@@ -176,16 +180,17 @@ export const unitTypeRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; ki
       (await tx.select({ n: count() }).from(t).where(where))[0]?.n ?? 0,
       await tx.select().from(t).where(where).orderBy(desc(t.createdAt), desc(t.id)).limit(page_size).offset(pageOffset(page, page_size)),
     ] as const);
-    return { items: rows.map(unitOut), total, page, page_size };
+    return { items: rows.map(outFor(signedIn(req).role)), total, page, page_size };
   });
 
-  app.get('/:id', { preValidation: auth.requireUser, schema: { params: unitParams } }, async (req) => unitOut(await find(req.params.id)));
+  app.get('/:id', { preValidation: auth.requireUser, schema: { params: unitParams } }, async (req) => outFor(signedIn(req).role)(await find(req.params.id)));
 
   app.get('/:id/price', { preValidation: auth.requireUser, schema: { params: unitParams } }, async (req) => {
     const [[row], rateRow] = await Promise.all([db.select().from(t).where(eq(t.id, req.params.id)), rates.get()]);
     if (!row) throw notFound();
     const rate = currentRate(rateRow, gold);
-    return unitPriceOut(row, rate, priceUnit(row, rate.rate24k));
+    const price = unitPriceOut(row, rate, priceUnit(row, rate.rate24k));
+    return seesCost(signedIn(req).role) ? price : { ...price, margin_amount: null };
   });
 
   app.post('/', { prefixTrailingSlash: 'no-slash', ...admin, schema: { body: unitCreateBody } }, async (req, reply) =>

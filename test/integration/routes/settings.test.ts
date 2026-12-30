@@ -4,7 +4,7 @@ import { beirutMonth } from '../../../src/core/auto-post.js';
 import { newId } from '../../../src/core/ids.js';
 import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import { glAccounts, glPeriods, settings } from '../../../src/db/schema.js';
-import { addUser, adminCookie, harness, ledgerRows, login, seedSystemAccounts, sessionOf, type Harness } from '../../helpers/app.js';
+import { addUser, adminCookie, harness, ledgerRows, login, roleCookie, seedSystemAccounts, sessionOf, type Harness } from '../../helpers/app.js';
 
 const SEEDED_AT = '2020-01-01T00:00:00Z';
 let h: Harness;
@@ -62,6 +62,14 @@ describe('access', () => {
       'default_buyback_margin_mode', 'default_buyback_margin_value', 'buyback_rate_drift_pct_max', 'nisab_grams',
       'max_discount_percent', 'accounting_auto_post_enabled', 'updated_at',
     ]);
+  });
+
+  it('the karat markups are null for CASHIER and SALES, the figures for ADMIN and ACCOUNTANT', async () => {
+    const none = { markup_k18: null, markup_k21: null, markup_k24: null };
+    const zero = { markup_k18: '0.00', markup_k21: '0.00', markup_k24: '0.00' };
+    for (const [role, want] of [['CASHIER', none], ['SALES', none], ['ADMIN', zero], ['ACCOUNTANT', zero]] as const) {
+      expect((await get(await roleCookie(h.app, h.db, role))).json(), role).toMatchObject(want);
+    }
   });
 
   it("PATCH as a cashier → 403 'Admin access required', nothing written", async () => {

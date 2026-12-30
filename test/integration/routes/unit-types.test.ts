@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import { coinTypes, ounceTypes } from '../../../src/db/schema.js';
 import { COIN_KIND, OUNCE_KIND, type UnitKind } from '../../../src/routes/catalog/unit-types.js';
-import { adminCookie, cashierCookie, harness, ledgerRows, seedRate, type Harness } from '../../helpers/app.js';
+import { adminCookie, cashierCookie, harness, ledgerRows, roleCookie, seedRate, type Harness } from '../../helpers/app.js';
 import { addUnitType } from '../../helpers/catalog.js';
 
 let h: Harness;
@@ -85,6 +85,23 @@ describe.each([
       for (const [m, url] of [['GET', base], ['GET', `${base}/x`], ['GET', `${base}/x/price`], ['POST', base], ['PATCH', `${base}/x`], ['DELETE', `${base}/x`]] as Array<[M, string]>) {
         expect((await call(m, url, m === 'POST' || m === 'PATCH' ? {} : undefined, null)).statusCode).toBe(401);
       }
+    });
+
+    it('the margin and markup are confidential: null for CASHIER and SALES, the figures for ADMIN and ACCOUNTANT; the price is the same', async () => {
+      const u = await addUnitType(h.db, which, { karat: 'K24', weightGrams: '2.000', markupPerGram: '1.5000', marginMode: 'USD', marginValue: '10.00' });
+      const hidden = { markup_per_gram: null, margin_mode: null, margin_value: null };
+      const shown = { markup_per_gram: '1.5000', margin_mode: 'USD', margin_value: '10.00' };
+      const prices = new Set<string>();
+      for (const [role, want, amount] of [['CASHIER', hidden, null], ['SALES', hidden, null], ['ADMIN', shown, '10.00'], ['ACCOUNTANT', shown, '10.00']] as const) {
+        const cookie = await roleCookie(h.app, h.db, role);
+        const get = async (url: string) => (await call('GET', url, undefined, cookie)).json();
+        expect(await get(`${base}/${u.id}`), role).toMatchObject(want);
+        expect((await get(`${base}?search=${u.code}`)).items, role).toEqual([expect.objectContaining(want)]);
+        const price = await get(`${base}/${u.id}/price`);
+        expect(price.margin_amount, role).toBe(amount);
+        prices.add(price.final_price);
+      }
+      expect([...prices]).toEqual([expect.stringMatching(/^\d+\.\d{2}$/)]);
     });
 
     it('a cashier lists, reads and prices; writes → 403', async () => {

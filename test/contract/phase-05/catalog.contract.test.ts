@@ -48,10 +48,18 @@ const hideCost = (r: RecordedResponse): RecordedResponse => ({
 
 const hideOne = (keys: string[]) => (r: RecordedResponse): RecordedResponse => ({ ...r, body: { ...(r.body as object), ...Object.fromEntries(keys.map((k) => [k, null])) } });
 
+const UNIT_MARGIN = 'the margin is confidential: a cashier reads a coin or bar without its margin and markup';
+const NO_UNIT_MARGIN = { markup_per_gram: null, margin_mode: null, margin_value: null };
+
 const planned: PlannedDifferences = {
   'product-as-cashier': { why: 'a cashier reads a product without its margin or cost (audit #4)', expect: hideOne(['cost_basis_usd', 'stone_cost_usd', 'margin_percent']) },
   'lookup-chain': { why: 'a cashier scans a piece without seeing its margin', expect: hideOne(['margin_percent']) },
   'products-as-cashier': { why: 'a cashier reads products without cost_basis_usd, stone_cost_usd and margin_percent (audit #4)', expect: hideCost },
+  'coins-as-cashier': {
+    why: UNIT_MARGIN,
+    expect: (r) => ({ ...r, body: { ...(r.body as { items: object[] }), items: (r.body as { items: object[] }).items.map((i) => ({ ...i, ...NO_UNIT_MARGIN })) } }),
+  },
+  'coin-as-cashier': { why: UNIT_MARGIN, expect: hideOne(Object.keys(NO_UNIT_MARGIN)) },
   'category-delete-soft': { why: NO_204_CT, expect: noContentType },
   'category-hard-delete': { why: NO_204_CT, expect: noContentType },
   'product-delete-soft': { why: NO_204_CT, expect: noContentType },
@@ -61,12 +69,12 @@ const planned: PlannedDifferences = {
   'product-create-missing-fields': { why: REDACTION, expect: nullInputs },
   'lot-totals-after': { why: 'stable order: by_karat is ordered by karat (Python: hash order)', expect: sortedByKarat },
   'coin-price': {
-    why: 'a unit is priced at its karat, as a product is (Python: every unit at 24K, 822.00 for this K22 lira)',
-    expect: (r) => ({ ...r, body: { ...(r.body as object), effective_rate: '93.20', metal_value: '745.60', final_price: '755.60' } }),
+    why: 'a unit is priced at its karat, as a product is (Python: every unit at 24K, 822.00 for this K22 lira); a cashier sees no margin_amount',
+    expect: (r) => ({ ...r, body: { ...(r.body as object), effective_rate: '93.20', metal_value: '745.60', margin_amount: null, final_price: '755.60' } }),
   },
   'ounce-price': {
-    why: 'a unit is priced at its karat, as a product is: K24 is 0.999 (Python: 3172.51)',
-    expect: (r) => ({ ...r, body: { ...(r.body as object), effective_rate: '99.90', metal_value: '3107.19', margin_amount: '62.14', final_price: '3169.33' } }),
+    why: 'a unit is priced at its karat, as a product is: K24 is 0.999 (Python: 3172.51); a cashier sees no margin_amount',
+    expect: (r) => ({ ...r, body: { ...(r.body as object), effective_rate: '99.90', metal_value: '3107.19', margin_amount: null, final_price: '3169.33' } }),
   },
   'lookup-ring': {
     why: 'P1: the lookup final_price includes stone_value_usd (Python 555.00)',

@@ -9,7 +9,7 @@ import { Dec } from '../../core/money.js';
 import { getSettings, settingsOut, type SettingsRow } from '../../core/settings.js';
 import type { Db, Tx } from '../../db/client.js';
 import { settings } from '../../db/schema.js';
-import { signedIn, type AuthHooks } from '../../plugins/auth.js';
+import { seesCost, signedIn, type AuthHooks } from '../../plugins/auth.js';
 import { SETTINGS_DECIMALS, settingsPatchBody, type SettingsPatch } from './schemas.js';
 
 const NOT_FOUND = 'Settings not found';
@@ -105,7 +105,11 @@ export const settingsRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; go
     if (!row) throw new HttpError(404, NOT_FOUND);
     return out(row);
   };
-  app.get('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.requireUser }, read);
+  app.get('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.requireUser }, async (req) => {
+    const all = await read();
+    // the markups are part of the margin: confidential from the counter (CASHIER, SALES)
+    return seesCost(signedIn(req).role) ? all : { ...all, markup_k18: null, markup_k21: null, markup_k24: null };
+  });
   app.patch('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.requireAdmin, schema: { body: settingsPatchBody } }, async (req) => {
     const patch = patchOf(req.body);
     // [SCALE] an empty patch is a plain read: no transaction, lock or write
