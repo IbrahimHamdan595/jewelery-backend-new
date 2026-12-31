@@ -1108,5 +1108,23 @@
     "line": 5,
     "mutator": "StringLiteral",
     "reason": "the 'en' default of the invoice and bill PDFs' lang turned into '': invoiceHtml and billHtml pick the Arabic pack and dir=rtl only for lang === 'ar', so a request without lang gets the same English PDF either way (lang reaches nothing else)."
+  },
+  {
+    "file": "src/core/customers.ts",
+    "line": 11,
+    "mutator": "StringLiteral",
+    "reason": "the fallback in `phone ?? ''` turned into 'Stryker was here!': it is used only when phone is null or undefined, and the replace(/\\D/g, '') on the same line strips every non-digit from it, so the key is '' and the function returns null either way."
+  },
+  {
+    "file": "src/routes/customers/schemas.ts",
+    "line": 5,
+    "mutator": "StringLiteral",
+    "reason": "lookupQuery's phone default '' turned into 'Stryker was here!': the default applies only when the query has no phone, phoneKey strips every non-digit from it to '', and the lookup answers [] for any key shorter than LOOKUP_MIN_DIGITS, so the response is [] either way."
+  },
+  {
+    "file": "src/routes/customers/routes.ts",
+    "line": 122,
+    "mutator": "StringLiteral",
+    "reason": "the list route's path '' instead of '/': inside the /api/customers prefix both register exactly /api/customers, and prefixTrailingSlash 'no-slash' refuses the slash form either way."
   }
 ]
