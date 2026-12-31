@@ -38,16 +38,18 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test:coverage
-      # Exact key: this commit's own report. Fallback: the newest report from the same branch, so a follow-up push
-      # re-tests only the mutants its changes touch instead of everything since the committed seed. Never another
-      # branch's report: a stale one from an old branch is what made a run re-test everything since Phase 9.
+      # Exact key: this commit's own report. Fallback: the newest report saved under the same ref, so a follow-up push
+      # re-tests only the mutants its changes touch instead of everything since the committed seed. The ref is the
+      # branch for a push and "<n>/merge" for a pull request: GitHub lets a pull-request run read only caches made on
+      # its own merge ref or on main, never ones a push to the head branch made, so the ref name is the right scope.
+      # Never another branch's report: a stale one from an old branch made a run re-test everything since Phase 9.
       - uses: actions/cache/restore@v6
         id: stryker-cache
         with:
           path: reports/mutation/stryker-incremental.json
-          key: stryker-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
+          key: stryker-${{ github.ref_name }}-${{ github.sha }}
           restore-keys: |
-            stryker-${{ github.head_ref || github.ref_name }}-
+            stryker-${{ github.ref_name }}-
       # No report for this branch at all: start from the committed seed (the last merge's final report), so a run
       # re-tests only what changed since and stays well inside the 6 h job limit. Refresh it with `npm run mutation:seed`.
       - if: steps.stryker-cache.outputs.cache-matched-key == ''
