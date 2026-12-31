@@ -24,6 +24,16 @@ const shortPassword = node422('password', 'string_too_short', 'String should hav
 const emailTrimmed = (r: RecordedResponse): RecordedResponse => ({ ...r, body: { ...(r.body as object), email: 'mixed.case@example.com' } });
 
 const planned: PlannedDifferences = {
+  'settings-as-cashier': {
+    why: 'the margins and karat markups are confidential: a cashier reads them null',
+    expect: (r) => ({
+      ...r,
+      body: {
+        ...(r.body as object), default_margin_pct: null, markup_k18: null, markup_k21: null, markup_k24: null,
+        default_buyback_margin_mode: null, default_buyback_margin_value: null,
+      },
+    }),
+  },
   'staff-create-missing-fields': { why: '422 redaction: a missing field echoes its container in FastAPI, null in Node', expect: nullInputs },
   'staff-delete': { why: NO_CT, expect: noContentType },
   'staff-delete-again': { why: NO_CT, expect: noContentType },

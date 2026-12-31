@@ -60,7 +60,7 @@ describe('buybackReceipt', () => {
 });
 
 const line = (over: Record<string, unknown> = {}) => ({
-  id: 'i1', quantity: 1, productCode: 'FN-RING', productName: 'Diamond Ring', karat: 'K18', weightGrams: '5.000', finalPrice: '1500.00',
+  id: 'i1', quantity: 1, productCode: 'FN-RING', productName: 'Diamond Ring', productNameAr: 'خاتم ألماس', karat: 'K18', weightGrams: '5.000', finalPrice: '1500.00',
   stoneValueAtSale: '300.00', refundedQty: 0, ...over,
 });
 const order = (over: Record<string, unknown> = {}, items: unknown[] = [line()]) =>
@@ -81,7 +81,7 @@ describe('saleReceipt', () => {
       store: { name: 'Shop', name_ar: 'متجر', logo_url: null, address: '1 Main St', phone: '01 234', vat_number: 'V1', footer: 'Thanks' },
       cashier_name: 'Cora', party: { role: 'customer', name: 'Jane', phone: null },
       lines: [{
-        description: 'Diamond Ring', description_ar: null, code: 'FN-RING', karat: '18K', weight_grams: '5.000', quantity: '1', unit_price: '1500.00',
+        description: 'Diamond Ring', description_ar: 'خاتم ألماس', code: 'FN-RING', karat: '18K', weight_grams: '5.000', quantity: '1', unit_price: '1500.00',
         stone_value: '300.00', line_total: '1500.00', refunded_qty: 0,
       }],
       totals: {

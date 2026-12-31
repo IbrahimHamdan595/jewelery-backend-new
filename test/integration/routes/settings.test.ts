@@ -4,7 +4,7 @@ import { beirutMonth } from '../../../src/core/auto-post.js';
 import { newId } from '../../../src/core/ids.js';
 import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import { glAccounts, glPeriods, settings } from '../../../src/db/schema.js';
-import { addUser, adminCookie, harness, ledgerRows, login, seedSystemAccounts, sessionOf, type Harness } from '../../helpers/app.js';
+import { addUser, adminCookie, harness, ledgerRows, login, roleCookie, seedSystemAccounts, sessionOf, type Harness } from '../../helpers/app.js';
 
 const SEEDED_AT = '2020-01-01T00:00:00Z';
 let h: Harness;
@@ -62,6 +62,20 @@ describe('access', () => {
       'default_buyback_margin_mode', 'default_buyback_margin_value', 'buyback_rate_drift_pct_max', 'nisab_grams',
       'max_discount_percent', 'accounting_auto_post_enabled', 'updated_at',
     ]);
+  });
+
+  it('the margins and karat markups are null for CASHIER and SALES, the making charge is not; the figures for ADMIN and ACCOUNTANT', async () => {
+    const none = {
+      default_margin_pct: null, default_buyback_margin_mode: null, default_buyback_margin_value: null, markup_k18: null, markup_k21: null, markup_k24: null,
+      default_making_charge: '25.00',
+    };
+    const all = {
+      default_margin_pct: '15.00', default_buyback_margin_mode: 'USD_PER_GRAM', default_buyback_margin_value: '2.0000',
+      markup_k18: '0.00', markup_k21: '0.00', markup_k24: '0.00', default_making_charge: '25.00',
+    };
+    for (const [role, want] of [['CASHIER', none], ['SALES', none], ['ADMIN', all], ['ACCOUNTANT', all]] as const) {
+      expect((await get(await roleCookie(h.app, h.db, role))).json(), role).toMatchObject(want);
+    }
   });
 
   it("PATCH as a cashier → 403 'Admin access required', nothing written", async () => {
@@ -457,5 +471,17 @@ describe('every writable key reaches its own column', () => {
       defaultBuybackMarginValue: '8.0808', buybackRateDriftPctMax: '9.09', nisabGrams: '10.101', maxDiscountPercent: '11.11',
       accountingAutoPostEnabled: false,
     });
+  });
+});
+
+describe('gold_refresh_minutes is the poller interval (audit #17)', () => {
+  it('reads GOLD_REFRESH_MINUTES, not the unused column', async () => {
+    const h7 = await harness({ GOLD_REFRESH_MINUTES: '7' });
+    try {
+      const res = await h7.app.inject({ method: 'GET', url: '/api/settings', headers: { cookie: await adminCookie(h7.app) } });
+      expect(res.json().gold_refresh_minutes).toBe(7);
+    } finally {
+      await h7.close();
+    }
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bearerToken, signedIn } from '../../../src/plugins/auth.js';
+import { bearerToken, seesCost, signedIn } from '../../../src/plugins/auth.js';
 
 describe("bearerToken (FastAPI's HTTPBearer with auto_error=False)", () => {
   it.each([
@@ -22,5 +22,11 @@ describe("bearerToken (FastAPI's HTTPBearer with auto_error=False)", () => {
 describe('signedIn', () => {
   it('names the missing guard when no user was put on the request', () => {
     expect(() => signedIn({ user: null } as never)).toThrow('requireUser must run before this handler');
+  });
+});
+
+describe('seesCost', () => {
+  it('the back office sees costs and margins; the counter does not', () => {
+    expect(['ADMIN', 'ACCOUNTANT', 'MANAGER', 'CASHIER', 'SALES', ''].filter(seesCost)).toEqual(['ADMIN', 'ACCOUNTANT', 'MANAGER']);
   });
 });

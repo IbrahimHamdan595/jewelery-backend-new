@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { pydanticJsonOrNull } from '../../core/datetime-out.js';
 import { textField } from '../../core/fields.js';
 import { inventoryChainReport } from '../../core/inventory-ledger.js';
+import { ledgerLabels } from '../../core/ledger-labels.js';
 import { readSnapshot, type Db, type Tx } from '../../db/client.js';
 import { inventoryLedger as t } from '../../db/schema.js';
 import type { AuthHooks } from '../../plugins/auth.js';
@@ -40,14 +41,18 @@ const filters = (q: ListQuery): SQL | undefined =>
 export const ledgerPage = (tx: Tx | Db, q: ListQuery) =>
   tx.select().from(t).where(filters(q)).orderBy(desc(t.occurredAt)).limit(q.page_size).offset(pageOffset(q.page, q.page_size));
 
-/** LedgerEntryOut, in Python's field order. */
-const itemOut = (r: typeof t.$inferSelect) => ({
+type Labels = Awaited<ReturnType<typeof ledgerLabels>>;
+
+/** LedgerEntryOut, in Python's field order, plus Node's actor_name and ref_label so the page shows names, not ids. */
+const itemOut = (labels: Labels) => (r: typeof t.$inferSelect) => ({
   id: r.id,
   event_type: r.eventType,
   actor_user_id: r.actorUserId,
+  actor_name: labels.actorName(r),
   occurred_at: pydanticJsonOrNull(r.occurredAt),
   ref_type: r.refType,
   ref_id: r.refId,
+  ref_label: labels.refLabel(r),
   payload: r.payload,
   created_at: pydanticJsonOrNull(r.createdAt),
 });
@@ -59,7 +64,7 @@ export const ledgerRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = 
     return readSnapshot(db, async (tx) => {
       const [total] = await tx.select({ n: count() }).from(t).where(filters(q));
       const rows = await ledgerPage(tx, q);
-      return { items: rows.map(itemOut), total: total?.n ?? 0, page: q.page, page_size: q.page_size };
+      return { items: rows.map(itemOut(await ledgerLabels(tx, rows))), total: total?.n ?? 0, page: q.page, page_size: q.page_size };
     });
   });
   app.get('/verify', { preValidation: auth.requireAdmin }, async () => inventoryChainReport(db));

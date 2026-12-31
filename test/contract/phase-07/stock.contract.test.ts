@@ -13,6 +13,8 @@ import {
   replayRecording,
   runSqlFile,
   seedReferenceUsers,
+  type Answer,
+  type ContractRequest,
   type PlannedDifferences,
   type RecordedResponse,
   type Recording,
@@ -70,6 +72,13 @@ const snapshotUsed = (b: Obj): Obj => ({
 });
 const adjustmentOut = (delta: string, notes: string) => () => withBody(step('adjust-product-restore'), (b) => ({ ...b, delta, notes }));
 
+/** The recorded PRODUCT line now adds a line (201): delete it at once and answer with that delete, so take1 keeps the recording's lines. */
+const dropProductLine = async (r: ContractRequest, res: Answer, send: (r: ContractRequest) => Promise<Answer>): Promise<Answer | void> => {
+  if (r.name !== 'line-add-bad-ref-type' || res.statusCode !== 201) return;
+  const { id } = res.json<{ id: string }>();
+  return send({ name: `${r.name}-undo`, method: 'DELETE', path: `${r.path}/${id}` } as ContractRequest);
+};
+
 const planned: PlannedDifferences = {
   'ledger-bad-since': {
     why: "Node's one datetime wording (Phase 5's register, R1); Pydantic says 'input is too short' for a 9-character value",
@@ -107,6 +116,10 @@ const planned: PlannedDifferences = {
   'reconcile-units': { why: I5, expect: unitDriftsWithoutI5 },
   'reconcile-units-after': { why: I5, expect: unitDriftsWithoutI5 },
   'line-delete': { why: NO_204_CT, expect: noContentType },
+  'line-add-bad-ref-type': {
+    why: 'PRODUCT is a stock-take ref type now (products are counted); the hook deletes the new line so take1 goes on as recorded',
+    expect: () => noContentType(step('line-delete')),
+  },
 
   // section H
   'adjust-product-two': { why: `${I2} (Python: only -1 or +1)`, expect: adjustmentOut('2.000', 'Restock') },
@@ -504,7 +517,7 @@ describe('phase 07 contract', () => {
   });
 
   it('Node matches the FastAPI recording for phase 07, apart from the planned fixes', async () => {
-    const results = await replayRecording(app, rec, planned);
+    const results = await replayRecording(app, rec, planned, { afterStep: dropProductLine });
     expect(results.length).toBe(103);
     for (const r of results) expect.soft(r, r.diff).toMatchObject({ ok: true });
   }, 60_000);

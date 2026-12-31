@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FALSE_WORDS, TRUE_WORDS } from '../config.js';
 import { instantField } from '../core/fields.js';
 import { MISSING, pydanticParams } from '../core/http-errors.js';
 
@@ -22,11 +23,11 @@ function readQueryInt(raw: string, ge: number, le: number, ctx: z.RefinementCtx)
 }
 
 /** FastAPI's Query(fallback, ge=…, le=…) for an int. */
-export function queryInt(fallback: number, ge: number, le = Number.POSITIVE_INFINITY) {
+export function queryInt<D extends number | undefined>(fallback: D, ge: number, le = Number.POSITIVE_INFINITY) {
   return z
     .string()
     .optional()
-    .transform((raw, ctx) => (raw === undefined ? fallback : readQueryInt(raw, ge, le, ctx)));
+    .transform((raw, ctx): number | D => (raw === undefined ? fallback : readQueryInt(raw, ge, le, ctx)));
 }
 
 /** FastAPI's Query(..., ge=…, le=…) for an int: absent is "Field required". */
@@ -43,8 +44,6 @@ export function requiredQueryInt(ge: number, le = Number.POSITIVE_INFINITY) {
 
 export const queryDatetime = instantField.optional();
 
-const TRUE_WORDS = new Set(['1', 'true', 't', 'yes', 'y', 'on']);
-const FALSE_WORDS = new Set(['0', 'false', 'f', 'no', 'n', 'off']);
 
 /** FastAPI's Query(fallback) for a bool: Pydantic's lax words, any case, no trimming. */
 export function queryBool<D extends boolean | undefined>(fallback: D): z.ZodType<boolean | D, string | undefined> {
@@ -68,5 +67,3 @@ export function queryBool<D extends boolean | undefined>(fallback: D): z.ZodType
 /** OFFSET for a page; a page far past the end is empty, not an OFFSET overflow. */
 export const pageOffset = (page: number, size: number): number => Math.min((page - 1) * size, Number.MAX_SAFE_INTEGER);
 
-/** Makes `%`, `_` and `\` literal in an ILIKE pattern (Postgres's default escape is a backslash). */
-export const escapeLike = (s: string): string => s.replace(/[\\%_]/g, '\\$&');

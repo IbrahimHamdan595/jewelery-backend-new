@@ -16,7 +16,7 @@ export class FeedsDownError extends Error {
 }
 
 const OUNCE_GRAMS = '31.1035';
-const MAX_PLAUSIBLE_DRIFT = '0.20';
+export const MAX_PLAUSIBLE_DRIFT = '0.20';
 // NUMERIC(10,2) holds below this
 const LIMIT = new Dec('100000000');
 const BROWSER_HEADERS = {

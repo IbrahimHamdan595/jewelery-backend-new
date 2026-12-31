@@ -15,9 +15,9 @@ WITH moves AS (
   UNION ALL SELECT 'COIN', target_id, delta::bigint FROM manual_adjustments WHERE target_type = 'COIN_STOCK'
   UNION ALL SELECT 'OUNCE', target_id, delta::bigint FROM manual_adjustments WHERE target_type = 'OUNCE_STOCK'
   UNION ALL SELECT 'COIN', i.coin_type_id, -(i.quantity - i.refunded_qty) FROM order_items i JOIN orders o ON o.id = i.order_id
-            WHERE i.item_kind = 'COIN' AND o.status <> 'VOIDED'
+            WHERE i.item_kind = 'COIN' AND o.status NOT IN ('VOIDED', 'CANCELLED')
   UNION ALL SELECT 'OUNCE', i.ounce_type_id, -(i.quantity - i.refunded_qty) FROM order_items i JOIN orders o ON o.id = i.order_id
-            WHERE i.item_kind = 'OUNCE' AND o.status <> 'VOIDED'),
+            WHERE i.item_kind = 'OUNCE' AND o.status NOT IN ('VOIDED', 'CANCELLED')),
 units AS (SELECT 'COIN' AS kind, id, code, name_en, on_hand_qty FROM coin_types
           UNION ALL SELECT 'OUNCE', id, code, name_en, on_hand_qty FROM ounce_types)
 SELECT u.kind, u.id, u.code, u.name_en, u.on_hand_qty AS stored, COALESCE(sum(m.n), 0)::bigint AS computed

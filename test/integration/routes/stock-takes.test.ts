@@ -1,13 +1,14 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { lockTake } from '../../../src/core/stock-take.js';
+import { lockTake, unitQty } from '../../../src/core/stock-take.js';
 import { newId } from '../../../src/core/ids.js';
 import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
-import { coinTypes, manualAdjustments, ounceTypes, stockTakeLines, stockTakes, stocktakereftypeEnum, users } from '../../../src/db/schema.js';
+import { coinTypes, manualAdjustments, ounceTypes, products, stockTakeLines, stockTakes, stocktakereftypeEnum, users } from '../../../src/db/schema.js';
 import { adminCookie, cashierCookie, harness, holdRowLock, ledgerRows, race as raceOn, roleCookie, waitForLockWaiters, type Harness } from '../../helpers/app.js';
-import { addUnitType } from '../../helpers/catalog.js';
-import { addTake, addTakeLine } from '../../helpers/stock.js';
+import { addProduct, addUnitType } from '../../helpers/catalog.js';
+import { countQueries } from '../../helpers/gl.js';
+import { addOrder, addOrderLine, addTake, addTakeLine } from '../../helpers/stock.js';
 
 let h: Harness;
 let admin: string;
@@ -298,12 +299,12 @@ describe('add a line', () => {
     expect(lines[0]!.countedQty).toBe(1);
   });
 
-  it("ref_type 'PRODUCT' → 422 Python's text; a wrong case is also refused", async () => {
+  it('an unknown ref_type → 422; a wrong case is also refused', async () => {
     const take = await addTake(h.db);
-    for (const v of ['PRODUCT', 'coin_stock', ' COIN_STOCK']) {
+    for (const v of ['LOT', 'product', 'coin_stock', ' COIN_STOCK']) {
       const res = await addLine(take.id, { ref_type: v });
       expect(res.statusCode, v).toBe(422);
-      expect(res.json()).toEqual({ detail: `Invalid ref_type '${v}'; expected COIN_STOCK or OUNCE_STOCK` });
+      expect(res.json()).toEqual({ detail: `Invalid ref_type '${v}'; expected COIN_STOCK, OUNCE_STOCK or PRODUCT` });
     }
     expect(await linesOf(take.id)).toHaveLength(0);
   });
@@ -322,11 +323,11 @@ describe('add a line', () => {
   });
 
   it("Python's order: the take (404), then its status (409), then ref_type (422), then the target (404)", async () => {
-    expect((await addLine('no-such-take', { ref_type: 'PRODUCT' })).json()).toEqual({ detail: 'Stock-take no-such-take not found' });
+    expect((await addLine('no-such-take', { ref_type: 'LOT' })).json()).toEqual({ detail: 'Stock-take no-such-take not found' });
     const closed = await addTake(h.db, { status: 'CLOSED' });
-    expect((await addLine(closed.id, { ref_type: 'PRODUCT' })).json()).toEqual({ detail: 'Cannot add lines to stock-take in status CLOSED' });
+    expect((await addLine(closed.id, { ref_type: 'LOT' })).json()).toEqual({ detail: 'Cannot add lines to stock-take in status CLOSED' });
     const draft = await addTake(h.db);
-    expect((await addLine(draft.id, { ref_type: 'PRODUCT', ref_id: 'nope' })).statusCode).toBe(422);
+    expect((await addLine(draft.id, { ref_type: 'LOT', ref_id: 'nope' })).statusCode).toBe(422);
   });
 
   it("counted_qty -1 → greater_than_equal; '5', true → int_type; 1.5 → int_from_float; 2147483648 → less_than_equal; missing → missing", async () => {
@@ -563,12 +564,12 @@ describe('the take lock', () => {
   });
 });
 
-describe('Phase 5 carry: coin and bar types have no hard delete, and a line names only those', () => {
-  it('a line can only name a coin or bar type, and deleting that type is soft: the line\'s target still exists', async () => {
-    expect(stocktakereftypeEnum.enumValues).toEqual(['COIN_STOCK', 'OUNCE_STOCK']);
+describe('Phase 5 carry: coin and bar types have no hard delete, and a line names only a coin, bar or product', () => {
+  it('a line can only name a coin, bar or product, and deleting a coin or bar type is soft: the line\'s target still exists', async () => {
+    expect(stocktakereftypeEnum.enumValues).toEqual(['COIN_STOCK', 'OUNCE_STOCK', 'PRODUCT']);
     const take = await addTake(h.db);
     // the column refuses any other value, even to a direct insert
-    await expect(addTakeLine(h.db, take.id, { refType: 'PRODUCT' as 'COIN_STOCK', refId: 'p' })).rejects.toHaveProperty('cause.message', expect.stringMatching(/invalid input value for enum/));
+    await expect(addTakeLine(h.db, take.id, { refType: 'LOT' as 'COIN_STOCK', refId: 'p' })).rejects.toHaveProperty('cause.message', expect.stringMatching(/invalid input value for enum/));
     for (const [kind, ref, route, table] of [
       ['COIN', 'COIN_STOCK', 'coins', coinTypes],
       ['OUNCE', 'OUNCE_STOCK', 'ounces', ounceTypes],
@@ -620,6 +621,48 @@ async function submitted(...specs: Array<[number, number]>) {
 }
 
 describe('submit, approve and reject', () => {
+  it('pieces a PENDING order holds are still on the shelf: counting them is no variance (re-audit)', async () => {
+    const take = await addTake(h.db);
+    const c = await coin(1); // 2 in the shop, 1 taken off on_hand by an unpaid order
+    const o = await addOrder(h.db, { status: 'PENDING' });
+    await addOrderLine(h.db, o.id, { itemKind: 'COIN', coinTypeId: c.id, quantity: 1 });
+    await addLine(take.id, { ref_id: c.id, counted_qty: 2 });
+    const res = await submit(take.id);
+    expect(res.json().lines[0]).toMatchObject({ expected_qty_at_submit: 2, variance: 0, resolution: 'NO_VARIANCE' });
+  });
+
+  describe('the expected count while the till keeps selling', () => {
+    const KINDS = [
+      ['PRODUCT', products, 'PRODUCT', 'productId'],
+      ['COIN_STOCK', coinTypes, 'COIN', 'coinTypeId'],
+      ['OUNCE_STOCK', ounceTypes, 'OUNCE', 'ounceTypeId'],
+    ] as const;
+    const add = (kind: 'PRODUCT' | 'COIN' | 'OUNCE') => (kind === 'PRODUCT' ? addProduct(h.db, { onHandQty: 1 }) : addUnitType(h.db, kind, { onHandQty: 1 }));
+
+    it.each(KINDS)('%s: a pending order landing during the read never counts its piece twice', async (ref, table, itemKind, idCol) => {
+      const seen: (number | null)[] = [];
+      for (let i = 0; i < 20; i++) {
+        const { id } = await add(itemKind);
+        const sell = h.db.transaction(async (tx) => {
+          await tx.update(table).set({ onHandQty: sql`on_hand_qty - 1` }).where(eq(table.id, id));
+          const o = await addOrder(tx as unknown as typeof h.db, { status: 'PENDING' });
+          await addOrderLine(tx as unknown as typeof h.db, o.id, { itemKind, [idCol]: id, quantity: 1 });
+        });
+        const reads = Array.from({ length: 5 }, () => unitQty(h.db, ref, id));
+        seen.push(...(await Promise.all(reads)), await unitQty(h.db, ref, id));
+        await sell;
+        seen.push(await unitQty(h.db, ref, id));
+      }
+      expect(seen).toEqual(seen.map(() => 1));
+    });
+
+    // the race above depends on timing; this is what rules it out
+    it.each(KINDS)('%s: on hand and held are read in one statement', async (ref, _table, itemKind) => {
+      const { id } = await add(itemKind);
+      expect(await countQueries(() => unitQty(h.db, ref, id))).toMatchObject({ result: 1, queries: 1 });
+    });
+  });
+
   it('happy path: approve adjusts qty and links the adjustment', async () => {
     const { take, coins, lines } = await draft([10, 12]);
     const c = coins[0]!;
@@ -1012,5 +1055,60 @@ describe('a take closes exactly once (I6)', () => {
     expect(line.expectedQtyAtSubmit).toBe(10);
     expect(await qtyOf(coins[0]!.id)).toBe(10);
     expect(await eventOf(INVENTORY_EVENT.STOCK_TAKE_SUBMITTED, take.id)).toHaveLength(1);
+  });
+});
+
+describe('products in a stock-take', () => {
+  const productRow = async (id: string) => (await h.db.select().from(products).where(eq(products.id, id)))[0]!;
+
+  it('a product line records the count-time quantity; approval adjusts the product and its status, with the line in the ledger', async () => {
+    const p = await addProduct(h.db, { onHandQty: 2 });
+    const take = await addTake(h.db);
+    const add = await addLine(take.id, { ref_type: 'PRODUCT', ref_id: p.id, counted_qty: 0 });
+    expect(add.statusCode, add.body).toBe(201);
+    expect(add.json()).toMatchObject({ ref_type: 'PRODUCT', ref_id: p.id, counted_qty: 0 });
+    expect((await lineRow(add.json().id)).expectedQtyAtCount).toBe(2);
+
+    const sub = await submit(take.id);
+    expect(sub.statusCode).toBe(200);
+    expect(sub.json().lines[0]).toMatchObject({ expected_qty_at_submit: 2, variance: -2, resolution: 'PENDING' });
+
+    const res = await approve(take.id, add.json().id);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(await productRow(p.id)).toMatchObject({ onHandQty: 0, status: 'SOLD' });
+    const [adj] = await adjustmentsOf(p.id);
+    expect(adj).toMatchObject({ targetType: 'PRODUCT', delta: '-2.000', reason: 'CORRECTION' });
+    expect(res.json()).toMatchObject({ resolution: 'APPROVED', adjustment_id: adj!.id });
+    const [event] = await eventOf(INVENTORY_EVENT.PRODUCT_STOCK_ADJUSTED, p.id);
+    expect(event!.payload).toMatchObject({ delta_qty: -2, qty_before: 2, qty_after: 0, stock_take_line_id: add.json().id });
+    expect(await takeRow(take.id)).toMatchObject({ status: 'CLOSED' });
+    expect((await verifyInventoryChain(h.db)).ok).toBe(true);
+  });
+
+  it('a re-count re-reads the product quantity; a matching count closes as NO_VARIANCE', async () => {
+    const p = await addProduct(h.db, { onHandQty: 3 });
+    const take = await addTake(h.db);
+    const line = (await addLine(take.id, { ref_type: 'PRODUCT', ref_id: p.id, counted_qty: 1 })).json();
+    await h.db.update(products).set({ onHandQty: 4 }).where(eq(products.id, p.id));
+    expect((await call('PATCH', `/api/stock-takes/${take.id}/lines/${line.id}`, { counted_qty: 4 })).statusCode).toBe(200);
+    expect((await lineRow(line.id)).expectedQtyAtCount).toBe(4);
+    const sub = await submit(take.id);
+    expect(sub.json()).toMatchObject({ status: 'CLOSED', lines: [{ resolution: 'NO_VARIANCE', variance: 0 }] });
+  });
+
+  it('an unknown product → 404; the same product twice → 409', async () => {
+    const take = await addTake(h.db);
+    expect((await addLine(take.id, { ref_type: 'PRODUCT', ref_id: 'no-such-product' })).statusCode).toBe(404);
+    const p = await addProduct(h.db, { onHandQty: 1 });
+    expect((await addLine(take.id, { ref_type: 'PRODUCT', ref_id: p.id })).statusCode).toBe(201);
+    expect((await addLine(take.id, { ref_type: 'PRODUCT', ref_id: p.id })).statusCode).toBe(409);
+  });
+
+  it('a counted product cannot be hard-deleted: the line keeps its target', async () => {
+    const p = await addProduct(h.db, { onHandQty: 1 });
+    const take = await addTake(h.db);
+    expect((await addLine(take.id, { ref_type: 'PRODUCT', ref_id: p.id })).statusCode).toBe(201);
+    expect((await call('DELETE', `/api/products/${p.id}?hard=true`)).statusCode).toBe(409);
+    expect(await productRow(p.id)).toBeDefined();
   });
 });

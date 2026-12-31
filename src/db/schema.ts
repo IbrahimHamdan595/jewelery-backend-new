@@ -18,13 +18,13 @@ export const karatEnum = pgEnum("karat_enum", ['K18', 'K21', 'K22', 'K24'])
 export const lotsourceEnum = pgEnum("lotsource_enum", ['BUYBACK', 'MELT', 'SUPPLIER', 'SEED', 'ADJUSTMENT'])
 export const marginmodeEnum = pgEnum("marginmode_enum", ['USD', 'PERCENT'])
 export const orderitemkindEnum = pgEnum("orderitemkind_enum", ['PRODUCT', 'COIN', 'OUNCE'])
-export const orderstatusEnum = pgEnum("orderstatus_enum", ['COMPLETED', 'REFUNDED', 'PARTIALLY_REFUNDED', 'VOIDED'])
+export const orderstatusEnum = pgEnum("orderstatus_enum", ['PENDING', 'COMPLETED', 'REFUNDED', 'PARTIALLY_REFUNDED', 'VOIDED', 'CANCELLED'])
 export const paymentmethodEnum = pgEnum("paymentmethod_enum", ['CASH', 'CARD', 'MIXED', 'CREDIT'])
 export const productstatusEnum = pgEnum("productstatus_enum", ['AVAILABLE', 'SOLD', 'MELTED', 'RESERVED', 'INACTIVE'])
 export const reconciliationStatusEnum = pgEnum("reconciliation_status_enum", ['OPEN', 'COMPLETED'])
-export const roleEnum = pgEnum("role_enum", ['ADMIN', 'CASHIER', 'ACCOUNTANT', 'MANAGER'])
+export const roleEnum = pgEnum("role_enum", ['ADMIN', 'CASHIER', 'ACCOUNTANT', 'MANAGER', 'SALES'])
 export const stocktakelineresolutionEnum = pgEnum("stocktakelineresolution_enum", ['PENDING', 'APPROVED', 'REJECTED', 'NO_VARIANCE'])
-export const stocktakereftypeEnum = pgEnum("stocktakereftype_enum", ['COIN_STOCK', 'OUNCE_STOCK'])
+export const stocktakereftypeEnum = pgEnum("stocktakereftype_enum", ['COIN_STOCK', 'OUNCE_STOCK', 'PRODUCT'])
 export const stocktakestatusEnum = pgEnum("stocktakestatus_enum", ['DRAFT', 'SUBMITTED', 'CLOSED'])
 export const supplieritemkindEnum = pgEnum("supplieritemkind_enum", ['PRODUCT', 'COIN', 'OUNCE', 'PURE_GOLD'])
 export const supplierpurchasemodeEnum = pgEnum("supplierpurchasemode_enum", ['CASH', 'GOLD', 'MIXED'])
@@ -78,6 +78,7 @@ export const goldLots = pgTable("gold_lots", {
 	costBasisUsd: numeric("cost_basis_usd", { precision: 12, scale:  2 }).default('0').notNull(),
 	acquiredAt: timestamp("acquired_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 	notes: varchar(),
+	label: varchar(),
 	isDepleted: boolean("is_depleted").default(false).notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow(),
@@ -457,8 +458,10 @@ export const orders = pgTable("orders", {
 	id: varchar().primaryKey().notNull(),
 	orderNumber: varchar("order_number").notNull(),
 	status: orderstatusEnum().notNull(),
-	paymentMethod: paymentmethodEnum("payment_method").notNull(),
+	// NULL while PENDING (or CANCELLED before payment): the cashier picks the method at payment
+	paymentMethod: paymentmethodEnum("payment_method"),
 	customerName: varchar("customer_name"),
+	// whoever CREATED the order (the showroom user); paid_by is who took the money
 	cashierId: varchar("cashier_id").notNull(),
 	subtotal: numeric({ precision: 12, scale:  2 }).notNull(),
 	vatPercent: numeric("vat_percent", { precision: 5, scale:  2 }).notNull(),
@@ -473,10 +476,13 @@ export const orders = pgTable("orders", {
 	discountPercent: numeric("discount_percent", { precision: 5, scale:  2 }).default('0').notNull(),
 	discountAmount: numeric("discount_amount", { precision: 12, scale:  2 }).default('0').notNull(),
 	customerId: varchar("customer_id"),
+	paidAt: timestamp("paid_at", { withTimezone: true, mode: 'string' }),
+	paidBy: varchar("paid_by"),
 }, (table) => [
 	index("ix_orders_cashier").using("btree", table.cashierId.asc().nullsLast().op("text_ops")),
 	index("ix_orders_created_at").using("btree", table.createdAt.asc().nullsLast().op("timestamptz_ops")),
 	index("ix_orders_status").using("btree", table.status.asc().nullsLast().op("enum_ops")),
+	index("ix_orders_customer").using("btree", table.customerId.asc().nullsLast().op("text_ops")),
 	foreignKey({
 			columns: [table.cashierId],
 			foreignColumns: [users.id],
@@ -486,6 +492,11 @@ export const orders = pgTable("orders", {
 			columns: [table.customerId],
 			foreignColumns: [customers.id],
 			name: "fk_orders_customer"
+		}),
+	foreignKey({
+			columns: [table.paidBy],
+			foreignColumns: [users.id],
+			name: "fk_orders_paid_by_users"
 		}),
 	unique("orders_order_number_key").on(table.orderNumber),
 ]);
@@ -825,7 +836,17 @@ export const customers = pgTable("customers", {
 	notes: varchar(),
 	isActive: boolean("is_active").notNull(),
 	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
-});
+	// digits of `phone` only: how the POS recognises a returning customer however the number is typed
+	phoneKey: varchar("phone_key"),
+	createdBy: varchar("created_by"),
+}, (table) => [
+	index("ix_customers_phone_key").using("btree", table.phoneKey.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.createdBy],
+			foreignColumns: [users.id],
+			name: "fk_customers_created_by_users"
+		}),
+]);
 
 export const vendorPaymentAllocations = pgTable("vendor_payment_allocations", {
 	id: varchar().primaryKey().notNull(),

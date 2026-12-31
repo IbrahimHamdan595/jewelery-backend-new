@@ -131,7 +131,7 @@ describe('credit limit', () => {
 });
 
 describe('GET /customers', () => {
-  it('keys in order, ordered by name then id, credit_limit null or "150.00", open_balance "0.00" for none', async () => {
+  it('keys in order; who owes first, then by name then id; credit_limit null or "150.00", open_balance "0.00" for none', async () => {
     const t = await harness();
     try {
       const a = await addCustomer(t.db, { id: 'b', name: 'Same', creditLimit: '150.00' });
@@ -141,9 +141,9 @@ describe('GET /customers', () => {
       const cookie = await roleCookie(t.app, t.db, 'ACCOUNTANT');
       const res = await t.app.inject({ method: 'GET', url: `${BASE}/customers`, headers: { cookie } });
       const items = (res.json() as { items: Array<Record<string, unknown>> }).items;
-      expect(items.map((i) => i.id)).toEqual(['c', 'a', 'b']);
+      expect(items.map((i) => i.id)).toEqual(['b', 'c', 'a']); // b owes, so it is never cut off by the 200 cap
       expect(Object.keys(items[0]!)).toEqual(['id', 'name', 'phone', 'email', 'currency', 'credit_limit', 'is_active', 'open_balance']);
-      expect(items.map((i) => [i.credit_limit, i.open_balance])).toEqual([[null, '0.00'], [null, '0.00'], ['150.00', '100.00']]);
+      expect(items.map((i) => [i.credit_limit, i.open_balance])).toEqual([['150.00', '100.00'], [null, '0.00'], [null, '0.00']]);
     } finally {
       await t.close();
     }
@@ -151,9 +151,60 @@ describe('GET /customers', () => {
 
   it('a list of three customers runs 2 queries', async () => {
     for (let i = 0; i < 3; i++) await addArInvoice(h.db);
-    const { texts } = await countQueries(() => listCustomers(h.db));
+    const { texts, result } = await countQueries(() => listCustomers(h.db));
+    expect(result.length).toBeGreaterThanOrEqual(3); // no search: everyone
     // BEGIN, SET TRANSACTION and COMMIT are not queries of ours
     expect(texts.filter((x) => /^\s*(select|with)/.test(x))).toHaveLength(2);
+  });
+});
+
+describe('GET /customers search and cap (audit #12: every POS phone becomes a customer)', () => {
+  it('?search= finds by name or by phone digits; ?limit caps the rows (default 200, at most 500)', async () => {
+    const tag = `Zed${Date.now()}`;
+    await addCustomer(h.db, { name: `${tag} Haddad`, phone: '+961 3 555 001', phoneKey: '03555001' });
+    await addCustomer(h.db, { name: `${tag} Khoury`, phone: '03 222 002', phoneKey: '03222002' });
+    const names = async (q: string) => ((await call('GET', `/customers?${q}`)).json() as { items: { name: string }[] }).items.map((i) => i.name);
+    expect(await names(`search=${tag}`)).toEqual([`${tag} Haddad`, `${tag} Khoury`]);
+    expect(await names(`search=${tag.toLowerCase()} kho`)).toEqual([`${tag} Khoury`]);
+    expect(await names('search=035550')).toContain(`${tag} Haddad`);
+    expect(await names(`search=${encodeURIComponent('+961 3 555 001')}`)).toContain(`${tag} Haddad`);
+    expect(await names(`search=%20${tag}%20kho%20`)).toEqual([`${tag} Khoury`]);
+    expect(await names(`search=${tag}&limit=1`)).toHaveLength(1);
+    expect((await call('GET', '/customers?limit=501')).statusCode).toBe(422);
+  });
+});
+
+describe('GET /customers paging (the opening-balances screen)', () => {
+  type Page = { items: { id: string; name: string }[]; total: number };
+  const read = async (q: string) => (await call('GET', `/customers${q}`)).json() as Page;
+
+  it('page and page_size give { items, total }: two pages, nobody twice, the search counted', async () => {
+    const tag = `Page${Date.now()}`;
+    for (const n of ['A', 'B', 'C']) await addCustomer(h.db, { name: `${tag} ${n}` });
+    const one = await read(`?search=${tag}&page=1&page_size=2`);
+    const two = await read(`?search=${tag}&page=2&page_size=2`);
+    expect(Object.keys(one)).toEqual(['items', 'total']);
+    expect([one.items.map((i) => i.name), one.total]).toEqual([[`${tag} A`, `${tag} B`], 3]);
+    expect([two.items.map((i) => i.name), two.total]).toEqual([[`${tag} C`], 3]);
+    expect(await read(`?search=${tag}&page=9`)).toEqual({ items: [], total: 3 });
+  });
+
+  it('either parameter alone pages: page 1 and page_size 25 are the defaults; the bounds are 422', async () => {
+    const tag = `Many${Date.now()}`;
+    for (let n = 0; n < 26; n++) await addCustomer(h.db, { name: `${tag} ${String(n).padStart(2, '0')}` });
+    const one = await read(`?search=${tag}&page=1`);
+    expect([one.items.length, one.total]).toEqual([25, 26]);
+    const three = await read(`?search=${tag}&page_size=3`);
+    expect([three.items.map((i) => i.name), three.total]).toEqual([[`${tag} 00`, `${tag} 01`, `${tag} 02`], 26]);
+    for (const q of ['?page=0', '?page_size=0', '?page_size=101']) expect((await call('GET', `/customers${q}`)).statusCode, q).toBe(422);
+  });
+
+  it('with neither parameter the answer is as before: { items } only, all of them up to the limit', async () => {
+    const tag = `Plain${Date.now()}`;
+    for (let n = 0; n < 26; n++) await addCustomer(h.db, { name: `${tag} ${n}` });
+    const all = await read(`?search=${tag}`);
+    expect(Object.keys(all)).toEqual(['items']);
+    expect(all.items).toHaveLength(26);
   });
 });
 

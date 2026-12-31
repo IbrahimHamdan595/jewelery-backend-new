@@ -1,8 +1,12 @@
 import { readFileSync } from 'node:fs';
+import { sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
+
+type Answer = Awaited<ReturnType<FastifyInstance['inject']>>;
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../src/app.js';
+import { Dec, money } from '../../../src/core/money.js';
 import { seedDatabase } from '../../../src/db/seed.js';
 import { testConfig } from '../../helpers/app.js';
 import {
@@ -12,6 +16,7 @@ import {
   replayRecording,
   runSqlFile,
   seedReferenceUsers,
+  type ContractRequest,
   type PlannedDifferences,
   type RecordedResponse,
   type Recording,
@@ -41,9 +46,39 @@ const maskOrderDay = (v: unknown): unknown =>
         ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, maskOrderDay(x)]))
         : v;
 
+// P7: an order is created PENDING and the cashier pays it (POST /orders/:id/pay). The recording predates that flow, so a recorded
+// sale is replayed as create-then-pay and answered by the pay; the pay's added keys are masked. Three recorded checkouts fail only at
+// payment in the new flow and would leave a PENDING order holding stock and an ORD number; they are left out here and covered by
+// orders-pending.test.ts.
+const P7_LEFT_OUT = new Set(['checkout-missing-payment', 'checkout-credit-no-customer', 'checkout-credit-over-limit']);
+// P8: a checkout sends the total the screen showed (expected_total_usd), which Python never knew: each recorded checkout gets the
+// total Python answered, or 0.00 where Python refused the sale (Node refuses those before it looks at the total). Two that Python
+// refused are priced by Node first: their totals are written out.
+const SHOWN: Record<string, string> = { 'checkout-credit-unknown-customer': '128.28', 'checkout-bad-payment': '580.67' };
+const withShownTotal = (s: Recording['steps'][number]): Recording['steps'][number] =>
+  s.request.method === 'POST' && /^\/api\/orders\/?$/.test(s.request.path)
+    ? { ...s, request: { ...s.request, body: { ...(s.request.body as Obj), expected_total_usd: SHOWN[s.name] ?? (s.response.body as Obj).total_usd ?? '0.00' } } }
+    : s;
+const replayed: Recording = { ...rec, steps: rec.steps.filter((s) => !P7_LEFT_OUT.has(s.name)).map(withShownTotal) };
+const P7_KEYS = new Set(['paid_at', 'paid_by', 'paid_by_user', 'customer_id', 'customer']);
+const maskPending = (v: unknown): unknown =>
+  Array.isArray(v)
+    ? v.map(maskPending)
+    : v !== null && typeof v === 'object'
+      ? Object.fromEntries(Object.entries(v).filter(([k]) => !('order_number' in v && P7_KEYS.has(k))).map(([k, x]) => [k, maskPending(x)]))
+      : v;
+
+const payAfterCheckout = async (r: ContractRequest, res: Answer, send: (r: ContractRequest) => Promise<Answer>) => {
+  const body = r.body as { payment_method?: string; customer_id?: string | null } | undefined;
+  if (r.method !== 'POST' || !/^\/api\/orders\/?$/.test(r.path) || res.statusCode !== 201 || !body?.payment_method) return;
+  const { id } = res.json<{ id: string }>();
+  const paid = await send({ name: `${r.name}-pay`, method: 'POST', path: `/api/orders/${id}/pay`, body: { payment_method: body.payment_method, customer_id: body.customer_id ?? null } });
+  return Object.assign(paid, { statusCode: paid.statusCode === 200 ? 201 : paid.statusCode });
+};
+
 const P4 = 'P4: no whole-order refund route (Python had one)';
 const P5 = 'P5: a credit sale is voided or refunded with its invoice in step (Python left the invoice open)';
-const P6 = 'P6: the receipt says what became of the sale';
+const P6 = 'P6: the receipt says what became of the sale, and gives each item its Arabic name';
 const STRICT = 'strict input (Python took it)';
 const P500 = 'Python answered 500';
 
@@ -51,7 +86,8 @@ const receipt = (r: RecordedResponse): RecordedResponse =>
   withBody(r, (b) => ({
     ...b,
     status: 'COMPLETED',
-    lines: (b.lines as Obj[]).map((l) => ({ ...l, refunded_qty: 0 })),
+    // the ring has no Arabic name in the seed, the coin has one
+    lines: (b.lines as Obj[]).map((l) => ({ ...l, description_ar: l.code === 'REF-COIN-LIRA' ? 'ليرة ذهب' : null, refunded_qty: 0 })),
   }));
 const receiptPartial = (r: RecordedResponse): RecordedResponse =>
   withBody(r, (b) => ({
@@ -64,11 +100,38 @@ const REDACTION = '422 redaction: a missing field echoes its container in FastAP
 // the end-of-run ledger count: Python wrote 4 rows Node did not (void-credit-paid 2: the umbrella and the coin; refund-credit 1;
 // checkout-qty-string 1). whole-order-refund wrote none in Python, and void-credit-open writes the same rows in both.
 const K = 4;
+const PAID = 5; // P7: the five recorded sales each also write ORDER_PAID when they are paid
 const verifyEnd = (r: RecordedResponse): RecordedResponse =>
-  withBody(r, (b) => ({ ...b, total_rows: (b.total_rows as number) - K, head_row_count: (b.head_row_count as number) - K }));
+  withBody(r, (b) => ({ ...b, total_rows: (b.total_rows as number) - K + PAID, head_row_count: (b.head_row_count as number) - K + PAID }));
+
+/** Re-audit: a partly refunded sale counts in the list's revenue with what was kept (its total_usd is already net), as the dashboard does. */
+const KEPT_REVENUE = 'revenue: PARTIALLY_REFUNDED counts with its net total, as on the dashboard (Python counted COMPLETED only)';
+// Python's figures plus the partly refunded orders (all on the recorded page); its count of COMPLETED is revenue / average.
+const keptRevenue = (r: RecordedResponse) =>
+  withBody(r, (b) => {
+    const partial = (b.items as Obj[]).filter((i) => i.status === 'PARTIALLY_REFUNDED');
+    const rev = new Dec(b.total_revenue as string);
+    const completed = rev.isZero() ? 0 : rev.div(b.avg_order_value as string).round().toNumber();
+    const sum = partial.reduce((acc, i) => acc.plus(i.total_usd as string), rev);
+    const n = completed + partial.length;
+    return { ...b, total_revenue: money(sum), avg_order_value: n ? money(sum.div(n)) : '0.00' };
+  });
+
+const P9 = 'P9: the margin is confidential, so a cashier reads margin_percent null (Python showed it)';
+const noMargin = (r: RecordedResponse): RecordedResponse =>
+  withBody(r, (b) => ({ ...b, items: (b.items as Obj[]).map((i) => ({ ...i, margin_percent: null })) }));
 
 const planned: PlannedDifferences = {
-  'checkout-missing-payment': { why: REDACTION, expect: nullInputs },
+  'checkout-cash': { why: P9, expect: noMargin },
+  'checkout-card': { why: P9, expect: noMargin },
+  'checkout-bar-string-discount': { why: P9, expect: noMargin },
+  'checkout-credit': { why: P9, expect: noMargin },
+  'order-get': { why: P9, expect: noMargin },
+  list: { why: KEPT_REVENUE, expect: keptRevenue },
+  'list-cashier': { why: KEPT_REVENUE, expect: keptRevenue },
+  'list-partial': { why: KEPT_REVENUE, expect: keptRevenue },
+  'list-range': { why: KEPT_REVENUE, expect: keptRevenue },
+  'list-screen-day': { why: KEPT_REVENUE, expect: keptRevenue },
   'void-missing-reason': { why: REDACTION, expect: nullInputs },
   'receipt-new': { why: P6, expect: receipt },
   'receipt-partial': { why: P6, expect: receiptPartial },
@@ -94,7 +157,7 @@ const planned: PlannedDifferences = {
     }),
   },
   'whole-order-refund': { why: P4, expect: detail(404, 'Not Found') },
-  'ledger-verify-end': { why: `P5 (3 rows), strict input (1 row), ${P4}: Python's chain is ${K} rows longer`, expect: verifyEnd },
+  'ledger-verify-end': { why: `P5 (3 rows), strict input (1 row), ${P4}: Python's chain is ${K} rows longer; P7: Node's has ${PAID} ORDER_PAID rows`, expect: verifyEnd },
 };
 
 const ROUTES = (f: string) => `test/integration/routes/${f}.test.ts`;
@@ -128,7 +191,7 @@ const NOT_IN_THE_RECORDING: { why: string; pinnedBy: string; tests: string[] }[]
     tests: [
       'the lock is NO KEY UPDATE: an order line pointing at each held row still inserts',
       'a quantity past the integer column',
-      'payment_method CHEQUE → 422 enum',
+      'payment_method CHEQUE at payment → 422 enum, the order still PENDING; a missing items → 422',
     ],
   },
   {
@@ -149,7 +212,7 @@ const NOT_IN_THE_RECORDING: { why: string; pinnedBy: string; tests: string[] }[]
     tests: [
       'flag on → one ORDER entry, memo Sale <number>',
       'a card sale debits card clearing, not cash',
-      'a missing GL account → Phase 6 422, the whole checkout rolled back',
+      'a missing GL account → Phase 6 422 at payment, the payment rolled back: the order stays PENDING, no entry, no ledger row',
       'flag on → one reversal, memo Void <number>',
       'the sale entry was already reversed by hand → 200, stock back, no new entry',
       'the 1010.00 sale refunded as 1 + 1',
@@ -162,7 +225,7 @@ const NOT_IN_THE_RECORDING: { why: string; pinnedBy: string; tests: string[] }[]
     tests: [
       'before any payment: VOIDED, the invoice VOID, the stock back; the AR control check ties after the sale and after the void',
       'after a payment: 409; the order, the invoice, the stock and the books unchanged',
-      'two credit sales racing one limit',
+      'two credit payments racing one limit',
       'R1: the void locks the stock rows before the invoice',
       'a payment racing the void, payment first',
       'a payment racing the void, void first',
@@ -246,6 +309,10 @@ beforeAll(async () => {
   await seedDatabase(t.db, { email: 'owner@example.com', password: 'Reference-Pass-2026' }); // chain heads and settings (auto-post off)
   await runSqlFile(t.url, 'tools/ref/seed-catalog.sql');
   await runSqlFile(t.url, 'tools/ref/seed-pos.sql');
+  // Units are priced at their karat now (phase 05 pins that); at the recorded 100.00 these markups give back Python's 24K
+  // rates, 101.50 for the K22 lira (91.70 + 9.80) and 100.00 for the K24 bar (99.90 + 0.10), so the POS flows still compare
+  await t.db.execute(sql`UPDATE coin_types SET markup_per_gram = 9.8 WHERE id = 'ref_coin_lira'`);
+  await t.db.execute(sql`UPDATE ounce_types SET markup_per_gram = 0.1 WHERE id = 'ref_oz_bar'`);
   app = await buildApp({
     config: testConfig({ DATABASE_URL: t.url, TRUST_PROXY: 'true', COOKIE_SECURE: 'false', COOKIE_SAMESITE: 'lax', JWT_EXPIRES_MINUTES: '480' }),
   });
@@ -299,8 +366,8 @@ describe('phase 10 contract', () => {
   });
 
   it('Node matches the FastAPI recording for phase 10, apart from the planned fixes', async () => {
-    const results = await replayRecording(app, rec, planned, { mask: maskOrderDay });
-    expect(results.length).toBe(66);
+    const results = await replayRecording(app, replayed, planned, { mask: (b) => maskPending(maskOrderDay(b)), afterStep: payAfterCheckout });
+    expect(results.length).toBe(63);
     for (const r of results) expect.soft(r, r.diff).toMatchObject({ ok: true });
   }, 60_000);
 });

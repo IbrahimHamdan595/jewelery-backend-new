@@ -220,6 +220,16 @@ describe('a cash purchase', () => {
 });
 
 describe('a gold purchase', () => {
+  it("a PURE_GOLD line's lot_label names its lot (Node only)", async () => {
+    const s = await addSupplier(h.db);
+    const res = await buy(s.id, {
+      payment_mode: 'CASH', total_cash_due: '40.00',
+      items: [{ item_kind: 'PURE_GOLD', weight_grams: '12.5', karat: 'K21', unit_cost_usd: '40.00', lot_label: 'Bar from Sami' }],
+    });
+    expect(res.statusCode).toBe(201);
+    expect((await lotRow(out(res).items[0]!.lot_id!)).label).toBe('Bar from Sami');
+  });
+
   it('a gold purchase: a 50.000 g K21 pure-gold item, due {K21: 50}, 20.000 g drawn from an existing K21 lot → JSON {"K21": "50.000"} and {"K21": "20.000"}; GOLD K21 balance 30.000; the drawn lot −20.000 with a supplier_purchase consumption; rows LOT_CONSUMED, LOT_CREATED, SUPPLIER_BALANCE_CHANGED, SUPPLIER_PURCHASE', async () => {
     const s = await addSupplier(h.db);
     const drawn = await addLot(h.db, { karat: 'K21', weightGrams: '30.000', weightRemainingGrams: '30.000', costBasisUsd: '300.00' });
@@ -279,7 +289,13 @@ type Fixtures = { s: string; inactive: string; l18: string; l21: string; deplete
 type Refusal = { name: string; body: (f: Fixtures) => unknown; detail: (f: Fixtures) => string; status?: number; supplier?: (f: Fixtures) => string };
 const draw = (lot: string, grams: string, karat = 'K21') => ({ lot_id: lot, grams, karat });
 const gold = (due: Record<string, string>, draws: unknown[], items: unknown[] = []) => ({ payment_mode: 'GOLD', total_grams_due_by_karat: due, gold_payments_at_creation: draws, items });
-const cashItems = (items: unknown[], due = '1000.00') => ({ payment_mode: 'CASH', total_cash_due: due, items });
+type CostLine = { unit_cost_usd?: string; quantity?: number };
+/** A CASH purchase; its due defaults to what the items cost (audit #9: CASH refuses a due that does not match the items). */
+const cashItems = (items: unknown[], due?: string) => ({
+  payment_mode: 'CASH',
+  total_cash_due: due ?? (items as CostLine[]).reduce((s, i) => s + Number(i.unit_cost_usd ?? 0) * (i.quantity ?? 1), 0).toFixed(2),
+  items,
+});
 const product = (spec: unknown, cost = '100.00') => ({ item_kind: 'PRODUCT', unit_cost_usd: cost, product: spec });
 const SPEC_KEYS = ['name_en', 'category', 'karat', 'weight_grams', 'margin_percent', 'making_charge'];
 /** The ring without SPEC_KEYS[i] and every key after it: the first missing key in Python's order is SPEC_KEYS[i]. */
@@ -401,7 +417,7 @@ describe('the line quantity', () => {
     [0, 'greater_than'],
     [2_147_483_648, 'less_than_equal'],
   ])('%i → 422 %s at the line quantity', async (quantity, type) => {
-    const res = await buy((await addSupplier(h.db)).id, cashItems([{ item_kind: 'COIN', coin_type_id: 'x', quantity, unit_cost_usd: '1' }]));
+    const res = await buy((await addSupplier(h.db)).id, cashItems([{ item_kind: 'COIN', coin_type_id: 'x', quantity, unit_cost_usd: '1' }], '1.00')); // the schema refuses first
     expect(res.statusCode).toBe(422);
     expect(issues(res)).toMatchObject([{ type, loc: ['body', 'items', 0, 'quantity'] }]);
   });
@@ -428,11 +444,39 @@ describe('the PRODUCT spec', () => {
     expect(p).toMatchObject({ onHandQty: 1, costBasisUsd: '600.00', status: 'AVAILABLE', nameAr: 'خاتم', categoryId: c.id, photos: [{ url: 'https://x.test/r.jpg', isHero: true }] });
   });
 
-  it("stone 200.00, due 200.00 → 201; the piece costs 800.00 with stone 200.00 (the STONE_INVENTORY and METAL_INVENTORY lines are Task 5's)", async () => {
-    const res = await buy((await addSupplier(h.db)).id, cashItems([product(ring({ stone_cost_usd: '200' }), '1000.00')], '200.00'));
+  it("stone 200.00 on a 1000.00 piece, due 1000.00 → 201; the piece costs 800.00 with stone 200.00 (the STONE_INVENTORY and METAL_INVENTORY lines are Task 5's)", async () => {
+    const res = await buy((await addSupplier(h.db)).id, cashItems([product(ring({ stone_cost_usd: '200' }), '1000.00')]));
     expect(res.statusCode).toBe(201);
     const [p] = await h.db.select().from(products).where(eq(products.id, out(res).items[0]!.product_id!));
     expect([p!.costBasisUsd, p!.stoneCostUsd]).toEqual(['800.00', '200.00']);
+  });
+});
+
+describe('CASH: the item costs are the cash due (audit #9)', () => {
+  it('a due that does not match the items → 422 naming both; nothing written', async () => {
+    const s = await addSupplier(h.db);
+    const before = (await h.db.select().from(products)).length;
+    const res = await buy(s.id, cashItems([product(ring(), '1000.00')], '1200.00'));
+    expect([res.statusCode, detail(res)]).toEqual([422, 'The item costs add up to 1000.00, but total_cash_due is 1200.00. They must match.']);
+    expect((await h.db.select().from(products)).length).toBe(before);
+  });
+
+  it('coins count unit cost × quantity; a CASH bill with no items is still free to carry any due', async () => {
+    const s = await addSupplier(h.db);
+    const coin = (await addUnitType(h.db, 'COIN')).id;
+    expect((await buy(s.id, cashItems([{ item_kind: 'COIN', coin_type_id: coin, quantity: 3, unit_cost_usd: '60.00' }], '180.00'))).statusCode).toBe(201);
+    expect((await buy(s.id, { payment_mode: 'CASH', total_cash_due: '250.00', items: [] })).statusCode).toBe(201);
+  });
+});
+
+describe('at most 500 lines (re-audit)', () => {
+  it('501 items → 422 before any lock or write', async () => {
+    const s = await addSupplier(h.db);
+    const coin = (await addUnitType(h.db, 'COIN')).id;
+    const line = { item_kind: 'COIN', coin_type_id: coin, quantity: 1, unit_cost_usd: '1.00' };
+    const res = await buy(s.id, cashItems(Array.from({ length: 501 }, () => line), '501.00'));
+    expect(res.statusCode).toBe(422);
+    expect(await purchasesOf(s.id)).toHaveLength(0);
   });
 });
 

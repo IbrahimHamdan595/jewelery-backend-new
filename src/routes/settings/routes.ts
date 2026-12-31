@@ -1,5 +1,6 @@
 import { eq, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import type { Config } from '../../config.js';
 import { assertReadyForAutoPost } from '../../core/auto-post.js';
 import { fieldDiff, type DiffValue } from '../../core/field-diff.js';
 import { HttpError } from '../../core/http-errors.js';
@@ -8,7 +9,7 @@ import { Dec } from '../../core/money.js';
 import { getSettings, settingsOut, type SettingsRow } from '../../core/settings.js';
 import type { Db, Tx } from '../../db/client.js';
 import { settings } from '../../db/schema.js';
-import { signedIn, type AuthHooks } from '../../plugins/auth.js';
+import { seesCost, signedIn, type AuthHooks } from '../../plugins/auth.js';
 import { SETTINGS_DECIMALS, settingsPatchBody, type SettingsPatch } from './schemas.js';
 
 const NOT_FOUND = 'Settings not found';
@@ -96,17 +97,25 @@ async function applyPatch(db: Db, patch: Patch, actorId: string) {
   });
 }
 
-export const settingsRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = async (app, { db, auth }) => {
+export const settingsRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; gold: Config['gold'] }> = async (app, { db, auth, gold }) => {
+  // The poller runs on GOLD_REFRESH_MINUTES; the column is never read, so it would show a number nothing obeys.
+  const out = (row: SettingsRow) => ({ ...settingsOut(row), gold_refresh_minutes: gold.refreshMinutes });
   const read = async () => {
     const row = await getSettings(db);
     if (!row) throw new HttpError(404, NOT_FOUND);
-    return settingsOut(row);
+    return out(row);
   };
-  app.get('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.requireUser }, read);
+  app.get('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.requireUser }, async (req) => {
+    const all = await read();
+    if (seesCost(signedIn(req).role)) return all;
+    // the margins, and the markups that are part of them, are confidential from the counter (CASHIER, SALES)
+    const hidden = { default_margin_pct: null, markup_k18: null, markup_k21: null, markup_k24: null, default_buyback_margin_mode: null, default_buyback_margin_value: null };
+    return { ...all, ...hidden };
+  });
   app.patch('/', { prefixTrailingSlash: 'no-slash', preValidation: auth.requireAdmin, schema: { body: settingsPatchBody } }, async (req) => {
     const patch = patchOf(req.body);
     // [SCALE] an empty patch is a plain read: no transaction, lock or write
     if (Object.keys(patch).length === 0) return read();
-    return settingsOut(await applyPatch(db, patch, signedIn(req).id));
+    return out(await applyPatch(db, patch, signedIn(req).id));
   });
 };

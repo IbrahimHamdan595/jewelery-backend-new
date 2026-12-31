@@ -13,7 +13,7 @@ export const meltRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = as
     if (!b.product_id && b.quantity !== null && b.quantity !== 1) throw new HttpError(422, 'Only a product melt takes a quantity.');
     const m = {
       productId: b.product_id, buybackId: b.walkin_buyback_id, quantity: b.quantity ?? undefined,
-      overrideWeightGrams: b.override_weight_grams, overrideKarat: b.override_karat, notes: b.notes, actorId: signedIn(req).id,
+      overrideWeightGrams: b.override_weight_grams, overrideKarat: b.override_karat, notes: b.notes, label: b.lot_label, actorId: signedIn(req).id,
     };
     const r = await db.transaction((tx) => (b.product_id ? meltProduct(tx, m) : meltBuyback(tx, m)));
     return reply.code(201).send(meltOut(r));

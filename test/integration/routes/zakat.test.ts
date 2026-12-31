@@ -8,6 +8,7 @@ import { zakatHash, type SnapshotValues } from '../../../src/core/zakat.js';
 import { goldRateHistory, goldRateOverrides, settings, users, zakatSnapshots } from '../../../src/db/schema.js';
 import { adminCookie, cashierCookie, harness, ledgerRows, race, roleCookie, seedRate, testConfig, type Harness } from '../../helpers/app.js';
 import { addLot, addProduct, addUnitType } from '../../helpers/catalog.js';
+import { postOrder } from '../../helpers/orders.js';
 import { addBuyback } from '../../helpers/stock.js';
 
 let h: Harness;
@@ -455,5 +456,36 @@ describe('pending used pieces count under `used`', () => {
     await piece({ kind: 'COIN', weightGrams: '9.000' });
     await piece({ weightGrams: null }); // a used piece without a weight cannot be counted
     expect((await k22()).grams_by_source).toEqual(before.grams_by_source);
+  });
+});
+
+describe('pieces a PENDING order holds', () => {
+  const pieces = async () => {
+    const { holdings } = (await call('GET', '/api/zakat')).json() as { holdings: typeof HOLDINGS };
+    return holdings.by_karat.map((k) => [k.karat, k.grams_by_source.products, k.grams_by_source.coins, k.grams_by_source.ounces]);
+  };
+
+  it('still count, live and in a snapshot; paying drops them, cancelling keeps them', async () => {
+    const p = await addProduct(h.db, { karat: 'K18', weightGrams: '7.000', onHandQty: 1 });
+    const c = await addUnitType(h.db, 'COIN', { karat: 'K18', weightGrams: '5.000', onHandQty: 1 });
+    const o = await addUnitType(h.db, 'OUNCE', { karat: 'K18', weightGrams: '9.000', onHandQty: 1 });
+    const order = async () => {
+      const res = await postOrder(h.app, admin, {
+        items: [{ product_id: p.id }, { item_kind: 'COIN', coin_type_id: c.id }, { item_kind: 'OUNCE', ounce_type_id: o.id }],
+      });
+      expect(res.statusCode, res.body).toBe(201);
+      return res.json<{ id: string }>().id;
+    };
+    const before = await pieces();
+    expect(before).toContainEqual(['K18', '7.000', '5.000', '9.000']);
+
+    const cancelled = await order();
+    expect(await pieces()).toEqual(before);
+    expect((await snap()).json().breakdown_by_karat.K18).toMatchObject({ products: '7.000', coins: '5.000', ounces: '9.000' });
+    expect((await call('POST', `/api/orders/${cancelled}/cancel`, { reason: 'left' })).statusCode).toBe(200);
+    expect(await pieces()).toEqual(before);
+
+    expect((await call('POST', `/api/orders/${await order()}/pay`, { payment_method: 'CASH' })).statusCode).toBe(200);
+    expect(await pieces()).toContainEqual(['K18', '0.000', '0.000', '0.000']);
   });
 });

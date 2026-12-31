@@ -30,7 +30,11 @@ beforeEach(async () => {
   await h.db.update(settings).set({ vatPercent: '11', lbpExchangeRate: '89500', maxDiscountPercent: '10', accountingAutoPostEnabled: false }).where(eq(settings.id, 'singleton'));
 });
 
-const post = (items: unknown[]) => h.app.inject({ method: 'POST', url: '/api/orders', headers: { cookie: cashier }, payload: { items, payment_method: 'CASH' } });
+type Line = { item_kind: string; quantity: number };
+// at rate 100.00 every piece here is 750.00 and every coin 466.80 (4.000 g × 91.70 + 100), plus 11% VAT
+const shown = (items: Line[]) => (Math.round(items.reduce((s, l) => s + (l.item_kind === 'COIN' ? 466.8 : 750) * l.quantity, 0) * 111) / 100).toFixed(2);
+const post = (items: Line[]) =>
+  h.app.inject({ method: 'POST', url: '/api/orders', headers: { cookie: cashier }, payload: { items, payment_method: 'CASH', expected_total_usd: shown(items) } });
 const prodLine = (id: string, quantity = 1) => ({ item_kind: 'PRODUCT', product_id: id, quantity });
 const coinLine = (id: string, quantity = 1) => ({ item_kind: 'COIN', coin_type_id: id, quantity });
 const piece = (over: Partial<typeof products.$inferInsert> = {}) => addProduct(h.db, { weightGrams: '10.000', onHandQty: 5, ...over });

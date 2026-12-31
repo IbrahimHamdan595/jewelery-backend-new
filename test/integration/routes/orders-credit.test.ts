@@ -5,14 +5,15 @@ import { verifyArControl } from '../../../src/core/ar.js';
 import { beirutDate } from '../../../src/core/daterange.js';
 import { verifyGlChain } from '../../../src/core/gl-chain.js';
 import { newId } from '../../../src/core/ids.js';
-import { verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
+import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import { Dec } from '../../../src/core/money.js';
 import { arInvoiceLines, arInvoices, arReceipts, coinTypes, glAccounts, glEntrySequence, glJournalEntries, glJournalLines, goldRateHistory, goldRateOverrides, orderItems, orders, products, settings } from '../../../src/db/schema.js';
-import { adminCookie, childInsert, heldNoKeyUpdate, holdRowLock, queued, race, waitForLockWaiters, type Harness } from '../../helpers/app.js';
+import { adminCookie, childInsert, heldNoKeyUpdate, holdRowLock, ledgerRows, queued, race, waitForLockWaiters, type Harness } from '../../helpers/app.js';
 import { addArReceipt, addCustomer } from '../../helpers/ar.js';
 import { addProduct, addUnitType } from '../../helpers/catalog.js';
 import { accountingHarness, glState } from '../../helpers/gl.js';
 import { addOrder, addOrderLine } from '../../helpers/stock.js';
+import { postOrder, sellAndPay } from '../../helpers/orders.js';
 
 let h: Harness;
 let admin: string;
@@ -33,16 +34,23 @@ beforeEach(async () => {
 });
 
 const send = (url: string, payload: object) => h.app.inject({ method: 'POST', url, headers: { cookie: admin }, payload });
-const sell = (items: unknown[], over: Record<string, unknown> = {}) => send('/api/orders', { items, payment_method: 'CREDIT', ...over });
+const sell = (items: unknown[], over: Record<string, unknown> = {}) => sellAndPay(h.app, admin, { items, payment_method: 'CREDIT', ...over });
 const sellTo = (customerId: string, items: unknown[], over: Record<string, unknown> = {}) => sell(items, { customer_id: customerId, ...over });
 const voidReq = (id: string) => send(`/api/orders/${id}/void`, { reason: 'returned' });
+/** A PENDING order (stock taken, nothing posted), for the credit checks that now run when it is paid. */
+const pending = async (items: unknown[]): Promise<string> => {
+  const r = await postOrder(h.app, admin, { items });
+  expect(r.statusCode).toBe(201);
+  return r.json().id as string;
+};
+const payCredit = (id: string, customerId?: string | null) => send(`/api/orders/${id}/pay`, { payment_method: 'CREDIT', ...(customerId === undefined ? {} : { customer_id: customerId }) });
 const today = () => beirutDate(new Date());
 const pay = (customerId: string, invoiceId: string) =>
   send('/api/accounting/ar/receipts', { customer_id: customerId, receipt_date: today(), amount: '100.00', allocations: [{ invoice_id: invoiceId, amount: '100.00' }] });
 const detail = (res: { json(): unknown }) => (res.json() as { detail: unknown }).detail;
 
-// at rate 100.00: the coin is 4.000 g × 100 + 100 = 500.00 (555.00 with 11% VAT); the K18 10.000 g piece 100 × 0.750 × 10 = 750.00 (832.50)
-const coin = (onHandQty = 10) => addUnitType(h.db, 'COIN', { weightGrams: '4.000', markupPerGram: '0.0000', marginMode: 'USD', marginValue: '100.00', onHandQty });
+// at rate 100.00: the K22 coin is 4.000 g × (91.70 + 8.30 markup) + 100 = 500.00 (555.00 with 11% VAT); the K18 10.000 g piece 100 × 0.750 × 10 = 750.00 (832.50)
+const coin = (onHandQty = 10) => addUnitType(h.db, 'COIN', { weightGrams: '4.000', markupPerGram: '8.3000', marginMode: 'USD', marginValue: '100.00', onHandQty });
 const piece = () => addProduct(h.db, { weightGrams: '10.000', onHandQty: 5 });
 const coinLine = (id: string, quantity = 1) => ({ item_kind: 'COIN', coin_type_id: id, quantity });
 const prodLine = (id: string, quantity = 1) => ({ item_kind: 'PRODUCT', product_id: id, quantity });
@@ -132,21 +140,67 @@ describe('credit checkout', () => {
   });
 });
 
-describe('credit checkout refusals', () => {
-  it("over the limit → 422 with Phase 9's text, nothing written (no order, no invoice, no number); the next sale reads the new balance", async () => {
-    const customer = await addCustomer(h.db, { name: 'Rami', creditLimit: '1000.00' });
-    const c = await coin();
-    await refused(() => sellTo(customer.id, [coinLine(c.id, 2)]), 422, 'Credit limit exceeded for Rami: balance 0.00 + 1110.00 > limit 1000.00');
-    expect((await sellTo(customer.id, [coinLine(c.id)])).statusCode).toBe(201);
-    await refused(() => sellTo(customer.id, [coinLine(c.id)]), 422, 'Credit limit exceeded for Rami: balance 555.00 + 555.00 > limit 1000.00');
+describe('the name on the order follows whoever pays', () => {
+  const paidEvent = async (id: string) => (await ledgerRows(h.db, INVENTORY_EVENT.ORDER_PAID)).find((r) => r.refId === id)!.payload as Record<string, unknown>;
+  const receiptName = async (id: string) =>
+    (await h.app.inject({ method: 'GET', url: `/api/orders/${id}/receipt`, headers: { cookie: admin } })).json().party.name as string | null;
+  const create = async (over: Record<string, unknown>): Promise<string> => {
+    const res = await postOrder(h.app, admin, { items: [coinLine((await coin()).id)], ...over });
+    expect(res.statusCode, res.body).toBe(201);
+    return res.json<{ id: string }>().id;
+  };
+
+  it("Rana's order paid on Boutros's credit: the order, the receipt and the invoice are Boutros's; the history keeps Rana", async () => {
+    const [rana, boutros] = [await addCustomer(h.db, { name: 'Rana' }), await addCustomer(h.db, { name: 'Boutros' })];
+    const id = await create({ customer_id: rana.id });
+    expect((await orderRow(id)).customerName).toBe('Rana');
+    const res = await payCredit(id, boutros.id);
+    expect([res.statusCode, res.json().customer_name, res.json().customer.name]).toEqual([200, 'Boutros', 'Boutros']);
+    expect(await receiptName(id)).toBe('Boutros');
+    expect((await invoiceFor(id))!.customerId).toBe(boutros.id);
+    expect(await paidEvent(id)).toMatchObject({ payment_method: 'CREDIT', total_usd: '555.00', customer_was: 'Rana' });
+    await chainsIntact();
   });
 
-  it('an unknown customer → 404; no customer_id, null or "" → 422; nothing written', async () => {
+  it('a cash payment naming a customer on an order that had none sets the name; customer_was is null', async () => {
+    const c = await addCustomer(h.db, { name: 'Boutros' });
+    const id = await create({});
+    const res = await send(`/api/orders/${id}/pay`, { payment_method: 'CASH', customer_id: c.id });
+    expect([res.statusCode, res.json().customer_name, res.json().customer.id]).toEqual([200, 'Boutros', c.id]);
+    expect(await receiptName(id)).toBe('Boutros');
+    expect(await paidEvent(id)).toMatchObject({ customer_was: null });
+  });
+
+  it('the same customer, or none named at payment: the name typed at the till stays and the event has no customer_was', async () => {
+    const c = await addCustomer(h.db, { name: 'Boutros' });
+    for (const pay of [{ payment_method: 'CREDIT', customer_id: c.id }, { payment_method: 'CASH', customer_id: c.id }, { payment_method: 'CASH' }]) {
+      const id = await create({ customer_id: c.id, customer_name: 'Abu Tony' });
+      expect((await send(`/api/orders/${id}/pay`, pay)).statusCode).toBe(200);
+      expect((await orderRow(id)).customerName).toBe('Abu Tony');
+      expect(await paidEvent(id)).not.toHaveProperty('customer_was');
+    }
+  });
+});
+
+describe('credit payment refusals', () => {
+  it("over the limit → 422 with Phase 9's text at payment, the payment writes nothing (no invoice, no number, order still PENDING); the next sale reads the new balance", async () => {
+    const customer = await addCustomer(h.db, { name: 'Rami', creditLimit: '1000.00' });
+    const c = await coin();
+    const first = await pending([coinLine(c.id, 2)]);
+    await refused(() => payCredit(first, customer.id), 422, 'Credit limit exceeded for Rami: balance 0.00 + 1110.00 > limit 1000.00');
+    expect((await orderRow(first)).status).toBe('PENDING');
+    expect((await sellTo(customer.id, [coinLine(c.id)])).statusCode).toBe(201);
+    const third = await pending([coinLine(c.id)]);
+    await refused(() => payCredit(third, customer.id), 422, 'Credit limit exceeded for Rami: balance 555.00 + 555.00 > limit 1000.00');
+  });
+
+  it('an unknown customer → 404 when the order is created, nothing written; no customer_id, null or "" → 422 at payment, nothing written', async () => {
     const c = await coin();
     await refused(() => sellTo('ghost', [coinLine(c.id)]), 404, 'Customer not found');
-    await refused(() => sell([coinLine(c.id)]), 422, 'Credit sale requires a customer_id');
-    await refused(() => sell([coinLine(c.id)], { customer_id: null }), 422, 'Credit sale requires a customer_id');
-    await refused(() => sell([coinLine(c.id)], { customer_id: '' }), 422, 'Credit sale requires a customer_id');
+    const id = await pending([coinLine(c.id)]);
+    await refused(() => payCredit(id), 422, 'Credit sale requires a customer_id');
+    await refused(() => payCredit(id, null), 422, 'Credit sale requires a customer_id');
+    await refused(() => payCredit(id, ''), 422, 'Credit sale requires a customer_id');
   });
 });
 
@@ -187,17 +241,19 @@ describe('void (P5)', () => {
 });
 
 describe('locks and races', () => {
-  it('two credit sales racing one limit (the customer held, two stock rows): one 201, one 422; the limit holds', async () => {
+  it('two credit payments racing one limit (the customer held): one 200, one 422; the limit holds, the loser stays PENDING', async () => {
     const customer = await addCustomer(h.db, { name: 'Lina', creditLimit: '1000.00' });
     const [c, p] = [await coin(), await piece()];
     const totals = ['555.00', '832.50']; // each fits under 1000.00, both do not
-    const res = await race(h, 'customers', customer.id, () => [sellTo(customer.id, [coinLine(c.id)]), sellTo(customer.id, [prodLine(p.id)])]);
-    expect(res.map((r) => r.statusCode).sort()).toEqual([201, 422]);
-    const w = res.findIndex((r) => r.statusCode === 201);
+    const ids = [await pending([coinLine(c.id)]), await pending([prodLine(p.id)])];
+    const res = await race(h, 'customers', customer.id, () => ids.map((id) => payCredit(id, customer.id)));
+    expect(res.map((r) => r.statusCode).sort()).toEqual([200, 422]);
+    const w = res.findIndex((r) => r.statusCode === 200);
     expect(detail(res[1 - w]!)).toBe(`Credit limit exceeded for Lina: balance ${totals[w]} + ${totals[1 - w]} > limit 1000.00`);
     const invoices = await h.db.select().from(arInvoices).where(eq(arInvoices.customerId, customer.id));
-    expect(invoices.map((i) => [i.orderId, i.total])).toEqual([[(res[w]!.json() as { id: string }).id, totals[w]]]);
-    expect([await coinQty(c.id), await pieceQty(p.id)]).toEqual(w === 0 ? [9, 5] : [10, 4]);
+    expect(invoices.map((i) => [i.orderId, i.total])).toEqual([[ids[w], totals[w]]]);
+    expect((await orderRow(ids[1 - w]!)).status).toBe('PENDING');
+    expect([await coinQty(c.id), await pieceQty(p.id)]).toEqual([9, 4]); // both orders took their stock when created
     await chainsIntact();
   });
 

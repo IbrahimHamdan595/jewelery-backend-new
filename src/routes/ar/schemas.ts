@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { ArInvoiceRow, CustomerRow } from '../../core/ar.js';
 import { dateField, decimalString, INT4_MAX, intField, nonEmpty, orNull, textField } from '../../core/fields.js';
+import { queryInt } from '../query.js';
 
 export const customerCreateBody = z.object({
   name: textField,
@@ -31,7 +32,15 @@ export const invoiceBody = z.object({
   lines: z.array(invoiceLineBody).superRefine(nonEmpty),
 });
 
-export const invoiceListQuery = z.object({ customer_id: textField.default('') });
+export const invoiceListQuery = z.object({ customer_id: textField.default(''), limit: queryInt(200, 1, 1000) });
+// every POS sale with a phone makes a customer, so the AR list is searched and capped rather than sent whole
+// page or page_size asks for one page with the total; with neither, the whole list up to `limit`
+export const customerListQuery = z.object({
+  search: textField.default(''),
+  limit: queryInt(200, 1, 500),
+  page: queryInt(undefined, 1),
+  page_size: queryInt(undefined, 1, 100),
+});
 
 export const invoiceListItem = (i: ArInvoiceRow) => ({
   id: i.id, invoice_no: i.invoiceNo, customer_id: i.customerId, invoice_date: i.invoiceDate, currency: i.currency, total: i.total, amount_paid: i.amountPaid, status: i.status,

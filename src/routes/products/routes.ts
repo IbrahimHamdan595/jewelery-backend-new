@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, ilike, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { productStatusAfter } from '../../core/adjustments.js';
@@ -9,11 +9,13 @@ import { newId } from '../../core/ids.js';
 import { INVENTORY_EVENT, appendInventoryEvent } from '../../core/inventory-ledger.js';
 import { nextItemCode } from '../../core/item-code.js';
 import { parseKarat } from '../../core/karat.js';
+import { heldJoin } from '../../core/pending-stock.js';
 import { pgError } from '../../core/pg-error.js';
 import { readSnapshot, type Db, type Tx } from '../../db/client.js';
 import { products } from '../../db/schema.js';
-import { signedIn, type AuthHooks } from '../../plugins/auth.js';
-import { escapeLike, pageOffset, queryBool, queryInt } from '../query.js';
+import { seesCost, signedIn, type AuthHooks } from '../../plugins/auth.js';
+import { pageOffset, queryBool, queryInt } from '../query.js';
+import { escapeLike } from '../../core/fields.js';
 import { PRODUCT_DECIMALS, productCreateBody, productOut, productParams, productUpdateBody, type ProductCreate, type ProductUpdate } from './schemas.js';
 
 const NOT_FOUND = 'Product not found';
@@ -169,7 +171,8 @@ async function isReferenced(tx: Tx, id: string): Promise<boolean> {
         OR EXISTS (SELECT 1 FROM walkin_buybacks WHERE product_id = ${id})
         OR EXISTS (SELECT 1 FROM supplier_purchase_items WHERE product_id = ${id})
         OR EXISTS (SELECT 1 FROM gold_lots WHERE source_ref_type = 'product' AND source_ref_id = ${id})
-        OR EXISTS (SELECT 1 FROM manual_adjustments WHERE target_type = 'PRODUCT' AND target_id = ${id}) AS referenced`);
+        OR EXISTS (SELECT 1 FROM manual_adjustments WHERE target_type = 'PRODUCT' AND target_id = ${id})
+        OR EXISTS (SELECT 1 FROM stock_take_lines WHERE ref_type = 'PRODUCT' AND ref_id = ${id}) AS referenced`);
   return rows[0]?.referenced === true;
 }
 
@@ -200,10 +203,19 @@ function listWhere(q: z.output<typeof listQuery>) {
   );
 }
 
+// Cost and margin are confidential: the counter (CASHIER, SALES) reads the product without them.
+const outFor = (role: string) => (p: Row & { heldQty: number }) => {
+  const out = { ...productOut(p), held_qty: p.heldQty };
+  return seesCost(role) ? out : { ...out, cost_basis_usd: null, stone_cost_usd: null, margin_percent: null };
+};
+// held_qty: the pieces PENDING orders took off on_hand_qty
+const HELD = heldJoin('products');
+const WITH_HELD = { ...getTableColumns(products), heldQty: HELD.qty };
+
 export const productRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = async (app, { db, auth }) => {
   const admin = { preValidation: auth.requireAdmin };
-  const find = async (id: string): Promise<Row> => {
-    const [row] = await db.select().from(products).where(eq(products.id, id));
+  const find = async (id: string) => {
+    const [row] = await db.select(WITH_HELD).from(products).leftJoin(HELD.from, HELD.on).where(eq(products.id, id));
     if (!row) throw new HttpError(404, NOT_FOUND);
     return row;
   };
@@ -213,12 +225,13 @@ export const productRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> =
     const where = listWhere(req.query);
     const [total, rows] = await readSnapshot(db, async (tx) => [
       (await tx.select({ n: count() }).from(products).where(where))[0]?.n ?? 0,
-      await tx.select().from(products).where(where).orderBy(desc(products.createdAt), desc(products.id)).limit(page_size).offset(pageOffset(page, page_size)),
+      await tx.select(WITH_HELD).from(products).leftJoin(HELD.from, HELD.on).where(where).orderBy(desc(products.createdAt), desc(products.id)).limit(page_size).offset(pageOffset(page, page_size)),
     ] as const);
-    return { items: rows.map(productOut), total, page, page_size };
+    const out = outFor(signedIn(req).role);
+    return { items: rows.map(out), total, page, page_size };
   });
 
-  app.get('/:id', { preValidation: auth.requireUser, schema: { params: productParams } }, async (req) => productOut(await find(req.params.id)));
+  app.get('/:id', { preValidation: auth.requireUser, schema: { params: productParams } }, async (req) => outFor(signedIn(req).role)(await find(req.params.id)));
 
   app.post('/', { prefixTrailingSlash: 'no-slash', ...admin, schema: { body: productCreateBody } }, async (req, reply) => {
     try {

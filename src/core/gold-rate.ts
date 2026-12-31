@@ -187,10 +187,11 @@ export const historyDailyCloses = (db: DbOrTx, r: UtcRange): Promise<HistoryRow[
   );
 
 /** The newest live (goldapi or lbma) rate from the last 24 h on the database clock, or null: the plausibility reference. One probe on ix_gold_history_fetched_at. */
-export async function lastLiveRate(db: DbOrTx): Promise<Dec | null> {
+/** `anyAge`: the newest live rate however old (the override check: feeds down for days is when an owner types a rate). */
+export async function lastLiveRate(db: DbOrTx, { anyAge = false } = {}): Promise<Dec | null> {
   const { rows } = await db.execute<{ rate_24k: string }>(sql`
     SELECT rate_24k FROM gold_rate_history
-    WHERE source IN ('goldapi', 'lbma') AND fetched_at >= now() - interval '24 hours'
+    WHERE source IN ('goldapi', 'lbma') ${anyAge ? sql`` : sql`AND fetched_at >= now() - interval '24 hours'`}
     ORDER BY fetched_at DESC LIMIT 1`);
   return rows[0] ? new Dec(rows[0].rate_24k) : null;
 }

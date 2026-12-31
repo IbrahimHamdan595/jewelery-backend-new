@@ -17,7 +17,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/server.ts', 'src/db/schema.ts', 'src/db/relations.ts'],
+      exclude: ['src/server.ts', 'src/db/schema.ts'],
       thresholds: {
         'src/core/**': { lines: 95, branches: 90 },
         'src/**': { lines: 85, branches: 80 },

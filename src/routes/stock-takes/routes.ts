@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, getTableColumns, sql } from 'drizzle-orm';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { adjustUnitStock } from '../../core/adjustments.js';
+import { adjustProductStock, adjustUnitStock, type AdjustmentIn } from '../../core/adjustments.js';
 import { parseChoice } from '../../core/fields.js';
 import { HttpError } from '../../core/http-errors.js';
 import { newId } from '../../core/ids.js';
@@ -17,7 +17,13 @@ import { pageOffset } from '../query.js';
 import { lineCreateBody, lineParams, lineUpdateBody, rejectBody, takeCreateBody, takeListQuery, takeParams } from './schemas.js';
 
 const parseRef = (raw: string): StockTakeRefType =>
-  parseChoice(stocktakereftypeEnum.enumValues, raw, `Invalid ref_type '${raw}'; expected COIN_STOCK or OUNCE_STOCK`);
+  parseChoice(stocktakereftypeEnum.enumValues, raw, `Invalid ref_type '${raw}'; expected COIN_STOCK, OUNCE_STOCK or PRODUCT`);
+
+/** The approved variance applied to the line's item: the product or the coin / bar type. */
+const adjustFor = (tx: Tx, ref: StockTakeRefType, a: AdjustmentIn, lineId: string) => {
+  const extra = { stock_take_line_id: lineId };
+  return ref === 'PRODUCT' ? adjustProductStock(tx, a, extra) : adjustUnitStock(tx, toAdjustmentTarget(ref), a, extra);
+};
 
 /** The take locked and still a DRAFT, or 409 `Cannot {what} stock-take in status {S}`. */
 async function lockDraft(tx: Tx, id: string, what: string): Promise<TakeRow> {
@@ -149,9 +155,9 @@ export const stockTakeRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }>
     const line = await db.transaction(async (tx) => {
       const { take, line: pending } = await lockPendingLine(tx, req.params.takeId, req.params.lineId, 'approve');
       if (!pending.variance) throw new HttpError(409, 'Line has no variance to approve (should have been NO_VARIANCE).');
-      const adj = await adjustUnitStock(
+      const adj = await adjustFor(
         tx,
-        toAdjustmentTarget(pending.refType),
+        pending.refType,
         {
           targetId: pending.refId,
           delta: toScale(String(pending.variance), 3),
@@ -159,7 +165,7 @@ export const stockTakeRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }>
           notes: `Stock-take ${take.id} approval (line ${pending.id})`,
           actorId: actor,
         },
-        { stock_take_line_id: pending.id },
+        pending.id,
       );
       const done = await resolveLine(tx, pending.id, actor, { resolution: 'APPROVED', adjustmentId: adj.id });
       await appendInventoryEvent(tx, {

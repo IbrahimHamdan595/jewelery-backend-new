@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, getTableColumns, ilike, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import type { Config } from '../../config.js';
@@ -10,11 +10,13 @@ import { newId } from '../../core/ids.js';
 import { INVENTORY_EVENT, appendInventoryEvent } from '../../core/inventory-ledger.js';
 import { nextItemCode } from '../../core/item-code.js';
 import { parseKarat } from '../../core/karat.js';
+import { heldJoin } from '../../core/pending-stock.js';
 import { priceUnit } from '../../core/pricing.js';
 import { readSnapshot, type Db, type Tx } from '../../db/client.js';
 import { coinTypes, ounceTypes } from '../../db/schema.js';
-import { signedIn, type AuthHooks } from '../../plugins/auth.js';
-import { escapeLike, pageOffset, queryBool, queryInt } from '../query.js';
+import { seesCost, signedIn, type AuthHooks } from '../../plugins/auth.js';
+import { pageOffset, queryBool, queryInt } from '../query.js';
+import { escapeLike } from '../../core/fields.js';
 import {
   parseMarginMode, UNIT_DECIMALS, unitCreateBody, unitOut, unitParams, unitPriceOut, unitUpdateBody, type UnitCreate, type UnitUpdate,
 } from './unit-schemas.js';
@@ -154,15 +156,24 @@ async function softDelete(tx: Tx, kind: UnitKind, id: string, actorId: string): 
   if (!there) throw new HttpError(404, `${kind.noun} not found`);
 }
 
+// Margin and markup are confidential: the counter (CASHIER, SALES) reads a coin or bar, and its price, without them.
+const outFor = (role: string) => (r: Row & { heldQty: number }) => {
+  const out = { ...unitOut(r), held_qty: r.heldQty };
+  return seesCost(role) ? out : { ...out, markup_per_gram: null, margin_mode: null, margin_value: null };
+};
+
 export const unitTypeRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; kind: UnitKind; rates: RateCache; gold: Config['gold'] }> = async (
   app,
   { db, auth, kind, rates, gold },
 ) => {
   const t = kind.table;
+  // held_qty: the pieces PENDING orders took off on_hand_qty
+  const held = heldJoin(kind.codeKind === 'COIN' ? 'coin_types' : 'ounce_types');
+  const withHeld = { ...getTableColumns(t), heldQty: held.qty };
   const admin = { preValidation: auth.requireAdmin };
   const notFound = () => new HttpError(404, `${kind.noun} not found`);
-  const find = async (id: string): Promise<Row> => {
-    const [row] = await db.select().from(t).where(eq(t.id, id));
+  const find = async (id: string) => {
+    const [row] = await db.select(withHeld).from(t).leftJoin(held.from, held.on).where(eq(t.id, id));
     if (!row) throw notFound();
     return row;
   };
@@ -173,18 +184,19 @@ export const unitTypeRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks; ki
     const where = and(search ? or(ilike(t.code, like), ilike(t.nameEn, like)) : undefined, is_active === undefined ? undefined : eq(t.isActive, is_active));
     const [total, rows] = await readSnapshot(db, async (tx) => [
       (await tx.select({ n: count() }).from(t).where(where))[0]?.n ?? 0,
-      await tx.select().from(t).where(where).orderBy(desc(t.createdAt), desc(t.id)).limit(page_size).offset(pageOffset(page, page_size)),
+      await tx.select(withHeld).from(t).leftJoin(held.from, held.on).where(where).orderBy(desc(t.createdAt), desc(t.id)).limit(page_size).offset(pageOffset(page, page_size)),
     ] as const);
-    return { items: rows.map(unitOut), total, page, page_size };
+    return { items: rows.map(outFor(signedIn(req).role)), total, page, page_size };
   });
 
-  app.get('/:id', { preValidation: auth.requireUser, schema: { params: unitParams } }, async (req) => unitOut(await find(req.params.id)));
+  app.get('/:id', { preValidation: auth.requireUser, schema: { params: unitParams } }, async (req) => outFor(signedIn(req).role)(await find(req.params.id)));
 
   app.get('/:id/price', { preValidation: auth.requireUser, schema: { params: unitParams } }, async (req) => {
     const [[row], rateRow] = await Promise.all([db.select().from(t).where(eq(t.id, req.params.id)), rates.get()]);
     if (!row) throw notFound();
     const rate = currentRate(rateRow, gold);
-    return unitPriceOut(row, rate, priceUnit(row, rate.rate24k));
+    const price = unitPriceOut(row, rate, priceUnit(row, rate.rate24k));
+    return seesCost(signedIn(req).role) ? price : { ...price, margin_amount: null };
   });
 
   app.post('/', { prefixTrailingSlash: 'no-slash', ...admin, schema: { body: unitCreateBody } }, async (req, reply) =>

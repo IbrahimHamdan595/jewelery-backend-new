@@ -1,5 +1,5 @@
 import { eq } from 'drizzle-orm';
-import type { Db, Tx } from '../db/client.js';
+import { readSnapshot, type Db, type Tx } from '../db/client.js';
 import { inventoryLedger, inventoryLedgerChainHead } from '../db/schema.js';
 import type { CanonicalValue } from './canonical.js';
 import { appendChainRow } from './chain-append.js';
@@ -55,6 +55,11 @@ export const INVENTORY_EVENT = {
   SALE_OUNCE: 'SALE_OUNCE',
   ORDER_VOID: 'ORDER_VOID',
   ORDER_ITEM_REFUND: 'ORDER_ITEM_REFUND',
+  // showroom → cashier: SALE_* when the order is created (stock leaves the shelf), ORDER_PAID when the money is taken,
+  // ORDER_CANCEL (one for the order, one per line returned) when a pending order is closed unpaid
+  ORDER_PAID: 'ORDER_PAID',
+  ORDER_CANCEL: 'ORDER_CANCEL',
+  CUSTOMER_UPDATED: 'CUSTOMER_UPDATED',
   LOT_CONSUMED: 'LOT_CONSUMED',
   LOT_DEPLETED: 'LOT_DEPLETED',
   SUPPLIER_CREATED: 'SUPPLIER_CREATED',
@@ -120,13 +125,10 @@ const toChainRow = (r: typeof inventoryLedger.$inferSelect): ChainRow => ({
 /** Every row and the head from one snapshot: an append committing between the two reads must not look like tampering. `head` is null on an unseeded database. */
 async function readInventoryChain(db: Db): Promise<{ chain: ChainRow[]; head: ChainHead | null }> {
   // shortcut: loads every row into memory; fine to ~1M rows, stream by prev_hash index beyond that
-  const { rows, heads } = await db.transaction(
-    async (tx) => ({
-      rows: await tx.select().from(inventoryLedger).orderBy(inventoryLedger.id),
-      heads: await tx.select().from(inventoryLedgerChainHead).where(eq(inventoryLedgerChainHead.id, 1)),
-    }),
-    { isolationLevel: 'repeatable read', accessMode: 'read only' },
-  );
+  const { rows, heads } = await readSnapshot(db, async (tx) => ({
+    rows: await tx.select().from(inventoryLedger).orderBy(inventoryLedger.id),
+    heads: await tx.select().from(inventoryLedgerChainHead).where(eq(inventoryLedgerChainHead.id, 1)),
+  }));
   const h = heads[0];
   return { chain: rows.map(toChainRow), head: h ? { latestEntryHash: h.latestEntryHash, rowCount: h.rowCount } : null };
 }

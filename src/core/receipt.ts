@@ -115,7 +115,7 @@ export function buybackReceipt(r: BuybackReceiptRow, s: SettingsRow): ReceiptOut
 
 type SaleLine = {
   description: string;
-  description_ar: null;
+  description_ar: string | null;
   code: string;
   karat: string | null;
   weight_grams: string | null;
@@ -141,7 +141,7 @@ export type SaleReceiptOut = Omit<ReceiptOut, 'type' | 'party' | 'lines' | 'tota
     total_lbp: string;
     lbp_exchange_rate: string;
   };
-  payment_method: string;
+  payment_method: string | null;
   status: string;
 };
 
@@ -152,13 +152,14 @@ export function saleReceipt(o: LoadedOrder, s: SettingsRow): SaleReceiptOut {
   return {
     type: 'SALE',
     reference: o.orderNumber,
-    issued_at: pydanticJson(o.createdAt),
+    // issued when the money is taken, by whoever took it; orders from before the showroom flow fall back to creation
+    issued_at: pydanticJson(o.paidAt ?? o.createdAt),
     store: storeHeader(s),
-    cashier_name: o.cashier.name,
+    cashier_name: (o.paidByUser ?? o.cashier).name,
     party: { role: 'customer', name: o.customerName, phone: null },
     lines: o.items.map((i) => ({
       description: i.productName,
-      description_ar: null,
+      description_ar: i.productNameAr,
       code: i.productCode,
       karat: KARAT_LABEL[i.karat],
       weight_grams: i.weightGrams,

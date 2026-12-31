@@ -161,7 +161,6 @@ export const decimalTextWith = (maxPlaces?: number): z.ZodType<{ value: string; 
     ctx.issues.push({ code: 'custom', input, message: fail.msg, params: pydanticParams(fail.type, fail.ctx) });
     return z.NEVER;
   });
-export const decimalText = decimalTextWith();
 
 export const INT4_MAX = 2_147_483_647;
 
@@ -263,3 +262,6 @@ export const nonEmpty = (items: readonly unknown[], ctx: z.RefinementCtx): void 
     params: pydanticParams('too_short', { field_type: 'List', min_length: 1, actual_length: 0 }),
   });
 };
+
+/** Makes `%`, `_` and `\` literal in an ILIKE pattern (Postgres's default escape is a backslash). */
+export const escapeLike = (s: string): string => s.replace(/[\\%_]/g, '\\$&');

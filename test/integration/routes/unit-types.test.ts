@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import { coinTypes, ounceTypes } from '../../../src/db/schema.js';
 import { COIN_KIND, OUNCE_KIND, type UnitKind } from '../../../src/routes/catalog/unit-types.js';
-import { adminCookie, cashierCookie, harness, ledgerRows, seedRate, type Harness } from '../../helpers/app.js';
+import { adminCookie, cashierCookie, harness, ledgerRows, roleCookie, seedRate, type Harness } from '../../helpers/app.js';
 import { addUnitType } from '../../helpers/catalog.js';
 
 let h: Harness;
@@ -77,7 +77,7 @@ describe.each([
     code: uniq(), name_en: 'Lira', karat: 'K22', weight_grams: '8', markup_per_gram: '1.5', margin_mode: 'USD', margin_value: '10', ...over,
   });
   const made = async (over: Record<string, unknown> = {}) => (await create(valid(over))).json() as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
-  const setOverride = (rate: string) => call('POST', '/api/gold-price/override', { rate_24k: rate, reason: 'unit test' });
+  const setOverride = (rate: string) => call('POST', '/api/gold-price/override', { rate_24k: rate, reason: 'unit test', confirm: true });
   const clearOverride = () => call('DELETE', '/api/gold-price/override');
 
   describe('access', () => {
@@ -85,6 +85,23 @@ describe.each([
       for (const [m, url] of [['GET', base], ['GET', `${base}/x`], ['GET', `${base}/x/price`], ['POST', base], ['PATCH', `${base}/x`], ['DELETE', `${base}/x`]] as Array<[M, string]>) {
         expect((await call(m, url, m === 'POST' || m === 'PATCH' ? {} : undefined, null)).statusCode).toBe(401);
       }
+    });
+
+    it('the margin and markup are confidential: null for CASHIER and SALES, the figures for ADMIN and ACCOUNTANT; the price is the same', async () => {
+      const u = await addUnitType(h.db, which, { karat: 'K24', weightGrams: '2.000', markupPerGram: '1.5000', marginMode: 'USD', marginValue: '10.00' });
+      const hidden = { markup_per_gram: null, margin_mode: null, margin_value: null };
+      const shown = { markup_per_gram: '1.5000', margin_mode: 'USD', margin_value: '10.00' };
+      const prices = new Set<string>();
+      for (const [role, want, amount] of [['CASHIER', hidden, null], ['SALES', hidden, null], ['ADMIN', shown, '10.00'], ['ACCOUNTANT', shown, '10.00']] as const) {
+        const cookie = await roleCookie(h.app, h.db, role);
+        const get = async (url: string) => (await call('GET', url, undefined, cookie)).json();
+        expect(await get(`${base}/${u.id}`), role).toMatchObject(want);
+        expect((await get(`${base}?search=${u.code}`)).items, role).toEqual([expect.objectContaining(want)]);
+        const price = await get(`${base}/${u.id}/price`);
+        expect(price.margin_amount, role).toBe(amount);
+        prices.add(price.final_price);
+      }
+      expect([...prices]).toEqual([expect.stringMatching(/^\d+\.\d{2}$/)]);
     });
 
     it('a cashier lists, reads and prices; writes → 403', async () => {
@@ -153,7 +170,7 @@ describe.each([
       const all = (await call('GET', `${base}?search=${t}`)).json();
       expect(all.items.map((i: { id: string }) => i.id)).toEqual([c.id, b.id, a.id]);
       expect(all).toMatchObject({ total: 3, page: 1, page_size: 50 });
-      expect(Object.keys(all.items[0])).toEqual(KEYS);
+      expect(Object.keys(all.items[0])).toEqual([...KEYS, 'held_qty']);
       const p2 = (await call('GET', `${base}?search=${t}&page=2&page_size=2`)).json();
       expect([p2.items.map((i: { id: string }) => i.id), p2.total, p2.page, p2.page_size]).toEqual([[a.id], 3, 2, 2]);
     });
@@ -197,7 +214,7 @@ describe.each([
     it('GET one returns the UnitTypeOut keys', async () => {
       const u = await addUnitType(h.db, which, { minStockQty: 2, photoUrl: 'https://x.test/a.jpg' });
       const res = (await call('GET', `${base}/${u.id}`)).json();
-      expect(Object.keys(res)).toEqual(KEYS);
+      expect(Object.keys(res)).toEqual([...KEYS, 'held_qty']);
       expect(res).toMatchObject({ id: u.id, weight_grams: '8.000', markup_per_gram: '1.5000', margin_value: '10.00', min_stock_qty: 2, on_hand_qty: 0, is_active: true });
       expect(res.created_at).toMatch(/Z$/);
     });
@@ -465,37 +482,38 @@ describe.each([
   describe('price', () => {
     const price = async (id: string) => (await call('GET', `${base}/${id}/price`)).json();
 
-    it("the lira at 100 → effective '101.50', metal '812.00', margin '10.00', final '822.00', rate_source 'live', rate_is_stale false", async () => {
+    // the type's karat sets the rate, as a product's does (Python priced every unit at 24K: 822.00 and 3172.51)
+    it("the K22 lira at 100 → effective '93.20' (91.70 + 1.5), metal '745.60', margin '10.00', final '755.60', rate_source 'live', rate_is_stale false", async () => {
       const u = await made({ markup_per_gram: '1.5', weight_grams: '8' });
       const res = await call('GET', `${base}/${u.id}/price`);
       expect(res.statusCode).toBe(200);
       expect(Object.keys(res.json())).toEqual(PRICE_KEYS);
       expect(res.json()).toEqual({
-        type_id: u.id, code: u.code, gold_rate_24k: '100.00', effective_rate: '101.50', metal_value: '812.00', margin_amount: '10.00',
-        final_price: '822.00', on_hand_qty: 0, rate_source: 'live', rate_is_stale: false,
+        type_id: u.id, code: u.code, gold_rate_24k: '100.00', effective_rate: '93.20', metal_value: '745.60', margin_amount: '10.00',
+        final_price: '755.60', on_hand_qty: 0, rate_source: 'live', rate_is_stale: false,
       });
     });
 
-    it("the bar → '3172.51'", async () => {
+    it("the K24 bar → '3169.33' (0.999 pure)", async () => {
       const u = await made({ karat: 'K24', weight_grams: '31.103', markup_per_gram: '0', margin_mode: 'PERCENT', margin_value: '2' });
-      expect(await price(u.id)).toMatchObject({ effective_rate: '100.00', metal_value: '3110.30', margin_amount: '62.21', final_price: '3172.51' });
+      expect(await price(u.id)).toMatchObject({ effective_rate: '99.90', metal_value: '3107.19', margin_amount: '62.14', final_price: '3169.33' });
     });
 
-    it("half-up ties through the route: 0.001 g, PERCENT 25 at 100 → margin '0.03', final '0.13'", async () => {
-      const u = await made({ weight_grams: '0.001', markup_per_gram: '0', margin_mode: 'PERCENT', margin_value: '25' });
-      expect(await price(u.id)).toMatchObject({ metal_value: '0.10', margin_amount: '0.03', final_price: '0.13' });
+    it("half-up ties through the route: K18 0.001 g at 75 - 10 → 0.065 → '0.07' (half-even: '0.06')", async () => {
+      const u = await made({ karat: 'K18', weight_grams: '0.001', markup_per_gram: '-10', margin_value: '0' });
+      expect(await price(u.id)).toMatchObject({ effective_rate: '65.00', metal_value: '0.07', final_price: '0.07' });
     });
 
     it('a negative markup lowers the rate', async () => {
       const u = await made({ weight_grams: '2', markup_per_gram: '-3', margin_value: '0' });
-      expect(await price(u.id)).toMatchObject({ effective_rate: '97.00', final_price: '194.00' });
+      expect(await price(u.id)).toMatchObject({ effective_rate: '88.70', final_price: '177.40' }); // K22: 91.70 - 3
     });
 
     it("an override shows rate_source 'override'", async () => {
       const u = await made({ markup_per_gram: '0', weight_grams: '1', margin_value: '0' });
       expect((await setOverride('200')).statusCode).toBe(200);
       try {
-        expect(await price(u.id)).toMatchObject({ gold_rate_24k: '200.00', final_price: '200.00', rate_source: 'override', rate_is_stale: false });
+        expect(await price(u.id)).toMatchObject({ gold_rate_24k: '200.00', final_price: '183.40', rate_source: 'override', rate_is_stale: false });
       } finally {
         expect((await clearOverride()).statusCode).toBe(200);
       }

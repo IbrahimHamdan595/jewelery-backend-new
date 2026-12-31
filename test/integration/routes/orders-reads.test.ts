@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { glEntrySequence, settings } from '../../../src/db/schema.js';
 import { countQueries, snapshotSelects } from '../../helpers/gl.js';
 import { addUser, harness, holdRowLock, login, sessionOf, adminCookie, type Harness } from '../../helpers/app.js';
+import { addProduct, addUnitType } from '../../helpers/catalog.js';
 import { addOrder, addOrderLine } from '../../helpers/stock.js';
 
 let h: Harness;
@@ -30,30 +31,72 @@ describe('GET /api/orders/:id', () => {
     const l2 = await addOrderLine(h.db, o.id, { lineNo: 2, productCode: 'B' });
     const old1 = await addOrderLine(h.db, o.id, { productCode: 'OLD1', createdAt: '2026-01-01T00:00:00Z' });
     const old2 = await addOrderLine(h.db, o.id, { productCode: 'OLD2', createdAt: '2026-01-02T00:00:00Z' });
-    const res = await get(`/${o.id}`);
+    const res = await get(`/${o.id}`, admin);
     expect(res.statusCode).toBe(200);
     const body = res.json() as Record<string, unknown> & { items: Record<string, unknown>[] };
     expect(Object.keys(body)).toEqual([
       'id', 'order_number', 'status', 'payment_method', 'customer_name', 'cashier_id', 'cashier', 'subtotal', 'vat_percent', 'vat_amount',
-      'discount_percent', 'discount_amount', 'total_usd', 'total_lbp', 'lbp_exchange_rate', 'voided_at', 'voided_by', 'void_reason', 'created_at', 'items',
+      'discount_percent', 'discount_amount', 'total_usd', 'total_lbp', 'lbp_exchange_rate', 'voided_at', 'voided_by', 'void_reason',
+      'paid_at', 'paid_by', 'paid_by_user', 'customer_id', 'customer', 'created_at', 'items',
     ]);
     expect({ ...body, items: undefined }).toEqual({
       id: o.id, order_number: o.orderNumber, status: 'COMPLETED', payment_method: 'CASH', customer_name: 'Sam', cashier_id: cashierRow.id,
       cashier: cashierRow, subtotal: '10.00', vat_percent: '0.00', vat_amount: '0.00', discount_percent: '0.00', discount_amount: '0.00',
       total_usd: '10.00', total_lbp: '900000.00', lbp_exchange_rate: '90000.00', voided_at: null, voided_by: null, void_reason: null,
-      created_at: '2026-12-08T10:00:00Z', items: undefined,
+      paid_at: null, paid_by: null, paid_by_user: null, customer_id: null, customer: null, created_at: '2026-12-08T10:00:00Z', items: undefined,
     });
     expect(body.items.map((i) => i.id)).toEqual([l1.id, l2.id, l3.id, old1.id, old2.id]);
     expect(Object.keys(body.items[0] ?? {})).toEqual([
-      'id', 'item_kind', 'product_id', 'coin_type_id', 'ounce_type_id', 'quantity', 'product_code', 'product_name', 'karat', 'weight_grams',
+      'id', 'item_kind', 'product_id', 'coin_type_id', 'ounce_type_id', 'quantity', 'product_code', 'product_name', 'product_name_ar', 'karat', 'weight_grams',
       'gold_rate_at_sale', 'margin_percent', 'making_charge', 'final_price', 'stone_value_at_sale', 'stone_cost_at_sale', 'refunded_qty',
       'refunded_amount', 'refunded_at',
     ]);
     expect(body.items[0]).toEqual({
-      id: l1.id, item_kind: 'PRODUCT', product_id: null, coin_type_id: null, ounce_type_id: null, quantity: 1, product_code: 'A', product_name: 'Ref',
+      id: l1.id, item_kind: 'PRODUCT', product_id: null, coin_type_id: null, ounce_type_id: null, quantity: 1, product_code: 'A', product_name: 'Ref', product_name_ar: null,
       karat: 'K18', weight_grams: '1.000', gold_rate_at_sale: '100.00', margin_percent: '0.00', making_charge: '0.00', final_price: '10.00',
       stone_value_at_sale: '5.00', stone_cost_at_sale: '2.50', refunded_qty: 0, refunded_amount: '0.00', refunded_at: null,
     });
+  });
+
+  it('stone cost is the back office\'s: a cashier reads null where an admin reads the figure (re-audit)', async () => {
+    const o = await addOrder(h.db, { cashierId: cashierRow.id });
+    await addOrderLine(h.db, o.id, { lineNo: 1, productCode: 'S', stoneValueAtSale: '5.00', stoneCostAtSale: '2.50' });
+    expect((await get(`/${o.id}`)).json().items[0].stone_cost_at_sale).toBeNull();
+    expect((await get(`/${o.id}`, admin)).json().items[0].stone_cost_at_sale).toBe('2.50');
+  });
+
+  it('the margin is the back office\'s too: a cashier reads null where an admin reads the figure', async () => {
+    const o = await addOrder(h.db, { cashierId: cashierRow.id });
+    await addOrderLine(h.db, o.id, { lineNo: 1, productCode: 'S', marginPercent: '15.00' });
+    expect((await get(`/${o.id}`)).json().items[0].margin_percent).toBeNull();
+    expect((await get(`/${o.id}`, admin)).json().items[0].margin_percent).toBe('15.00');
+  });
+
+  it("each line carries its item's Arabic name, on the order and on the receipt; null when it has none or the item is gone", async () => {
+    const o = await addOrder(h.db, { cashierId: cashierRow.id });
+    const p = await addProduct(h.db, { nameAr: 'خاتم' });
+    const c = await addUnitType(h.db, 'COIN', { nameAr: 'ليرة' });
+    const b = await addUnitType(h.db, 'OUNCE', { nameAr: 'أونصة' });
+    const unnamed = await addProduct(h.db, { nameAr: '' });
+    await addOrderLine(h.db, o.id, { lineNo: 1, productId: p.id });
+    await addOrderLine(h.db, o.id, { lineNo: 2, itemKind: 'COIN', coinTypeId: c.id });
+    await addOrderLine(h.db, o.id, { lineNo: 3, itemKind: 'OUNCE', ounceTypeId: b.id });
+    await addOrderLine(h.db, o.id, { lineNo: 4, productId: unnamed.id });
+    await addOrderLine(h.db, o.id, { lineNo: 5, productId: null });
+    const names = ['خاتم', 'ليرة', 'أونصة', null, null];
+    const items = (await get(`/${o.id}`)).json<{ items: { id: string; product_name: string; product_name_ar: string | null }[] }>().items;
+    expect(items.map((i) => i.product_name_ar)).toEqual(names);
+    expect(items.map((i) => i.product_name)).toEqual(Array(5).fill('Ref')); // the English name stays the one sold under
+    expect((await get(`/${o.id}/receipt`)).json<{ lines: { description_ar: string | null }[] }>().lines.map((l) => l.description_ar)).toEqual(names);
+  });
+
+  it("a COIN line takes the coin's Arabic name by its kind, even when a product id is set on it too", async () => {
+    const o = await addOrder(h.db, { cashierId: cashierRow.id });
+    const p = await addProduct(h.db, { nameAr: 'خاتم' });
+    const c = await addUnitType(h.db, 'COIN', { nameAr: 'ليرة' });
+    await addOrderLine(h.db, o.id, { lineNo: 1, itemKind: 'COIN', coinTypeId: c.id, productId: p.id });
+    await addOrderLine(h.db, o.id, { lineNo: 2, itemKind: 'COIN', productId: p.id });
+    expect((await get(`/${o.id}`)).json<{ items: { product_name_ar: string | null }[] }>().items.map((i) => i.product_name_ar)).toEqual(['ليرة', null]);
   });
 
   it('401 without a session; a cashier and an admin get in; unknown → 404 Order not found', async () => {
@@ -82,14 +125,14 @@ async function freshCashier(name = 'Cash Ier') {
 const list = async (qs: string) => (await get(qs)).json() as Listed;
 
 describe('GET /api/orders', () => {
-  it('revenue counts COMPLETED only and ignores the other statuses', async () => {
+  it('revenue counts COMPLETED and PARTIALLY_REFUNDED (net), not the other statuses', async () => {
     const c = await freshCashier();
     await addOrder(h.db, { cashierId: c, totalUsd: '10.00' });
     await addOrder(h.db, { cashierId: c, totalUsd: '20.50' });
     await addOrder(h.db, { cashierId: c, totalUsd: '99.00', status: 'VOIDED' });
     await addOrder(h.db, { cashierId: c, totalUsd: '77.00', status: 'PARTIALLY_REFUNDED' });
     const r = await list(`?cashier=${c}`);
-    expect([r.total, r.total_revenue, r.avg_order_value]).toEqual([4, '30.50', '15.25']);
+    expect([r.total, r.total_revenue, r.avg_order_value]).toEqual([4, '107.50', '35.83']);
     expect(Object.keys(r)).toEqual(['items', 'total', 'total_revenue', 'avg_order_value']);
     const done = await list(`?cashier=${c}&status=COMPLETED`);
     expect([done.total, done.total_revenue]).toEqual([2, '30.50']);
@@ -120,6 +163,19 @@ describe('GET /api/orders', () => {
     await addOrder(h.db, { cashierId: c, createdAt: '2026-07-15T21:00:00Z' });
     const r = await list(`?cashier=${c}&granularity=day&date=2026-07-15`);
     expect(r.items.map((i) => i.id)).toEqual([edge.id]);
+  });
+
+  it('from_date/to_date as bare days are whole Beirut days, the last day included (audit #13)', async () => {
+    const c = await freshCashier();
+    const first = await addOrder(h.db, { cashierId: c, createdAt: '2026-07-14T21:00:00Z' }); // 00:00 on the 15th in Beirut
+    const late = await addOrder(h.db, { cashierId: c, createdAt: '2026-07-16T20:59:59.999999Z' }); // 23:59:59.999999 on the 16th
+    await addOrder(h.db, { cashierId: c, createdAt: '2026-07-14T20:59:59Z' });
+    await addOrder(h.db, { cashierId: c, createdAt: '2026-07-16T21:00:00Z' });
+    const r = await list(`?cashier=${c}&from_date=2026-07-15&to_date=2026-07-16`);
+    expect(r.items.map((i) => i.id).sort()).toEqual([first.id, late.id].sort());
+    // a time keeps its meaning: no zone is UTC, as before
+    expect((await list(`?cashier=${c}&from_date=2026-07-14T21:00:00&to_date=2026-07-14T21:00:00`)).items.map((i) => i.id)).toEqual([first.id]);
+    expect((await get('?from_date=2026-02-30')).statusCode).toBe(422);
   });
 
   it('a granularity alone, or a date alone, is no calendar filter (Python filters only when both are given)', async () => {
@@ -158,7 +214,17 @@ describe('GET /api/orders', () => {
     expect(r.items.map((i) => i.id)).toEqual([hi!.id, lo!.id]);
     expect(r.items.find((i) => i.id === a.id)?.item_count).toBe(2);
     expect(r.items.find((i) => i.id === b.id)?.item_count).toBe(0);
-    expect(Object.keys(r.items[0] ?? {})).toEqual(['id', 'order_number', 'status', 'payment_method', 'customer_name', 'cashier', 'total_usd', 'total_lbp', 'item_count', 'created_at']);
+    expect(Object.keys(r.items[0] ?? {})).toEqual(['id', 'order_number', 'status', 'payment_method', 'customer_name', 'cashier', 'total_usd', 'total_lbp', 'item_count', 'created_at', 'paid_at']);
+  });
+
+  it('search finds part of the order number or of the customer name, blanks around it dropped', async () => {
+    const c = await freshCashier();
+    const byNo = await addOrder(h.db, { cashierId: c, orderNumber: 'SRCH-778', customerName: 'Rami' });
+    const byName = await addOrder(h.db, { cashierId: c, customerName: 'Layla Saad' });
+    const found = async (q: string) => (await list(`?cashier=${c}&search=${q}`)).items.map((i) => i.id);
+    expect(await found('rch-77')).toEqual([byNo.id]);
+    expect(await found('%20ayla%20')).toEqual([byName.id]);
+    expect(await found('nobody')).toEqual([]);
   });
 
   it('pages; page bounds, bad status, bad payment, bad from_date → 422', async () => {
@@ -210,6 +276,11 @@ describe('GET /api/orders/export', () => {
         `'=ORD-B,2019-01-16T08:30:00.500000+00:00,"Ann, ""Jr""",1,10.00,0.00,10.00,900000.00,CASH,VOIDED\r\n` +
         `ORD-A,2019-01-15T00:00:00+00:00,"Ann, ""Jr""",0,10.00,1.10,11.10,999000.50,CARD,COMPLETED\r\n`,
     );
+  });
+
+  it('an unpaid order has an empty Payment cell', async () => {
+    await addOrder(h.db, { orderNumber: 'ORD-UNPAID', status: 'PENDING', paymentMethod: null, createdAt: '2018-01-15T00:00:00Z' });
+    expect((await exp('?from_date=2018-01-01&to_date=2018-02-01')).body.split('\r\n')[1]).toMatch(/^ORD-UNPAID,.*,900000\.00,,PENDING$/);
   });
 
   it('no matching orders → the header row only', async () => {

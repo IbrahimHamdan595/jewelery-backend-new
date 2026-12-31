@@ -14,7 +14,8 @@ import { readSnapshot, type Db, type Tx } from '../../db/client.js';
 import { supplierBalances, supplierPayments, supplierPurchaseItems, supplierPurchases, suppliers } from '../../db/schema.js';
 import { signedIn, type AuthHooks } from '../../plugins/auth.js';
 import { categoryMissing } from '../products/routes.js';
-import { escapeLike, pageOffset } from '../query.js';
+import { pageOffset } from '../query.js';
+import { escapeLike } from '../../core/fields.js';
 import {
   balanceOut, paymentBody, paymentOut, purchaseBody, purchaseListOut, purchaseListQuery, purchaseOut, purchaseParams, supplierCreateBody, supplierListQuery, supplierOut, supplierParams, supplierUpdateBody, type SupplierUpdate,
 } from './schemas.js';
@@ -79,10 +80,16 @@ async function detail(db: Db, id: string) {
       .where(inArray(supplierPurchaseItems.purchaseId, purchases.map((p) => p.id)))
       .orderBy(sql`ctid`);
     const payments = await tx.select().from(supplierPayments).where(eq(supplierPayments.supplierId, id)).orderBy(desc(supplierPayments.paidAt), desc(supplierPayments.id));
+    const itemsOf = new Map<string, typeof items>();
+    for (const i of items) {
+      const list = itemsOf.get(i.purchaseId);
+      if (list) list.push(i);
+      else itemsOf.set(i.purchaseId, [i]);
+    }
     return {
       supplier: supplierOut(supplier),
       balances: balances.map(balanceOut),
-      purchases: purchases.map((p) => purchaseOut(p, items.filter((i) => i.purchaseId === p.id))),
+      purchases: purchases.map((p) => purchaseOut(p, itemsOf.get(p.id) ?? [])),
       payments: payments.map(paymentOut),
     };
   });

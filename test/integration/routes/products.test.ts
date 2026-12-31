@@ -2,7 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/inventory-ledger.js';
 import { manualAdjustments, products } from '../../../src/db/schema.js';
-import { adminCookie, cashierCookie, harness, ledgerRows, type Harness } from '../../helpers/app.js';
+import { adminCookie, cashierCookie, harness, ledgerRows, roleCookie, type Harness } from '../../helpers/app.js';
 import { addCategory, addProduct, addReference, type ReferenceKind } from '../../helpers/catalog.js';
 
 let h: Harness;
@@ -130,7 +130,7 @@ describe('list', () => {
     const body = res.json();
     expect(Object.keys(body)).toEqual(['items', 'total', 'page', 'page_size']);
     expect(body.items.map((i: { id: string }) => i.id)).toEqual([c.id, b.id, a.id]);
-    expect(Object.keys(body.items[0])).toEqual(KEYS);
+    expect(Object.keys(body.items[0])).toEqual([...KEYS, 'held_qty']);
     expect([body.total, body.page, body.page_size]).toEqual([3, 1, 20]);
     const p2 = (await call('GET', `/api/products?category=${t}&page=2&page_size=2`)).json();
     expect(p2.items.map((i: { id: string }) => i.id)).toEqual([a.id]);
@@ -426,7 +426,7 @@ describe('detail', () => {
     const p = await addProduct(h.db);
     const res = await call('GET', `/api/products/${p.id}`);
     expect(res.statusCode).toBe(200);
-    expect(Object.keys(res.json())).toEqual(KEYS);
+    expect(Object.keys(res.json())).toEqual([...KEYS, 'held_qty']);
     const miss = await call('GET', '/api/products/no-such');
     expect([miss.statusCode, miss.json()]).toEqual([404, { detail: 'Product not found' }]);
   });
@@ -732,5 +732,24 @@ describe('ledger', () => {
     await call('DELETE', `/api/products/${made.id}`);
     expect((await eventsOf(made.id)).map((e) => e.eventType)).toEqual(['PRODUCT_CREATED', 'PRODUCT_UPDATED', 'PRODUCT_DELETED']);
     expect((await verifyInventoryChain(h.db)).ok).toBe(true);
+  });
+});
+
+describe('cost is for the office, not the counter', () => {
+  it.each(['CASHIER', 'SALES'] as const)('%s reads every key but sees no cost_basis_usd, stone_cost_usd or margin_percent', async (role) => {
+    const cookie = await roleCookie(h.app, h.db, role);
+    const p = await addProduct(h.db, { costBasisUsd: '700.00', stoneCostUsd: '150.00', marginPercent: '18.00' });
+    const read = (await call('GET', `/api/products/${p.id}`, undefined, cookie)).json();
+    expect(Object.keys(read)).toEqual([...KEYS, 'held_qty']);
+    const listed = (await call('GET', '/api/products?page_size=100', undefined, cookie)).json().items.find((i: { id: string }) => i.id === p.id);
+    for (const got of [read, listed]) expect(got).toMatchObject({ cost_basis_usd: null, stone_cost_usd: null, margin_percent: null });
+  });
+
+  it.each(['ADMIN', 'ACCOUNTANT'] as const)('%s sees all three', async (role) => {
+    const cookie = await roleCookie(h.app, h.db, role);
+    const p = await addProduct(h.db, { costBasisUsd: '700.00', stoneCostUsd: '150.00', marginPercent: '18.00' });
+    const read = (await call('GET', `/api/products/${p.id}`, undefined, cookie)).json();
+    const listed = (await call('GET', '/api/products?page_size=100', undefined, cookie)).json().items.find((i: { id: string }) => i.id === p.id);
+    for (const got of [read, listed]) expect(got).toMatchObject({ cost_basis_usd: '700.00', stone_cost_usd: '150.00', margin_percent: '18.00' });
   });
 });

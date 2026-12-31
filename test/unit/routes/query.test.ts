@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { dateField } from '../../../src/core/fields.js';
-import { escapeLike, pageOffset, queryBool, queryInt, requiredQueryInt } from '../../../src/routes/query.js';
+import { pageOffset, queryBool, queryInt, requiredQueryInt } from '../../../src/routes/query.js';
+import { escapeLike } from '../../../src/core/fields.js';
 
 describe('queryBool', () => {
   it.each(['1', 'true', 'TRUE', 't', 'yes', 'Y', 'on'])('%j is true', (raw) => {

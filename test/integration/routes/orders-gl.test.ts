@@ -10,6 +10,7 @@ import { adminCookie, ledgerRows, type Harness } from '../../helpers/app.js';
 import { addUnitType } from '../../helpers/catalog.js';
 import { addOrder, addOrderLine } from '../../helpers/stock.js';
 import { accountingHarness, glState } from '../../helpers/gl.js';
+import { postOrder, sellAndPay } from '../../helpers/orders.js';
 
 let h: Harness;
 let cookie: string;
@@ -29,13 +30,11 @@ beforeEach(async () => {
 });
 
 // at rate 100.00 this coin is 4.000 g × 100 + 100 = 500.00; K22 cost 100 × 4 × 0.917 = 366.80 each
+// at rate 100.00 the K22 coin is 4.000 g × (91.70 + 8.30 markup) + 100 = 500.00
 const coin = () =>
-  addUnitType(h.db, 'COIN', { weightGrams: '4.000', markupPerGram: '0.0000', marginMode: 'USD', marginValue: '100.00', onHandQty: 10 });
+  addUnitType(h.db, 'COIN', { weightGrams: '4.000', markupPerGram: '8.3000', marginMode: 'USD', marginValue: '100.00', onHandQty: 10 });
 const sell = (coinId: string, over: Record<string, unknown> = {}) =>
-  h.app.inject({
-    method: 'POST', url: '/api/orders', headers: { cookie },
-    payload: { items: [{ item_kind: 'COIN', coin_type_id: coinId, quantity: 2 }], payment_method: 'CASH', discount_percent: 10, ...over },
-  });
+  sellAndPay(h.app, cookie, { items: [{ item_kind: 'COIN', coin_type_id: coinId, quantity: 2 }], payment_method: 'CASH', discount_percent: 10, ...over });
 const entriesOf = (orderId: string) => h.db.select().from(glJournalEntries).where(and(eq(glJournalEntries.sourceType, 'ORDER'), eq(glJournalEntries.sourceId, orderId)));
 const linesOf = async (entryId: string) =>
   (await h.db.select({ l: glJournalLines, key: glAccounts.systemKey }).from(glJournalLines).innerJoin(glAccounts, eq(glAccounts.id, glJournalLines.accountId)).where(eq(glJournalLines.entryId, entryId)).orderBy(glJournalLines.lineNo))
@@ -50,7 +49,7 @@ describe('checkout posting', () => {
     expect(await entriesOf(res.json().id)).toEqual([]);
   });
 
-  it('flag on → one ORDER entry, memo Sale <number>, dated the Beirut day of created_at, balanced, lines as Python posts them', async () => {
+  it('flag on → one ORDER entry, memo Sale <number>, dated the Beirut day of paid_at, balanced, lines as Python posts them', async () => {
     await flag(true);
     const c = await coin();
     const res = await sell(c.id);
@@ -59,7 +58,7 @@ describe('checkout posting', () => {
     const [row] = await h.db.select().from(orders).where(eq(orders.id, o.id));
     const entries = await entriesOf(o.id);
     expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ memo: `Sale ${o.order_number}`, entryDate: beirutDate(row!.createdAt), sourceType: 'ORDER', sourceId: o.id });
+    expect(entries[0]).toMatchObject({ memo: `Sale ${o.order_number}`, entryDate: beirutDate(row!.paidAt!), sourceType: 'ORDER', sourceId: o.id });
     const lines = await linesOf(entries[0]!.id);
     expect(lines).toEqual([
       { key: 'CASH', debit: '1010.00', credit: '0.00' },
@@ -73,7 +72,8 @@ describe('checkout posting', () => {
     expect([sum('debit'), sum('credit')]).toEqual(['1843.60', '1843.60']);
     const rows = await ledgerRows(h.db);
     expect(rows.at(-1)).toMatchObject({ eventType: 'GL_ENTRY_POSTED' });
-    expect(rows.at(-2)).toMatchObject({ eventType: 'SALE_COIN', refId: c.id });
+    expect(rows.at(-2)).toMatchObject({ eventType: 'ORDER_PAID', refId: o.id });
+    expect(rows.at(-3)).toMatchObject({ eventType: 'SALE_COIN', refId: c.id });
   });
 
   it('a card sale debits card clearing, not cash', async () => {
@@ -86,23 +86,25 @@ describe('checkout posting', () => {
     expect(lines.some((l) => l.key === 'CASH')).toBe(false);
   });
 
-  it('a missing GL account → Phase 6 422, the whole checkout rolled back: stock untouched, no ORD number used, no ledger row', async () => {
+  it('a missing GL account → Phase 6 422 at payment, the payment rolled back: the order stays PENDING, no entry, no ledger row', async () => {
     await flag(true);
     const c = await coin();
-    const before = await glState(h.db);
-    const stockBefore = (await h.db.select().from(coinTypes).where(eq(coinTypes.id, c.id)))[0]!;
     const [acct] = await h.db.select().from(glAccounts).where(eq(glAccounts.systemKey, 'SALES_REVENUE'));
-    const ordersBefore = (await h.db.select().from(orders)).length;
+    const created = await postOrder(h.app, cookie, { items: [{ item_kind: 'COIN', coin_type_id: c.id, quantity: 2 }] });
+    expect(created.statusCode).toBe(201);
+    const before = await glState(h.db); // holds the ledger count and the counters
+
     await h.db.update(glAccounts).set({ systemKey: null }).where(eq(glAccounts.id, acct!.id));
     try {
-      const res = await sell(c.id);
+      const res = await h.app.inject({ method: 'POST', url: `/api/orders/${created.json().id}/pay`, headers: { cookie }, payload: { payment_method: 'CASH' } });
       expect([res.statusCode, res.json()]).toEqual([422, { detail: 'GL system account SALES_REVENUE not seeded' }]);
     } finally {
       await h.db.update(glAccounts).set({ systemKey: 'SALES_REVENUE' }).where(eq(glAccounts.id, acct!.id));
     }
     expect(await glState(h.db)).toEqual(before);
-    expect((await h.db.select().from(coinTypes).where(eq(coinTypes.id, c.id)))[0]).toEqual(stockBefore);
-    expect((await h.db.select().from(orders)).length).toBe(ordersBefore);
+    const [row] = await h.db.select().from(orders).where(eq(orders.id, created.json().id));
+    expect(row).toMatchObject({ status: 'PENDING', paymentMethod: null, paidAt: null, paidBy: null });
+    expect((await h.db.select().from(coinTypes).where(eq(coinTypes.id, c.id)))[0]!.onHandQty).toBe(8); // taken when the order was created
   });
 });
 

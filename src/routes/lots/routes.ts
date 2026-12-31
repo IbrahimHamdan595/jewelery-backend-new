@@ -81,7 +81,7 @@ export const lotRoutes: FastifyPluginAsyncZod<{ db: Db; auth: AuthHooks }> = asy
     const actorId = signedIn(req).id;
     const created = await db.transaction(async (tx) => {
       return createLot(
-        tx, { karat, grams: b.weight_grams, cost: b.cost_basis_usd, source, acquiredAt: b.acquired_at ?? undefined, notes: b.notes ?? null }, {}, actorId,
+        tx, { karat, grams: b.weight_grams, cost: b.cost_basis_usd, source, acquiredAt: b.acquired_at ?? undefined, notes: b.notes ?? null, label: b.label }, {}, actorId,
       );
     });
     return reply.code(201).send(lotOut(created));

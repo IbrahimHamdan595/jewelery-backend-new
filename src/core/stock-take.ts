@@ -1,24 +1,34 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { DbOrTx, Tx } from '../db/client.js';
-import { stockTakeLines, stockTakes, type stocktakereftypeEnum } from '../db/schema.js';
+import { products, stockTakeLines, stockTakes, type stocktakereftypeEnum } from '../db/schema.js';
 import { UNIT } from './adjustments.js';
 import { epochMicros, pydanticJsonOrNull } from './datetime-out.js';
 import { HttpError } from './http-errors.js';
 import { INVENTORY_EVENT, appendInventoryEvent } from './inventory-ledger.js';
+import { heldQty } from './pending-stock.js';
 
 export type TakeRow = typeof stockTakes.$inferSelect;
 type LineRow = typeof stockTakeLines.$inferSelect;
 export type StockTakeRefType = (typeof stocktakereftypeEnum.enumValues)[number];
 
 // An explicit table, no name matching (app/core/stock_take.py): a new ref type must be added here by hand.
-const TARGET: Record<StockTakeRefType, 'COIN_STOCK' | 'OUNCE_STOCK'> = { COIN_STOCK: 'COIN_STOCK', OUNCE_STOCK: 'OUNCE_STOCK' };
-export const toAdjustmentTarget = (ref: StockTakeRefType): 'COIN_STOCK' | 'OUNCE_STOCK' => TARGET[ref];
+const TARGET = { COIN_STOCK: 'COIN_STOCK', OUNCE_STOCK: 'OUNCE_STOCK', PRODUCT: 'PRODUCT' } as const satisfies Record<StockTakeRefType, string>;
+export const toAdjustmentTarget = <R extends StockTakeRefType>(ref: R): (typeof TARGET)[R] => TARGET[ref];
 
-/** The type's on-hand count now (one primary-key read, no lock), or null when there is no such type. */
+/**
+ * What should be on the shelf now (on hand plus what PENDING orders hold), or null when there is no such item. One statement, so one
+ * snapshot: an order created meanwhile is seen whole or not at all, never its piece in both numbers. A product is read FOR KEY SHARE:
+ * products can be hard-deleted, and the line about to name this one must not lose it to a delete in between.
+ */
 export async function unitQty(q: DbOrTx, ref: StockTakeRefType, id: string): Promise<number | null> {
+  if (ref === 'PRODUCT') {
+    const [p] = await q.select({ qty: sql<number>`${products.onHandQty} + ${heldQty('products', id)}` }).from(products).where(eq(products.id, id)).for('key share');
+    return p?.qty ?? null;
+  }
   const { table } = UNIT[toAdjustmentTarget(ref)];
-  const [row] = await q.select({ qty: table.onHandQty }).from(table).where(eq(table.id, id));
-  return row ? row.qty : null;
+  const held = heldQty(ref === 'COIN_STOCK' ? 'coin_types' : 'ounce_types', id);
+  const [row] = await q.select({ qty: sql<number>`${table.onHandQty} + ${held}` }).from(table).where(eq(table.id, id));
+  return row?.qty ?? null;
 }
 
 /**
@@ -32,12 +42,13 @@ export async function lockTake(tx: Tx, id: string): Promise<TakeRow> {
 }
 
 /**
- * The current quantity of the type each line names, as a subquery over `stock_take_lines` (for an UPDATE of the line;
+ * The current quantity of the type each line names (on hand plus what PENDING orders hold), as a subquery over `stock_take_lines` (for an UPDATE of the line;
  * submit wraps it as `COALESCE(expected_qty_at_count, ...)`). Null when the type is missing.
  */
 export const lineTargetQty = sql`CASE ${stockTakeLines.refType}
-  WHEN 'COIN_STOCK' THEN (SELECT on_hand_qty FROM coin_types WHERE id = ${stockTakeLines.refId})
-  ELSE (SELECT on_hand_qty FROM ounce_types WHERE id = ${stockTakeLines.refId}) END`;
+  WHEN 'COIN_STOCK' THEN (SELECT on_hand_qty FROM coin_types WHERE id = ${stockTakeLines.refId}) + ${heldQty('coin_types', stockTakeLines.refId)}
+  WHEN 'PRODUCT' THEN (SELECT on_hand_qty FROM products WHERE id = ${stockTakeLines.refId}) + ${heldQty('products', stockTakeLines.refId)}
+  ELSE (SELECT on_hand_qty FROM ounce_types WHERE id = ${stockTakeLines.refId}) + ${heldQty('ounce_types', stockTakeLines.refId)} END`;
 
 /**
  * Freezes each line's expected quantity (the count-time number, else the type's quantity now) and its variance, in one

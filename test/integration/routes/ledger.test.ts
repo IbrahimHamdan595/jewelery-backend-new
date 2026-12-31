@@ -2,7 +2,11 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pydanticJson } from '../../../src/core/datetime-out.js';
 import { appendInventoryEvent, INVENTORY_EVENT } from '../../../src/core/inventory-ledger.js';
+import { ledgerLabels } from '../../../src/core/ledger-labels.js';
 import { users } from '../../../src/db/schema.js';
+import { addLot, addProduct } from '../../helpers/catalog.js';
+import { countQueries } from '../../helpers/gl.js';
+import { addPurchase, addSupplier } from '../../helpers/stock.js';
 import { adminCookie, harness, roleCookie, ledgerRows, cashierCookie, type Harness } from '../../helpers/app.js';
 
 let h: Harness;
@@ -10,6 +14,7 @@ let admin: string;
 let cashier: string;
 let accountant: string;
 let actor: string;
+let actorName: string;
 const stamps: string[] = [];
 
 const append = (eventType: string, refType: string, refId: string, payload: Record<string, string | number> = {}) =>
@@ -21,7 +26,9 @@ const ids = (body: { items: { id: string }[] }) => body.items.map((i) => i.id);
 const made: { id: string; occurredAt: string }[] = [];
 beforeAll(async () => {
   h = await harness();
-  actor = (await h.db.select({ id: users.id }).from(users))[0]!.id;
+  const [first] = await h.db.select({ id: users.id, name: users.name }).from(users);
+  actor = first!.id;
+  actorName = first!.name;
   admin = await adminCookie(h.app);
   cashier = await cashierCookie(h.app, h.db);
   accountant = await roleCookie(h.app, h.db, 'ACCOUNTANT');
@@ -62,15 +69,17 @@ describe('GET /api/ledger', () => {
     const rows = await ledgerRows(h.db);
     const newest = rows[3]!;
     expect(Object.keys(body.items[0])).toEqual([
-      'id', 'event_type', 'actor_user_id', 'occurred_at', 'ref_type', 'ref_id', 'payload', 'created_at',
+      'id', 'event_type', 'actor_user_id', 'actor_name', 'occurred_at', 'ref_type', 'ref_id', 'ref_label', 'payload', 'created_at',
     ]);
     expect(body.items[0]).toEqual({
       id: newest.id,
       event_type: 'EV_B',
       actor_user_id: actor,
+      actor_name: actorName,
       occurred_at: pydanticJson(newest.occurredAt!),
       ref_type: 'thing',
       ref_id: 'r2',
+      ref_label: null, // no name for an unknown ref_type
       payload: { n: 4 },
       created_at: pydanticJson(newest.createdAt!),
     });
@@ -192,4 +201,37 @@ it('the Phase 7 event names are the ten the plan lists', () => {
     'STOCK_TAKE_SUBMITTED', 'STOCK_TAKE_LINE_APPROVED', 'STOCK_TAKE_LINE_REJECTED', 'STOCK_TAKE_CLOSED', 'ZAKAT_SNAPSHOT_CREATED',
   ] as const;
   for (const n of names) expect(INVENTORY_EVENT[n]).toBe(n);
+});
+
+// last: it adds rows, which the counts above do not expect
+describe('GET /api/ledger names', () => {
+  it('ref_label names the product, lot, supplier, its purchase and balance; a missing row and a nameless type give null', async () => {
+    const product = await addProduct(h.db, { code: 'FN-21K-0009', nameEn: 'Ring' });
+    const named = await addLot(h.db, { label: 'Scrap from Ahmad' });
+    const plain = await addLot(h.db, { karat: 'K21', weightGrams: '20.000' });
+    const supplier = await addSupplier(h.db, { name: 'Ibrahim' });
+    const purchase = await addPurchase(h.db, { supplierId: supplier.id });
+    const refs: [string, string, string | null][] = [
+      ['product', product.id, 'FN-21K-0009 · Ring'],
+      ['gold_lot', named.id, 'Scrap from Ahmad'],
+      ['gold_lot', plain.id, '21K · 20.000g'],
+      ['supplier', supplier.id, 'Ibrahim'],
+      ['supplier_purchase', purchase.id, 'Ibrahim'],
+      ['supplier_balance', `${supplier.id}:GOLD:K21`, 'Ibrahim'],
+      ['user', actor, actorName],
+      ['product', 'gone', null],
+      ['stock_take', 'st1', null],
+    ];
+    for (const [refType, refId] of refs) await append('EV_NAMES', refType, refId);
+    const body = (await get('/api/ledger?event_type=EV_NAMES&page_size=200', admin)).json();
+    const got = body.items.map((i: { ref_type: string; ref_id: string; ref_label: string | null }) => [i.ref_type, i.ref_id, i.ref_label]);
+    expect(got).toEqual([...refs].reverse());
+    expect(body.items.every((i: { actor_name: string }) => i.actor_name === actorName)).toBe(true);
+  });
+
+  it('a page with no actor on any row looks no user up', async () => {
+    const row = { refType: 'stock_take', refId: 'st1', actorUserId: null };
+    const { result, texts } = await countQueries(() => ledgerLabels(h.db, [row]));
+    expect([result.actorName(row), result.refLabel(row), texts]).toEqual([null, null, []]);
+  });
 });

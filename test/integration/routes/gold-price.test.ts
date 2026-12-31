@@ -342,6 +342,32 @@ describe('override set (A7)', () => {
   });
 });
 
+describe('override plausibility (a typo must not price the shop)', () => {
+  it('more than 20% from the last live rate → 422 and nothing set, unless confirm: true', async () => {
+    await seedRate(h.db, { rate24k: '95.00', ageMinutes: 5 });
+    const typo = await setOverride({ rate_24k: '9.50', reason: 'feed check' });
+    expect(typo.statusCode).toBe(422);
+    expect(typo.json().detail).toContain('95.00');
+    expect(await overrides()).toHaveLength(0);
+    const confirmed = await setOverride({ rate_24k: '9.50', reason: 'feed check', confirm: true });
+    expect(confirmed.statusCode).toBe(200);
+    expect(await overrides()).toHaveLength(1);
+  });
+
+  it('within 20%, or with no live rate ever, it is set as before', async () => {
+    await seedRate(h.db, { rate24k: '95.00', ageMinutes: 5 });
+    expect((await setOverride({ rate_24k: '110', reason: 'feed check' })).statusCode).toBe(200);
+    await h.db.delete(goldRateHistory);
+    expect((await setOverride({ rate_24k: '9.50', reason: 'feed check' })).statusCode).toBe(200);
+  });
+
+  it('feeds down for three days: the typo is still checked against the last live rate (re-audit)', async () => {
+    await h.db.delete(goldRateHistory);
+    await seedRate(h.db, { rate24k: '95.00', ageMinutes: 3 * 24 * 60 });
+    expect((await setOverride({ rate_24k: '9.50', reason: 'feeds down' })).statusCode).toBe(422);
+  });
+});
+
 describe('override clear', () => {
   it('clears the active override: CLEARED row with the override id; GET shows the live rate again', async () => {
     await seedRate(h.db, { rate24k: '80', ageMinutes: 5 });

@@ -5,6 +5,8 @@ import { decimalString, maxChars, minChars, textField } from '../../core/fields.
 export const overrideBody = z.object({
   rate_24k: decimalString({ precision: 10, scale: 2, gt: 0 }),
   reason: textField.trim().pipe(minChars(3)).pipe(maxChars(500)),
+  // a rate more than MAX_PLAUSIBLE_DRIFT from the last live one is refused unless the admin confirms it
+  confirm: z.boolean().optional(),
 });
 
 // None of these reaches SQL (R8): `range` is a Map key, the others are checked by parseCalendarFilter

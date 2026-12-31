@@ -3,6 +3,7 @@ import type { BuybackRow } from '../../core/buybacks.js';
 import { pydanticJsonOrNull } from '../../core/datetime-out.js';
 import { decimalString, INT4_MAX, intField, minChars, orNull, textField } from '../../core/fields.js';
 import { staleRateAckField } from '../../core/gold-guard.js';
+import { lotLabelField } from '../lots/schemas.js';
 import { queryInt } from '../query.js';
 
 /** Python's buyback_quote parameters, in its order (the order of the 422 items). */
@@ -29,6 +30,7 @@ export const buybackBody = z.object({
   margin_value: orNull(decimalString({ precision: 12, scale: 4, ge: 0 })), // owner decision 5a
   expected_rate: orNull(decimalString({ precision: 10, scale: 2, gt: 0 })),
   notes: orNull(textField),
+  lot_label: lotLabelField, // Node only: names the lot a PURE_GOLD buyback makes
   // the shared parser: a plain string would let T25:00 or +25:00 roll over
   stale_rate_ack: staleRateAckField,
 });
