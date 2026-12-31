@@ -2,8 +2,10 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { pydanticJson } from '../../../src/core/datetime-out.js';
 import { appendInventoryEvent, INVENTORY_EVENT } from '../../../src/core/inventory-ledger.js';
+import { ledgerLabels } from '../../../src/core/ledger-labels.js';
 import { users } from '../../../src/db/schema.js';
 import { addLot, addProduct } from '../../helpers/catalog.js';
+import { countQueries } from '../../helpers/gl.js';
 import { addPurchase, addSupplier } from '../../helpers/stock.js';
 import { adminCookie, harness, roleCookie, ledgerRows, cashierCookie, type Harness } from '../../helpers/app.js';
 
@@ -225,5 +227,11 @@ describe('GET /api/ledger names', () => {
     const got = body.items.map((i: { ref_type: string; ref_id: string; ref_label: string | null }) => [i.ref_type, i.ref_id, i.ref_label]);
     expect(got).toEqual([...refs].reverse());
     expect(body.items.every((i: { actor_name: string }) => i.actor_name === actorName)).toBe(true);
+  });
+
+  it('a page with no actor on any row looks no user up', async () => {
+    const row = { refType: 'stock_take', refId: 'st1', actorUserId: null };
+    const { result, texts } = await countQueries(() => ledgerLabels(h.db, [row]));
+    expect([result.actorName(row), result.refLabel(row), texts]).toEqual([null, null, []]);
   });
 });

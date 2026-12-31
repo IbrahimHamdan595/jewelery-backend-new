@@ -326,6 +326,12 @@ describe('update', () => {
     expect(await row(u.id)).toMatchObject({ role: 'SALES', tokenVersion: 1 });
   });
 
+  it('role null leaves the role as it is while the name changes', async () => {
+    const u = await fresh('upd-role-null@example.test');
+    const res = await call('PATCH', `/api/staff/${u.id}`, { role: null, name: 'Renamed' });
+    expect([res.statusCode, res.json().name, res.json().role]).toEqual([200, 'Renamed', 'CASHIER']);
+  });
+
   it('email, token_version and password_hash in the body change nothing', async () => {
     const u = await fresh('upd-extra@example.test');
     const before = await count(INVENTORY_EVENT.STAFF_UPDATED);

@@ -151,7 +151,8 @@ describe('GET /customers', () => {
 
   it('a list of three customers runs 2 queries', async () => {
     for (let i = 0; i < 3; i++) await addArInvoice(h.db);
-    const { texts } = await countQueries(() => listCustomers(h.db));
+    const { texts, result } = await countQueries(() => listCustomers(h.db));
+    expect(result.length).toBeGreaterThanOrEqual(3); // no search: everyone
     // BEGIN, SET TRANSACTION and COMMIT are not queries of ours
     expect(texts.filter((x) => /^\s*(select|with)/.test(x))).toHaveLength(2);
   });
@@ -167,6 +168,7 @@ describe('GET /customers search and cap (audit #12: every POS phone becomes a cu
     expect(await names(`search=${tag.toLowerCase()} kho`)).toEqual([`${tag} Khoury`]);
     expect(await names('search=035550')).toContain(`${tag} Haddad`);
     expect(await names(`search=${encodeURIComponent('+961 3 555 001')}`)).toContain(`${tag} Haddad`);
+    expect(await names(`search=%20${tag}%20kho%20`)).toEqual([`${tag} Khoury`]);
     expect(await names(`search=${tag}&limit=1`)).toHaveLength(1);
     expect((await call('GET', '/customers?limit=501')).statusCode).toBe(422);
   });

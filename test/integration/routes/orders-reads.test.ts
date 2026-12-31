@@ -217,6 +217,16 @@ describe('GET /api/orders', () => {
     expect(Object.keys(r.items[0] ?? {})).toEqual(['id', 'order_number', 'status', 'payment_method', 'customer_name', 'cashier', 'total_usd', 'total_lbp', 'item_count', 'created_at', 'paid_at']);
   });
 
+  it('search finds part of the order number or of the customer name, blanks around it dropped', async () => {
+    const c = await freshCashier();
+    const byNo = await addOrder(h.db, { cashierId: c, orderNumber: 'SRCH-778', customerName: 'Rami' });
+    const byName = await addOrder(h.db, { cashierId: c, customerName: 'Layla Saad' });
+    const found = async (q: string) => (await list(`?cashier=${c}&search=${q}`)).items.map((i) => i.id);
+    expect(await found('rch-77')).toEqual([byNo.id]);
+    expect(await found('%20ayla%20')).toEqual([byName.id]);
+    expect(await found('nobody')).toEqual([]);
+  });
+
   it('pages; page bounds, bad status, bad payment, bad from_date → 422', async () => {
     const c = await freshCashier();
     for (let i = 0; i < 3; i++) await addOrder(h.db, { cashierId: c });
@@ -266,6 +276,11 @@ describe('GET /api/orders/export', () => {
         `'=ORD-B,2019-01-16T08:30:00.500000+00:00,"Ann, ""Jr""",1,10.00,0.00,10.00,900000.00,CASH,VOIDED\r\n` +
         `ORD-A,2019-01-15T00:00:00+00:00,"Ann, ""Jr""",0,10.00,1.10,11.10,999000.50,CARD,COMPLETED\r\n`,
     );
+  });
+
+  it('an unpaid order has an empty Payment cell', async () => {
+    await addOrder(h.db, { orderNumber: 'ORD-UNPAID', status: 'PENDING', paymentMethod: null, createdAt: '2018-01-15T00:00:00Z' });
+    expect((await exp('?from_date=2018-01-01&to_date=2018-02-01')).body.split('\r\n')[1]).toMatch(/^ORD-UNPAID,.*,900000\.00,,PENDING$/);
   });
 
   it('no matching orders → the header row only', async () => {

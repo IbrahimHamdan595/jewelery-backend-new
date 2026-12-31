@@ -7,7 +7,7 @@ import { INVENTORY_EVENT, verifyInventoryChain } from '../../../src/core/invento
 import { meltProduct } from '../../../src/core/melts.js';
 import { Dec } from '../../../src/core/money.js';
 import { holdingRows } from '../../../src/core/zakat.js';
-import { goldLots, goldRateOverrides, inventoryLedger, manualAdjustments, orderItems, products, walkinBuybacks } from '../../../src/db/schema.js';
+import { goldLots, goldRateHistory, goldRateOverrides, inventoryLedger, manualAdjustments, orderItems, products, walkinBuybacks } from '../../../src/db/schema.js';
 import { lotOut } from '../../../src/routes/lots/schemas.js';
 import {
   adminCookie, cashierCookie, childInsert, harness, heldNoKeyUpdate, holdRowLock, ledgerRows, orderLineSql, queued, race, waitForLockWaiters, type Harness,
@@ -226,6 +226,15 @@ describe('I3: five K21 4.800 g chains costing 120.00 each (Review Focus 1)', () 
     expect((await lotRow(lotId)).costBasisUsd).toBe('840.00');
     expect((await ledgerOf(lotId))[0]!.payload).toMatchObject({ cost_basis_usd: '840.00' });
     expect((await ledgerOf(p.id))[0]!.payload).toMatchObject({ cost_basis_usd: '840.00' });
+  });
+
+  it('a product with no cost and no gold rate at all → 503 naming it; nothing written', async () => {
+    await h.db.delete(goldRateOverrides);
+    await h.db.delete(goldRateHistory);
+    const p = await chains({ costBasisUsd: null });
+    await writesNothing(async () => {
+      expect(refused(await post({ product_id: p.id }), 503)).toBe(`No gold rate to value ${p.code}, which has no cost; set a rate first.`);
+    });
   });
 
   it('a market cost with more than 2 places rounds half-even to cents (85.18 × 9.600 × 0.875 = 715.512 → 715.51), not a 500', async () => {
